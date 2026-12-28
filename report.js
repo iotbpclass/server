@@ -686,11 +686,11 @@ function pvDraw() {
   var ms = pvMonths();
   var bar = '<div class="pv-bar"><select aria-label="' + (en ? "Month" : "月份") + '" onchange="PV.m=this.value;pvDraw()">' + (ms.length ? ms : [PV.m]).map(function (m) { return '<option value="' + m + '"' + (m === PV.m ? " selected" : "") + ">" + esc(repMonthLabel(m, PV.lang)) + "</option>"; }).join("") + "</select>"
     + '<div class="seg">' + REP_LANGS.map(function (l) { return '<button type="button" class="' + (PV.lang === l[0] ? "on" : "") + '" onclick="PV.lang=\'' + l[0] + '\';pvDraw()">' + l[1] + "</button>"; }).join("") + "</div></div>";
-  var body = wk.length ? pvWithSkills(repRender(d, "", PV.lang), (D.words || {})[PV.m] || "", d) : '<div class="card">' + emptyState("none", en ? "No classes this month yet" : "这个月还没有上课", en ? "Pick another month above." : "可以在上面换别的月份。") + "</div>";
+  var body = wk.length ? pvWithSkills(repRender(d, "", PV.lang), (D.words || {})[PV.m] || "", d) : '<div class="card">' + emptyState("bot2", en ? "No classes this month yet" : "这个月还没有上课", en ? "Pick another month above." : "可以在上面换别的月份。") + "</div>";
   $("app").innerHTML = '<div class="pv">' + bar + body + "</div>";
   var root = $("app").querySelector(".pv"); if (root && wk.length) repFillPhotos(root);
 }
-(function () { var st = document.createElement("style"); st.textContent = ".pv .rp-sum.no{display:none}.pv-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 12px}.pv-bar select{width:auto;flex:1;min-width:150px;margin:0}.pv-bar .seg{margin:0}"; document.head.appendChild(st); })();
+(function () { var st = document.createElement("style"); st.textContent = ".pv .rp{--rp-acc:#6554ba;--rp-acc2:#8471d8}.pv .rp-hd{background:#5b4bb0;background-image:radial-gradient(420px 220px at 100% 0%,#7f6dd6,transparent 70%);color:#fff}.pv .rp-hd small{color:#e9e4ff}.pv .rp-hd .lv{color:#fff;border-color:rgba(255,255,255,.6)}.pv .rp-dot:is(.ok,.late,.make){background:#f3f0fd;border-color:#d3caf5;color:#5546a8}.pv .rp-learn{background:#f6f4fe;border-color:#dcd5f8}.pv .rp-learn b{color:#5546a8}.pv .rp-sum.no{display:none}.pv-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 12px}.pv-bar select{width:auto;flex:1;min-width:150px;margin:0}.pv-bar .seg{margin:0}"; document.head.appendChild(st); })();
 
 // 宠物技能：只放「学会了什么」，不放答错、快忘了
 function pvSkillName(level, w) { return String(topicOf(level, w) || w).replace(/[（(]前段[）)]/, "").replace(/【[^】]*】/g, "").trim(); }

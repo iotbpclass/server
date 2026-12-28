@@ -99,7 +99,7 @@ async function stuGames() {
     ? '<span class="pv">' + IOTPET.svg(p, { size: 64 }) + '</span><div class="sp"><b>' + esc(p.name) + '</b> <span class="muted">' + esc(gx("g_mypet")) + '</span><div>' + (p.hospital ? "🏥" : hpHearts(p)) + "　⚡ " + p.bones + "</div></div><span>›</span>"
     : '<span class="pv" style="font-size:44px">🥚</span><div class="sp"><b>' + esc(gx("g_adopt")) + "</b>" + (pd.stars ? '<div class="muted">⭐ ' + pd.stars + " → " + (pd.stars * 10) + " ⚡</div>" : "") + "</div><span>›</span>") + "</div>";
   if (!MYGAMES.has_class) h += '<div class="card"><div class="err">' + esc(gx("g_noclass")) + "</div></div>";
-  else if (!list.length) h += '<div class="card"><div class="empty">' + esc(gx("g_none")) + "</div></div>";
+  else if (!list.length) h += '<div class="card"><div class="empty">' + botArt(3) + esc(gx("g_none")) + "</div></div>";
   h += '<div class="v85-game-grid">';
   list.forEach(function (g) {
     var stars = g.total ? "⭐ " + g.stars + " / " + g.total : "⭐ " + g.stars;

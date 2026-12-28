@@ -22,10 +22,13 @@ function ficonKind(k) { return ficon(k === "photo" ? "png" : k === "mblock" ? "m
 /* ---------------- D09 空白状态 ---------------- */
 // kind：none（还没有资料）/ search（搜不到）/ loading / denied（没权限）/ error（网络或读取失败）
 var ES_ICON = { none: "📭", search: "🔍", loading: "", denied: "🔒", error: "📡" };
+// 蓝色机器人（他自己的吉祥物，6 个姿势一张图）：0 拿 LED、1 奖杯、2 看书、3 拼图、4 挥手、5 工具箱
+function botArt(n) { return '<span class="bot-art" style="background-position:' + (n % 3) * 50 + "% " + (n > 2 ? 100 : 0) + '%" aria-hidden="true"></span>'; }
+// kind 写 "bot2" = 用机器人姿势 2 当图
 function emptyState(kind, title, sub, actions) {
-  kind = kind || "none";
+  kind = kind || "none"; var bot = /^bot([0-5])$/.exec(kind); if (bot) kind = "none";
   if (kind === "loading") return '<div class="es es-loading" role="status" aria-live="polite"><div class="loading"><i></i><i></i><i></i></div><div class="es-t">' + esc(title || studentText("载入中…", "Loading…")) + "</div></div>";
-  return '<div class="es es-' + kind + '"' + (kind === "error" ? ' role="alert"' : "") + '><div class="es-i" aria-hidden="true">' + ES_ICON[kind] + '</div><div class="es-t">' + esc(title || "") + "</div>"
+  return '<div class="es es-' + kind + '"' + (kind === "error" ? ' role="alert"' : "") + '><div class="es-i" aria-hidden="true">' + (bot ? botArt(+bot[1]) : ES_ICON[kind]) + '</div><div class="es-t">' + esc(title || "") + "</div>"
     + (sub ? '<div class="es-s">' + sub + "</div>" : "") + (actions ? '<div class="es-a">' + actions + "</div>" : "") + "</div>";
 }
 
@@ -137,6 +140,7 @@ document.addEventListener("keydown", function (e) {
     // D09
     + ".es{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 16px;color:var(--muted)}.es-i{font-size:30px;line-height:1;opacity:.9}"
     + ".es-t{font-weight:800;color:var(--ink);font-size:15px}.es-s{font-size:13.5px;max-width:460px}.es-a{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}"
+    + ".bot-art{display:block;width:112px;aspect-ratio:1;margin:0 auto 8px;background:url(assets/student-v832/logo-mascots.webp) 0 0/300% 200% no-repeat;pointer-events:none}.es-i .bot-art{margin-bottom:0}"
     + ".es-error .es-t{color:var(--bad,#b91c1c)}.es-denied .es-t{color:var(--warn,#b45309)}"
     // ⌨
     + ".kb-list{display:flex;flex-direction:column;gap:2px;margin-top:6px}.kb-row{display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:12px;align-items:center;padding:6px 4px;border-bottom:1px dashed var(--line)}"

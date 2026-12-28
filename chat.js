@@ -16,7 +16,7 @@ async function chatUrl(path, dl) { var r = await sb.storage.from(CHAT_B).createS
 async function chatOpenFile(path, name, kind) { var u = await chatUrl(path, kind === "photo" ? "" : name); if (u) window.open(u, "_blank", "noopener"); else toast("打不开这个档案", true); }
 
 function chatBubbles(msgs, meTeacher) {
-  if (!msgs.length) return '<div class="chat-empty">' + (meTeacher ? "还没有讯息。" : studentText("有问题就在下面写给老师，也可以附上你的 .ino、mBlock 或照片。", "Ask your teacher anything below. You can attach your .ino, mBlock file or a photo.")) + "</div>";
+  if (!msgs.length) return '<div class="chat-empty">' + (meTeacher ? "还没有讯息。" : botArt(4) + studentText("有问题就在下面写给老师，也可以附上你的 .ino、mBlock 或照片。", "Ask your teacher anything below. You can attach your .ino, mBlock file or a photo.")) + "</div>";
   var last = "";
   return msgs.map(function (m) {
     var mine = meTeacher ? m.from_teacher : !m.from_teacher, day = chatTime(m.created_at).slice(0, 5), sep = "";
@@ -76,10 +76,17 @@ async function stuChat() {
   $("app").innerHTML = whoHTML() + '<div class="sx-title"><h1>💬 ' + studentText("问老师", "Ask teacher") + " " + tipI(studentText("只有你跟老师看得到。讯息传了就不能删。作业还是要用「交 Code」交，这里是问问题用的。", "Only you and your teacher can see this. Messages can't be deleted. Hand in homework with Submit — this is for questions.")) + "</h1></div>"
     + (chatNight() ? '<div class="chat-night">🌙 ' + studentText("老师晚上 8 点后不回讯息，你可以先传，老师明天会回你。", "Your teacher doesn't reply after 8 pm. Send it anyway — you'll get a reply tomorrow.") + "</div>" : "")
     + '<section class="sx-panel chat-panel"><div id="chatList" class="chat-list"><div class="loading"><i></i><i></i><i></i></div></div>' + chatComposer(false) + "</section>";
-  chatHookFile();
+  chatHookFile(); chatFit();
   await chatMyLoad(true);
   chatStartPoll("#/s/chat", function () { return chatMyLoad(false); });
 }
+// 讯息区的高度照画面剩多少来算：输入框和「传送」一定看得到，不会被下面的导航栏盖住（晚上 8 点多一条提示时会挤出去）
+function chatFit() {
+  var l = $("chatList"), c = document.querySelector(".chat-panel .chat-comp"), n = $("nav"); if (!l || !c || location.hash !== "#/s/chat") return;
+  var r = n ? n.getBoundingClientRect() : null, nb = r && r.height && r.width > innerWidth * 0.6 && r.bottom >= innerHeight - 2 ? innerHeight - r.top : 0;
+  l.style.height = Math.max(180, Math.min(520, innerHeight - (l.getBoundingClientRect().top + window.scrollY) - c.offsetHeight - nb - 14)) + "px";
+}
+window.addEventListener("resize", chatFit);
 async function chatMyLoad(scroll) {
   var r = await sb.rpc("chat_my");
   var el = $("chatList"); if (!el) return;

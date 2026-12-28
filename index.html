@@ -2079,7 +2079,7 @@ function stuNavActive(sp) {
   return sp;
 }
 function stuMore() {
-  var it = [["chat", "help", studentText("💬 问老师","💬 Ask teacher"), studentText("有问题传讯息给老师，可以附 code 或照片","Message your teacher — attach code or a photo")], ["parent", "users", studentText("给家长看","For parents"), studentText("出席、每一课学了什么、作品照片","Attendance, lessons, work and photos")], ["files", "book", tx("nav_files"), t2("more_files_d")], ["code", "file", studentText("我的 Code","My Code"), studentText("保存的程序和提交记录","Saved code and submissions")], ["history", "chart", studentText("历年记录","Past years"), studentText("查看以前的学习记录","View previous learning records")], ["take", "box", t2("nav_take"), t2("more_take_d")], ["pin", "settings", studentText("改登入 PIN","Change login PIN"), studentText("换成你自己记得住的 6 位数字","Pick 6 digits you can remember")]];
+  var it = [["chat", "message", studentText("问老师","Ask teacher"), studentText("有问题传讯息给老师，可以附 code 或照片","Message your teacher — attach code or a photo")], ["parent", "users", studentText("给家长看","For parents"), studentText("出席、每一课学了什么、作品照片","Attendance, lessons, work and photos")], ["files", "book", tx("nav_files"), t2("more_files_d")], ["code", "file", studentText("我的 Code","My Code"), studentText("保存的程序和提交记录","Saved code and submissions")], ["history", "chart", studentText("历年记录","Past years"), studentText("查看以前的学习记录","View previous learning records")], ["take", "box", t2("nav_take"), t2("more_take_d")], ["pin", "settings", studentText("改登入 PIN","Change login PIN"), studentText("换成你自己记得住的 6 位数字","Pick 6 digits you can remember")]];
   $("app").innerHTML = whoHTML() + "<h1>⋯ " + esc(t2("more_h")) + '</h1><div class="actlist p53-more">'
     + it.map(function (x) { var dt = typeof STU_DOTS === "object" && STU_DOTS[x[0]]; return '<button type="button" style="position:relative" onclick="' + (x[0] === "pin" ? "stuPinSheet()" : "go(\'#/s/" + x[0] + "\')") + '">' + uiIcon(x[1]) + " " + esc(x[2]) + (dt ? '<span class="segdot' + (typeof dt === "string" ? " d-" + dt : "") + '" style="top:12px;right:12px;width:10px;height:10px"></span>' : "") + "<small>" + esc(x[3]) + "</small></button>"; }).join("") + "</div>";
 }
@@ -5668,7 +5668,7 @@ async function stuTake() {
   h += "</div>";
   }
   h += '<div class="sec">' + t2("list") + "</div>";
-  if (!(j.records || []).some(function (x) { return x.choice !== "later"; })) h += '<div class="card"><div class="empty">' + t2("none") + "</div></div>";
+  if (!(j.records || []).some(function (x) { return x.choice !== "later"; })) h += '<div class="card"><div class="empty">' + botArt(5) + t2("none") + "</div></div>";
   (j.records || []).filter(function (x) { return x.choice !== "later"; }).forEach(function (x) {
     var cls = x.choice === "now" ? "ok" : (x.choice === "picked" ? "acc" : "");
     h += '<div class="file"><span class="mono" style="color:var(--accent);font-weight:800">' + esc(x.week) + '</span><div class="sp">' + esc(x.project) + '</div>' + clWeekBtns(x.week) + '<span class="pill ' + cls + '">' + choiceText(x.choice) + "</span>"
@@ -6390,7 +6390,7 @@ function stuFiles() {
   var weeks=Array.from(new Set(list.map(function(f){return f.week||"";})));
   var h=whoHTML()+'<div class="sx-title"><h1>📚 '+esc(tx("files"))+'</h1>'+((S.files||[]).length?'':'')+'<button class="btn ghost sm" id="stPageRefresh" onclick="studentRefreshPage(\'files\')" aria-label="'+studentText("刷新资料","Refresh files")+'">↻</button>'+((S.files||[]).length?'<button class="btn '+(STU.filePick?'':'ghost ')+'sm" type="button" onclick="stuFilePickToggle()">'+(STU.filePick?studentText("✓ 完成选择","✓ Done"):studentText("☑ 选多个下载","☑ Select to download"))+'</button>':'')+'</div>';
   if(typeof stuCourseHTML==="function")h+=stuCourseHTML();   // 📘 每周资料（老师 Drive 上的简报、程序）
-  if(!list.length){STU.filesWeek="";$("app").innerHTML=h+'<div class="card">'+emptyState("none",tx("no_files"),studentText("老师发了讲义或范例，就会出现在这里。","Your teacher's slides and examples will show up here."))+'</div>';return;}
+  if(!list.length){STU.filesWeek="";$("app").innerHTML=h+'<div class="card">'+emptyState("bot2",tx("no_files"),studentText("老师发了讲义或范例，就会出现在这里。","Your teacher's slides and examples will show up here."))+'</div>';return;}
   h+='<section class="card p53-resource-filter"><div class="p53-resource-controls"><label>'+studentText("搜索资料","Search files")+'<input id="p53FileSearch" type="search" placeholder="'+studentText("文件名、主题、说明","Name, topic, description")+'" oninput="studentResourceFilter()"></label><label>'+studentText("课程","Lesson")+'<select id="p53FileWeek" onchange="studentResourceFilter()"><option value="">'+studentText("全部课程","All lessons")+'</option>'+weeks.map(function(w){return '<option value="'+esc(w||"__general__")+'">'+esc(w?(w+(w===cur?studentText(" · 现在这一课"," · Current lesson"):"")):tx("general"))+'</option>';}).join("")+'</select></label><button class="btn ghost sm" onclick="studentResourceReset()">'+studentText("清除筛选","Clear filters")+'</button></div><p id="p53FileCount" role="status">'+studentText("显示 ","Showing ")+list.length+studentText(" 份资料"," files")+'</p></section><div id="p53Resources">';
   var last=null;
   list.forEach(function(f){
