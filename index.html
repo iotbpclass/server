@@ -1560,6 +1560,7 @@ body[data-p51-role=s] .st-step{padding-top:16px;border-top:1px solid var(--line)
 <script src="takeround.js"></script>
 <script src="ical.js"></script>
 <script src="restore.js"></script>
+<script src="delta.js"></script>
 <script src="inv.js"></script>
 <script src="course.js"></script>
 <script src="promote.js"></script>
@@ -2485,6 +2486,7 @@ function clearSessionState() {
   ME = null; T = null; S = null;
 }
 function finishLogout(msg, target) {
+  dltReset();
   clearSessionState();
   try { sessionStorage.setItem("iot_logout_notice", msg || ""); } catch (e) {}
   // Reload to discard every module's private caches, timers and pending callbacks.
@@ -2599,11 +2601,13 @@ function pinFirstSheet() {
 /* =================================================================
    老师：资料
    ================================================================= */
+var FA_PK = { class_notes: ["class_id", "week"], quiz_bank_default: ["level", "week"], quiz_bank_edit: ["level", "week"] };   // 其他表的编号都是 id
 async function fetchAll(table, order) {
   var out = [], from = 0;
   for (;;) {
     var q = sb.from(table).select("*").range(from, from + 999);
     if (order) q = q.order(order[0], { ascending: order[1] !== false });
+    (FA_PK[table] || ["id"]).forEach(function (k) { q = q.order(k, { ascending: true }); });   // 超过 1000 笔要翻页：时间一样的也有固定次序，才不会漏掉或重复
     var r = await q;
     if (r.error) throw r.error;
     out = out.concat(r.data || []);
@@ -2615,7 +2619,7 @@ async function fetchAll(table, order) {
 async function loadTeacher() {
   try {
     var res = await Promise.all([
-      fetchAll("classes", ["created_at"]), fetchAll("students", ["name"]), fetchAll("progress"),
+      fetchAll("classes", ["created_at"]), fetchAll("students", ["name"]), liveProgress(),
       fetchAll("class_notes"), fetchAll("teacher_files", ["created_at", false])
     ]);
     var previous = T || {};
@@ -3129,6 +3133,7 @@ async function quickStart(id, wk) {
 }
 function onLivePage() { return /^#\/[st]\/(play|stars|quiz)\b/.test(location.hash) || !!$("projector") || !!$("qrace"); }
 async function refreshTeacher(quiet) {
+  if (!quiet) dltReset();   // 老师自己按「刷新」：整份重拿
   var ok = await loadTeacher();
   if (!quiet && ok) toast("✅ 刷新好了");
   if (ok) v55Net("ok-refreshed");
@@ -4328,25 +4333,12 @@ var TASK_SUFFIX = { "基础": "base", "挑战1": "c1", "挑战2": "c2" };
 function taskName(t) { return TASK_LABEL[t] || t || "基础"; }
 
 /* ---------- 老师：资料（交的 Code 不含 Code 本身，要看时才载入） ---------- */
-async function fetchAllCols(table, cols, order) {
-  var out = [], from = 0;
-  for (;;) {
-    var q = sb.from(table).select(cols).range(from, from + 999);
-    if (order) q = q.order(order[0], { ascending: order[1] !== false });
-    var r = await q;
-    if (r.error) throw r.error;
-    out = out.concat(r.data || []);
-    if (!r.data || r.data.length < 1000) break;
-    from += 1000;
-  }
-  return out;
-}
 async function loadTeacherP2() {
   try {
     var res = await Promise.all([
-      fetchAllCols("submissions", SUB_COLS, ["created_at", false]),
+      liveSubs(),   // 只下载有变的（delta.js）
       sb.from("help_queue").select("*").or("status.eq.waiting,created_at.gte." + new Date(Date.now() - 86400000).toISOString()).order("created_at"),
-      fetchAll("takehome", ["created_at"])
+      liveTakehome()
     ]);
     if (res[1].error) throw res[1].error;
     T.teacherDataStale = false;
@@ -4368,7 +4360,7 @@ async function loadTeacherP2() {
 async function syncTakehomeRules() {
   if (!COURSE || !COURSE.takehome) return;
   var r = await sb.rpc("sync_takehome_rules", { p_rules: COURSE.takehome });
-  if (!r.error && r.data) { T.takehome = await fetchAll("takehome", ["created_at"]); toast("📦 带回家规则更新了，免费／自费已重算"); }
+  if (!r.error && r.data) { T.takehome = await liveTakehome(); toast("📦 带回家规则更新了，免费／自费已重算"); }
 }
 // 带回家规则（全部 Level 一样，跟 setup2c.sql 一致）：一年 3 件免费，只在成品化周挑，第 4 件起自费
 var TAKE_RULE = { mode: "year", free: 3, rule: "一年三件免费：3、7、11 月最后一个星期六的成品化周，从之前的作品挑带回家，第四件起自费。" };
@@ -4415,7 +4407,7 @@ function liveRefresh(quiet) {
     var before = (T.help || []).filter(function (h) { return h.status === "waiting"; }).length;
     var hadSubs = Array.isArray(T.subs), oldIds = {}; (T.subs || []).forEach(function (x) { oldIds[x.id + "|" + x.created_at] = 1; });
     try { await Promise.all([loadTeacherP2(), pinLive(), (async function () {
-      var r = await fetchAll("progress"); T.progress = {};
+      var r = await liveProgress(); T.progress = {};
       r.forEach(function (p) { (T.progress[p.student_id] = T.progress[p.student_id] || {})[p.week] = p; });
     })()]); } catch (e) { toast("课堂数据更新失败：" + friendlyDbError(e), true); return; }
     if (!T || !ME || ME.role !== "teacher" || LOGGING_OUT) return;
@@ -5002,7 +4994,7 @@ async function takeFreeDecide(id, action) {
   if (!ok) return;
   var x = await sb.rpc("takehome_free_decide", { p_id: id, p_action: action });
   if (x.error || !x.data || !x.data.ok) { alertBox(x.error ? (/takehome_free_decide/.test(x.error.message || "") ? "还没跑 setup3p.sql" : friendlyDbError(x.error)) : x.data.error); return; }
-  T.takehome = await fetchAll("takehome", ["created_at"]);
+  T.takehome = await liveTakehome();
   toast(action === "refund" ? "↩ 已记下退款，改成免费" : "✓ 保留自费");
   if (location.hash === "#/t/takehome") route();   // 重画页面 + 底部红点
 }
@@ -5134,14 +5126,14 @@ async function saveTake(sid, rid) {
     var p = await sb.from("takehome").update(patch).eq("id", rid);
     if (p.error) { alertBox(friendlyDbError(p.error)); return; }
   }
-  T.takehome = await fetchAll("takehome", ["created_at"]);
+  T.takehome = await liveTakehome();
   closeSheets(); pageTakehome();
 }
 async function deleteTake(rid) {
   if (!await ask({ title: "删掉？", text: "删掉这条带回家记录？免费名额会重算。", yes: "🗑 删掉", danger: true })) return;
   var r = await sb.rpc("takehome_delete", { p_id: rid });
   if (r.error) { alertBox(friendlyDbError(r.error)); return; }
-  T.takehome = await fetchAll("takehome", ["created_at"]); closeSheets(); pageTakehome();
+  T.takehome = await liveTakehome(); closeSheets(); pageTakehome();
 }
 
 /* ---------- 🧾 单据（可以存 PDF / 印出来 / WhatsApp 家长） ---------- */

@@ -253,7 +253,7 @@ function trTeacherPick(sid, k) {
     var r = await sb.rpc("take_round_set", { p_student: sid, p_round: k, p_week: w, p_project: n, p_level: l || null });
     if (r.error || !r.data.ok) { alertBox(r.error ? friendlyDbError(r.error) : r.data.error); return; }
     b.close(); toast(w ? "✅ " + s.name + "：" + n : "取消了");
-    try { T.takehome = await fetchAll("takehome", ["created_at"]); } catch (e) {}
+    try { T.takehome = await liveTakehome(); } catch (e) {}
     await trTeacherLoad(true); if (location.hash === "#/t/takehome") pageTakehome();
   }
   b.querySelectorAll("[data-w]").forEach(function (x) { x.onclick = function () { save(x.getAttribute("data-w"), x.getAttribute("data-n"), x.getAttribute("data-l")); }; });
@@ -261,7 +261,7 @@ function trTeacherPick(sid, k) {
     var r = await sb.rpc("take_round_extra_set", { p_student: sid, p_round: k, p_week: w, p_project: n, p_remove: rm, p_level: l || null });
     if (r.error || !r.data.ok) { alertBox(r.error ? friendlyDbError(r.error) : r.data.error); return; }
     b.close(); toast(rm ? "取消了" : "✅ " + s.name + "：＋" + n + "（自费）");
-    try { T.takehome = await fetchAll("takehome", ["created_at"]); } catch (e) {}
+    try { T.takehome = await liveTakehome(); } catch (e) {}
     await trTeacherLoad(true); if (location.hash === "#/t/takehome") pageTakehome();
   }
   b.querySelectorAll("[data-xw]").forEach(function (x) { x.onclick = function () { extra(x.getAttribute("data-xw"), x.getAttribute("data-n"), null, x.getAttribute("data-l")); }; });
