@@ -7,12 +7,26 @@ var PART_SETS = [["L1", "L1 基础套装", "L1 Starter Set", "s_neon"], ["L2", "
 var PART_SRC = { daily: ["📝 每日 3 题全对", "Daily 3 all correct"], det: ["🕵️ 侦探过关", "Detective solved"], wire: ["🔌 接线过关", "Wiring passed"], boss: ["⚔️ 打赢 Boss", "Boss defeated"], check: ["✅ 作品验收", "Project checked"], game: ["🎮 小游戏 Boss", "Mini-game Boss"], teacher: ["👩‍🏫 老师送的", "From teacher"], recycle: ["♻️ 3 换 1", "Recycled"], gift: ["🎁 好友送的", "Gift from a friend"], test: ["🧪 测试", "Test"] };
 function pT(zh, en) { return (typeof LANG !== "undefined" && LANG === "en") ? en : zh; }
 function partNeed(r) { return r === 3 ? 12 : r === 2 ? 8 : 5; }
+// 有画好图的零件（assets/parts/编号.webp，他用 ChatGPT 照真零件画的）；没有图的照旧用 emoji
+var PART_ART = " uno led resistor button buzzer rgb pot ldr reed battery ";
+function partIc(d) {
+  if (!d) return "🧩";
+  return PART_ART.indexOf(" " + d.id + " ") < 0 ? esc(d.ic) : '<img class="ptimg" src="assets/parts/' + d.id + '.webp" alt="" draggable="false" data-ic="' + esc(d.ic) + '" onerror="this.replaceWith(this.dataset.ic)">';
+}
+// 图鉴的字要跟图、跟课堂用的模块一样（资料库里的旧字写错或写的是散件）
+var PART_FIX = {
+  button: { pins: "4 支脚，两支两支本来就相通。接对角的两支，按下去才会通" },
+  buzzer: { pins: "模块有 3 支脚：VCC、GND、信号。看板子上印的字来接" },
+  ldr: { d: "越亮电阻越小。模块上已经有一颗电阻，直接用 analogRead 就能读亮度。", pins: "模块有 3 支脚：VCC、GND、信号（接 A0 这类脚）。看板子上印的字来接" },
+  reed: { pins: "2 条线，没有正负，当作开关接。另一块是磁铁，不用接线" }
+};
+function partFix(d) { var x = PART_FIX[d.id]; if (x) Object.keys(x).forEach(function (k) { d[k] = x[k]; }); return d; }
 function partName(d) { return d ? pT(d.nm, d.en) : "?"; }
 async function partsDefs() {
   if (PARTS.defs) return PARTS.defs;
   var r = await sb.rpc("parts_defs");
   if (r.error || !r.data) return [];
-  PARTS.defs = r.data; PARTS.by = {}; PARTS.defs.forEach(function (d) { PARTS.by[d.id] = d; });
+  PARTS.defs = r.data; PARTS.by = {}; PARTS.defs.forEach(function (d) { PARTS.by[d.id] = partFix(d); });
   return PARTS.defs;
 }
 
@@ -34,6 +48,7 @@ async function partsDefs() {
     + ".pcard.made:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 45%,transparent 60%);background-size:250% 100%;animation:pholo 3.5s linear infinite;pointer-events:none}"
     + "@keyframes pholo{0%{background-position:150% 0}100%{background-position:-100% 0}}"
     + ".pbig{text-align:center;padding:16px 12px;border-radius:20px;border:2px solid var(--rc);background:linear-gradient(160deg,var(--panel),var(--panel2));box-shadow:0 0 22px var(--rc)}"
+    + ".ptimg{display:block;width:62px;height:62px;object-fit:contain;margin:auto;pointer-events:none}.pbig .ptimg{width:min(200px,56vw);height:min(200px,56vw)}.pbig h2{justify-content:center!important;text-align:center!important}.g4-reward-icon .ptimg{width:44px;height:44px}.gift-grid .ptimg{width:48px;height:48px}:is(.pchip,.g4-actions) .ptimg{display:inline-block;width:24px;height:24px;vertical-align:-6px;margin:0}"
     + ".pbig{clear:both;margin-top:44px}.pbig .ic{font-size:60px;display:block}.pbig h2{margin:6px 0 0;text-align:center;float:none}.pbig .en{color:var(--ink3);font-size:13px}"
     + ".ptinfo{margin-top:12px;display:flex;flex-direction:column;gap:8px}.ptinfo div{background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:9px 11px;font-size:14px}.ptinfo b{display:block;font-size:12px;color:var(--ink3);margin-bottom:2px}"
     + ".pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--rc);border-radius:999px;padding:2px 9px;font-size:13px;font-weight:800;background:var(--panel)}"
@@ -106,7 +121,7 @@ function partGacha(list) {
   if(document.querySelector("#g4Seen")) return;
   var h = '<h2>🧩 ' + pT("新获得的零件", "Recently earned parts") + '</h2><p class="muted">' + pT("这些碎片已经进入你的图鉴。查看不会消耗能量。", "These pieces are already in your collection. Viewing costs no energy.") + '</p><div class="g4-rewards">' + list.map(function(dr) {
     var d=PARTS.by[dr.part] || {ic:"🧩",nm:dr.part,en:dr.part,r:dr.rare}, src=PART_SRC[dr.src] || ["",""], x=partProgress(have[dr.part],d);
-    return '<div class="g4-reward"><span class="g4-reward-icon">'+esc(d.ic)+'</span><div><b>'+esc(partName(d))+' · +1</b><small>'+esc(pT(src[0],src[1]))+'</small><small>'+esc(have[dr.part] && have[dr.part].card ? pT("已有卡 · 备用碎片 ","Card built · spares ")+x.n : x.n+" / "+x.need+(x.ready?pT(" · 可合成"," · Ready to build"):""))+'</small></div></div>';
+    return '<div class="g4-reward"><span class="g4-reward-icon">'+partIc(d)+'</span><div><b>'+esc(partName(d))+' · +1</b><small>'+esc(pT(src[0],src[1]))+'</small><small>'+esc(have[dr.part] && have[dr.part].card ? pT("已有卡 · 备用碎片 ","Card built · spares ")+x.n : x.n+" / "+x.need+(x.ready?pT(" · 可合成"," · Ready to build"):""))+'</small></div></div>';
   }).join("") + '</div><button class="btn wide" id="g4Seen">'+pT("标记为已查看","Mark as viewed")+'</button><div class="muted" id="g4SeenState" role="status"></div>';
   var sheet=openSheet(h), btn=sheet.querySelector("#g4Seen"), state=sheet.querySelector("#g4SeenState");
   btn.onclick=async function(){
@@ -140,7 +155,7 @@ async function stuParts(quiet) {
   } catch(e) {r={error:e};}
   if(!sessionAlive(epoch) || $("partView")!==v) return;
   if (r.error || !r.data || !r.data.ok) { v.innerHTML = '<div class="err">' + esc(r.error ? (/part_view/.test(r.error.message || "") ? "还没跑 setup3l.sql" : friendlyDbError(r.error)) : (r.data && r.data.error) || "读不到") + '</div><button class="btn wide" onclick="stuParts(true)">↻ Retry / 重试</button>'; return; }
-  PARTS.view = r.data; (r.data.defs || []).forEach(function(d){PARTS.by[d.id]=d;}); partDraw(); partsCheck();
+  PARTS.view = r.data; (r.data.defs || []).forEach(function(d){PARTS.by[d.id]=partFix(d);}); partDraw(); partsCheck();
   partSetDot((r.data.unseen || []).length);
 }
 function partSetsFor(level) {
@@ -159,7 +174,7 @@ function partDraw() {
     + '<span class="pill acc">' + cards + " / " + V.defs.length + "</span></div>"
     + '<div class="muted" style="margin-top:4px">🧩 ' + pT("手上碎片 ", "Pieces ") + frags + "</div>";
   var ready=V.defs.filter(function(d){return partProgress(have[d.id],d).ready;});
-  h+='<div class="g4-hero"><div><small>'+pT("学习收藏","Learning collection")+'</small><h2>'+cards+" / "+V.defs.length+'</h2><div class="g4-meter"><i style="width:'+(V.defs.length?Math.min(100,cards/V.defs.length*100):0)+'%"></i></div><small>'+pT("已合成零件卡","Built part cards")+'</small></div><div><b>'+pT("可合成","Ready to build")+' · '+ready.length+'</b><div class="g4-actions">'+ready.map(function(d){return '<button class="btn ghost sm" onclick="partOpen('+jsq(d.id)+')">'+esc(d.ic+" "+partName(d))+'</button>';}).join("")+'</div>'+(!ready.length?'<small>'+pT("学习时慢慢收集即可。","Collect naturally as you learn.")+'</small>':"")+'</div></div><div class="g4-actions"><button class="btn ghost" onclick="partGacha(PARTS.view.unseen || [])" '+((V.unseen||[]).length?"":"disabled")+'>🧩 '+pT("查看新碎片","View new pieces")+' · '+(V.unseen||[]).length+'</button><button class="btn ghost" onclick="stuParts(true)">↻ '+pT("刷新","Refresh")+'</button></div>';
+  h+='<div class="g4-hero"><div><small>'+pT("学习收藏","Learning collection")+'</small><h2>'+cards+" / "+V.defs.length+'</h2><div class="g4-meter"><i style="width:'+(V.defs.length?Math.min(100,cards/V.defs.length*100):0)+'%"></i></div><small>'+pT("已合成零件卡","Built part cards")+'</small></div><div><b>'+pT("可合成","Ready to build")+' · '+ready.length+'</b><div class="g4-actions">'+ready.map(function(d){return '<button class="btn ghost sm" onclick="partOpen('+jsq(d.id)+')">'+partIc(d)+" "+esc(partName(d))+'</button>';}).join("")+'</div>'+(!ready.length?'<small>'+pT("学习时慢慢收集即可。","Collect naturally as you learn.")+'</small>':"")+'</div></div><div class="g4-actions"><button class="btn ghost" onclick="partGacha(PARTS.view.unseen || [])" '+((V.unseen||[]).length?"":"disabled")+'>🧩 '+pT("查看新碎片","View new pieces")+' · '+(V.unseen||[]).length+'</button><button class="btn ghost" onclick="stuParts(true)">↻ '+pT("刷新","Refresh")+'</button></div>';
   if (typeof pflBarHTML === "function") h += pflBarHTML(V);   // E05：套装 / 稀有度 / 状态筛选
   partSetsFor(V.level).forEach(function (lv, k) {
     var info = PART_SETS.filter(function (x) { return x[0] === lv; })[0];
@@ -176,7 +191,7 @@ function partDraw() {
       var sub = lock ? (V.level === d.set || (V.level === "快车道" && d.w["快车道"] != null) ? "W" + d.w[partWeekKey(V.level, d)] + pT(" 解锁", " unlock") : pT("还没学", "Not yet"))
               : hv.card ? (hv.n ? pT("重复 ", "Spare ") + hv.n : "✓ " + pT("已收集", "Collected")) : hv.n + " / " + need;
       return '<button type="button" class="pcard ' + cls + '" data-pid="' + esc(d.id) + '" data-set="' + esc(d.set) + '" data-r="' + d.r + '" style="--rc:' + rc + '"' + (lock ? ' aria-label="' + esc(pT("还没解锁的零件", "Locked part")) + '" onclick="partOpenLocked(' + jsq(d.id) + ')"' : ' onclick="partOpen(' + jsq(d.id) + ')"') + '><span class="rdot"></span>' + (hv.card && hv.n >= 3 ? '<span class="dup">♻️</span>' : "")
-        + '<span class="ic">' + (lock ? d.ic : d.ic) + "</span><b>" + esc(lock ? "？？？" : partName(d)) + "</b><small>" + esc(sub) + "</small>"
+        + '<span class="ic">' + partIc(d) + "</span><b>" + esc(lock ? "？？？" : partName(d)) + "</b><small>" + esc(sub) + "</small>"
         + (!lock && !hv.card ? '<div class="pbar2"><i style="width:' + Math.min(100, Math.round(hv.n / need * 100)) + '%"></i></div>' : "")
         + (cls === "ready" ? '<small style="color:var(--warn);font-weight:900">✨ ' + pT("合成！", "Build!") + "</small>" : "") + "</button>";
     }).join("") + "</div>";
@@ -190,7 +205,7 @@ function partOpen(id) {
   var d = PARTS.by[id], V = PARTS.view; if (!d || !V) return;
   var hv = (V.have || {})[id] || { n: 0 }, need = partNeed(d.r), rc = RARE[d.r];
   var wk = d.w[partWeekKey(V.level, d)];
-  var h = '<div class="pbig" style="--rc:' + rc.c + '"><span class="ic">' + d.ic + "</span><h2>" + esc(d.nm) + '</h2><div class="en">' + esc(d.en) + '</div><span class="pill" style="margin-top:6px;border-color:' + rc.c + ";color:" + rc.c + '">' + esc(pT(rc.zh, rc.en)) + "</span></div>"
+  var h = '<div class="pbig" style="--rc:' + rc.c + '"><span class="ic">' + partIc(d) + "</span><h2>" + esc(d.nm) + '</h2><div class="en">' + esc(d.en) + '</div><span class="pill" style="margin-top:6px;border-color:' + rc.c + ";color:" + rc.c + '">' + esc(pT(rc.zh, rc.en)) + "</span></div>"
     + '<div class="ptinfo"><div><b>' + pT("它是干嘛的", "What it does") + "</b>" + esc(d.d) + "</div><div><b>" + pT("脚位", "Pins") + "</b>" + esc(d.pins) + "</div><div><b>" + pT("什么时候学", "When you learn it") + "</b>" + esc(d.set + " W" + wk + " · " + d.proj) + "</div>"
     + "<div><b>" + pT("碎片", "Pieces") + "</b>" + (hv.card ? pT("✓ 卡已经合成 · 重复 ", "✓ Card built · spares ") + hv.n : hv.n + " / " + need) + "</div></div>"
     + '<div class="acts">' + (!hv.card && hv.n >= need ? '<button class="btn" id="pMake">✨ ' + pT("合成零件卡", "Build card") + "</button>" : "")
@@ -245,7 +260,7 @@ async function partGiftHTML(fid) {
   return '<h3 style="margin:14px 2px 4px">🧩 ' + pT("送零件碎片", "Gift a part piece") + ' <span class="muted" style="font-weight:600">' + pT("（重复的排前面）", "(spares first)") + "</span></h3>"
     + (ids.length ? '<div class="gift-grid">' + ids.map(function (k) {
       var d = PARTS.by[k], rc = RARE[d.r];
-      return '<button data-part="' + esc(k) + '" style="border-color:' + rc.c + '"><span class="ic">' + d.ic + "</span><b>" + esc(partName(d)) + "</b><small>" + (have[k].card ? pT("重复 ", "spare ") : pT("有 ", "have ")) + have[k].n + pT(" 片", "") + "</small></button>";
+      return '<button data-part="' + esc(k) + '" style="border-color:' + rc.c + '"><span class="ic">' + partIc(d) + "</span><b>" + esc(partName(d)) + "</b><small>" + (have[k].card ? pT("重复 ", "spare ") : pT("有 ", "have ")) + have[k].n + pT(" 片", "") + "</small></button>";
     }).join("") + "</div>" : '<div class="muted">' + pT("你还没有碎片", "No pieces yet") + "</div>");
 }
 async function partGiftSend(fid, part, f, sheet) {
@@ -267,6 +282,6 @@ async function partVisitHTML(fid) {
   var cards = r.data.cards || [], sets = r.data.sets || [];
   return '<div class="vbadges"><b>📖 ' + pT("零件图鉴 ", "Parts ") + cards.length + " / " + (PARTS.defs || []).length + "</b>"
     + (sets.length ? '<div class="bdg-show">' + sets.map(function (lv) { var s = PART_SETS.filter(function (x) { return x[0] === lv; })[0]; return '<span class="bdg-chip">🏆 ' + esc(s ? pT(s[1], s[2]) : lv) + "</span>"; }).join("") + "</div>" : "")
-    + (cards.length ? '<div class="pchips">' + cards.map(function (k) { var d = PARTS.by[k]; return d ? '<span class="pchip" style="--rc:' + RARE[d.r].c + ';border-color:' + RARE[d.r].c + '">' + d.ic + " " + esc(partName(d)) + "</span>" : ""; }).join("") + "</div>" : '<div class="muted" style="margin-top:6px">' + pT("还没有零件卡", "No cards yet") + "</div>")
+    + (cards.length ? '<div class="pchips">' + cards.map(function (k) { var d = PARTS.by[k]; return d ? '<span class="pchip" style="--rc:' + RARE[d.r].c + ';border-color:' + RARE[d.r].c + '">' + partIc(d) + " " + esc(partName(d)) + "</span>" : ""; }).join("") + "</div>" : '<div class="muted" style="margin-top:6px">' + pT("还没有零件卡", "No cards yet") + "</div>")
     + "</div>";
 }
