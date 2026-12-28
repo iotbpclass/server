@@ -1514,6 +1514,24 @@ body[data-p51-role=s] .st-step{padding-top:16px;border-top:1px solid var(--line)
 .set-sub{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:2px 0 4px}
 .set-sub h1{margin:2px 2px 0}
 .set-back{border:0;background:none;color:var(--accent);font-size:16px;font-weight:700;padding:6px 2px;cursor:pointer}
+/* V9.1：从备份还原 + 空间用量 */
+#app>[id^="set-"]{scroll-margin-top:84px}
+.rst-line{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line2)}
+.rst-pick{display:flex;flex-direction:column;align-items:center;gap:4px;padding:26px 14px;border:2px dashed var(--line);border-radius:16px;cursor:pointer;text-align:center;position:relative;margin-top:12px}
+.rst-pick:hover,.rst-pick:focus-within{border-color:var(--accent);background:var(--accent-soft)}
+.rst-pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.rst-pi{font-size:30px;line-height:1.2}
+.rst-file{display:flex;align-items:center;gap:10px;background:var(--panel2);border-radius:14px;padding:10px 12px;margin-top:12px}
+.rst-file .sp{flex:1;min-width:0}.rst-file small,.rst-opt small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.rst-opts{display:grid;gap:8px;margin-top:10px}
+.rst-opt{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.rst-opt.on{border-color:var(--accent);background:var(--accent-soft)}.rst-opt:disabled{cursor:default}.rst-opt:disabled:not(.on){opacity:.55}
+.rst-h{font-weight:800;margin:14px 0 6px}.rst-wait{padding:16px 2px}
+.rst-names{margin:4px 0;overflow-wrap:anywhere}.rst-names.bad{color:var(--bad);font-weight:700}
+.rst-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.rst-chips span{background:var(--panel2);border-radius:999px;padding:4px 11px;font-size:13.5px}.rst-chips span.bad{background:var(--bad-soft);color:var(--bad)}
+.spc-row{margin-top:14px}.spc-h{display:flex;justify-content:space-between;gap:10px;font-size:14px}.spc-h span{color:var(--muted);white-space:nowrap}
+.spc-bar{height:10px;border-radius:999px;background:var(--panel2);overflow:hidden;margin-top:6px;border:1px solid var(--line2)}.spc-bar i{display:block;height:100%;background:var(--ok);border-radius:999px}
+.spc-bar.warn i{background:#f59e0b}.spc-bar.bad i{background:var(--bad)}
 </style>
 </head>
 <body>
@@ -1541,6 +1559,7 @@ body[data-p51-role=s] .st-step{padding-top:16px;border-top:1px solid var(--line)
 <script src="sched.js"></script>
 <script src="takeround.js"></script>
 <script src="ical.js"></script>
+<script src="restore.js"></script>
 <script src="inv.js"></script>
 <script src="course.js"></script>
 <script src="promote.js"></script>
@@ -2129,12 +2148,13 @@ function teacherClassPending() {
   });
   if (typeof fpPending === "function") out = out.concat(fpPending(cs.filter(function (c) { return !c.archived && !c.demo; })));
   if (typeof trPending === "function") out = out.concat(trPending(cs.filter(function (c) { return !c.archived && !c.demo; })));
+  if (typeof spacePending === "function") out = out.concat(spacePending());   // V9.1：空间快满
   return out;
 }
 /* 提醒颜色：🔴 今天要处理　🟠 快到期限　🟣 资料要补　🟡 通知（导航点用最急的那个颜色） */
 var DOT_ORDER = ["red", "orange", "purple", "yellow"];
 var DOT_KIND = { attend: "red", code: "red", home: "red", help: "red", week: "red", finday: "red", sched: "red", photo: "yellow", chat: "red",
-  finbuy: "orange", trpick: "orange", trdeliv: "orange",
+  finbuy: "orange", trpick: "orange", trdeliv: "orange", space: "orange",
   finset: "purple", promote: "purple" };
 var DOT_NAME = { red: "今天要处理", orange: "快到期限", purple: "资料要补", yellow: "通知" };
 function dotOf(kind) { return DOT_KIND[kind] || "yellow"; }
@@ -2161,7 +2181,7 @@ function teacherPendingHTML(codeOnly) {
   if (!p.length) return codeOnly ? "" : '<div class="p52-sectionhead"><h2>待办 · 全部班级</h2>' + (T.teacherDataStale ? "" : '<span class="pill">0 项</span>') + '</div><div class="p521-clear"><span class=ui-glyph data-ui-icon=' + (T.teacherDataStale ? "refresh" : "check") + ' aria-hidden=true></span> ' + (T.teacherDataStale ? "待办状态可能不是最新，请刷新确认。" : "课堂暂无待办") + '</div>';
   return '<section class="p521-pending" aria-label="课堂待办"><div class="p52-sectionhead"><h2><span class="p521-dot" aria-hidden=true></span> ' + (codeOnly ? "今日课堂待检查" : "待办 · 全部班级") + '</h2><span class="pill warn">' + p.length + ' 项</span></div><p class="muted">' + (T.teacherDataStale ? "资料可能不是最新，请先刷新确认。" : "以下是目前提醒的原因，点击对应项目即可处理。") + " " + dotLegendHTML() + '</p>'
     + p.map(function (x) {
-      var title, desc, action, label, id=jsq(x.cid), fr = (typeof fpPendingRow === "function" ? fpPendingRow(x) : null) || (typeof trPendingRow === "function" ? trPendingRow(x) : null);
+      var title, desc, action, label, id=jsq(x.cid), fr = (typeof fpPendingRow === "function" ? fpPendingRow(x) : null) || (typeof trPendingRow === "function" ? trPendingRow(x) : null) || (typeof spacePendingRow === "function" ? spacePendingRow(x) : null);
       if (fr) { title=fr.title; desc=fr.desc; action=fr.action; label=fr.label; }
       else if (x.kind === "code") { title="待检查 Code"; desc=x.count+" 份还没检查"; action="teacherCodeFor("+id+",false,true)"; label="去检查"; }
       else if (x.kind === "home") { title="在家交的 Code 待检查"; desc=x.count+" 条记录（不算出席）"; action="teacherCodeFor("+id+",false,true)"; label="去检查"; }
@@ -3336,7 +3356,7 @@ async function deletePicked() {
   var ids = Object.keys(UI.picks).filter(function (k) { return UI.picks[k]; });
   if (!ids.length) { alertBox("先在要删的学生右上角打勾。"); return; }
   var names = ids.map(function (id) { return findStudent(id).name; });
-  if (!await askClear(["要删除这 " + ids.length + " 位学生：", "· " + names.join("\n· "), "", "他们整年的出席、完成度、总结会一起删（备份里还有）。"])) return;
+  if (!await askClear(["要删除这 " + ids.length + " 位学生：", "· " + names.join("\n· "), "", "他们整年的出席、完成度、总结会一起删（删错了，可以去「设定 → 从备份还原」补回来）。"])) return;
   var r = await sb.from("students").delete().in("id", ids);
   if (r.error) { alertBox(friendlyDbError(r.error)); return; }
   UI.picks = {}; UI.pickMode = false; await refreshTeacher(true); toast("🗑 删掉了 " + ids.length + " 位");
@@ -3530,7 +3550,7 @@ async function regenPin(sid) {
 }
 async function deleteStudent(sid) {
   var s = findStudent(sid);
-  if (!await askClear(["要删除学生：", "· " + s.name + "（" + s.level + "）", "", "他整年的出席、完成度、总结会一起删（备份里还有）。"])) return;
+  if (!await askClear(["要删除学生：", "· " + s.name + "（" + s.level + "）", "", "他整年的出席、完成度、总结会一起删（删错了，可以去「设定 → 从备份还原」补回来）。"])) return;
   var r = await sb.from("students").delete().eq("id", sid);
   if (r.error) { alertBox(friendlyDbError(r.error)); return; }
   closeSheets(); await refreshTeacher(true); toast("🗑 删掉了");
@@ -4128,6 +4148,8 @@ async function deleteFile(id) {
 /* =================================================================
    老师页 4：设定（备份、推播、课程资料、账号）
    ================================================================= */
+// 无痕模式 / 推播装不起来时 .ready 永远不会回来 → 最多等 2 秒，不要卡住整个设定页
+function swReady() { return Promise.race([navigator.serviceWorker.ready, new Promise(function (_, no) { setTimeout(function () { no(new Error("这台装置的推播还没准备好，重新整理再试一次。")); }, 2000); })]); }
 async function pageSettings() {
   var app = $("app");
   app.innerHTML = (setIsPhone() ? "" : moreSeg("settings")) + '<div class="p52-pagehead"><div><div class="p52-eyebrow">SETTINGS / 系统设定</div><h1>系统设定</h1><p>备份、课程资料与设备提醒</p></div></div><div class="loading"><i></i><i></i><i></i></div>';
@@ -4135,10 +4157,11 @@ async function pageSettings() {
   var st = (await sb.rpc("backup_status")).data || {};
   var sess = (await sb.auth.getSession()).data.session;
   var pushOn = false, pushOk = "serviceWorker" in navigator && "PushManager" in window;
-  if (pushOk) { try { var reg = await navigator.serviceWorker.ready; pushOn = !!(await reg.pushManager.getSubscription()); } catch (e) {} }
+  if (pushOk) { try { var reg = await swReady(); pushOn = !!(await reg.pushManager.getSubscription()); } catch (e) {} }
   var ipB = infoPair("连接时请选 <b>IoT 课程的 Google 账号</b>。<br>资料一有改动，最多 1 分钟就自动备份到 Google Drive 的「自动工程实作课_云端备份」文件夹：<br>· <b>latest.json</b>：永远是最新的一份（不含学生交的 Code 本身，比较小）<br>· <b>daily_日期.json</b>：每天一份<b>完整</b>的（有 Code），晚上 10 点后再更新一次，留 60 天<br>网页关着也会备份（是 Supabase 自己每分钟检查）。<br>· <b>storage</b> 子文件夹：照片、学生交的文件、老师的文件，新的或改过的每分钟补 20 个；Supabase 那边删掉的，这里不删。");
   var ipP = infoPair("6 天没有登入老师页，就推播提醒你（早上 9 点到晚上 9 点，一天最多一次），免得 Supabase 闲置 7 天被暂停。<br>另外 GitHub 每 3 天也会自动碰一下 Supabase。<br><b>iPhone</b>：要先用 Safari「分享 → 加到主画面」，从主画面打开这个 app，才开得了推播。");
   var ipC = infoPair("课程表（每周主题、挑战、作品名）现在放在<b>数据库</b>，在「📚 教学资源 → 📘 课程编辑」直接改；已经有班上过的周会锁住。<br>还没导入的话，app 会先用旧的 course.json，到课程编辑页按「📥 从 course.json 导入」搬一次就好。");
+  if (typeof spaceLoad === "function") await spaceLoad(true);   // 空间用量 + 有没有可以反悔的还原
   var repoCourse = await repoCourseStillThere();
   var weeksListed = COURSE ? LEVELS.map(function (l) { return l + " " + (((COURSE.curriculum || {})[l] || {}).w || []).length + " 周"; }).join(" · ") : "";
   var h1 = '<div class="p52-pagehead"><div><div class="p52-eyebrow">SETTINGS / 系统设定</div><h1>系统设定</h1><p>备份、课程资料与设备提醒</p></div></div>';
@@ -4148,7 +4171,7 @@ async function pageSettings() {
     + (st.last_error ? '<div class="err">⚠ ' + esc(st.last_error) + "</div>" : "")
     + '<div class="acts">' + (CFG.GOOGLE_CLIENT_ID ? '<button class="btn" onclick="connectDrive()">' + (st.connected ? "↻ 重新连接" : "🔗 连接 Google Drive") + "</button>" : '<div class="err">config.js 还没填 GOOGLE_CLIENT_ID（设定步骤第 5 步）</div>')
     + (st.connected ? '<button class="btn ghost" onclick="backupNow(this)"><span class=ui-glyph data-ui-icon=save aria-hidden=true></span> 马上备份</button><button class="btn ghost" onclick="disconnectDrive()">断开</button>' : "") + "</div>"
-    + "</div>";
+    + (typeof rstCardHTML === "function" ? rstCardHTML() : "") + "</div>";
   var cCc = '<div class="card"><h2>🧪 Arduino 编译服务 ' + tipI("老师检查 Code 时按「Verify」用的。服务装在<b>你自己的电脑</b>（Docker），只有本机连得到，学生看不到也用不到。<br>开机后要先开 Docker Desktop；没开的话 Verify 会提示，其他检查功能照常。<br>换电脑：装 Docker Desktop → 复制编译服务资料夹 → 双击「START.bat」。") + '</h2><div id="ccSetSt" class="muted">检查中…</div><div class="acts"><button class="btn ghost" onclick="ccSettings()">⚙ 网址 / 状态</button></div></div>';
   var cPush = '<div class="card"><h2>🔔 6 天没登入提醒 ' + ipP.btn + "</h2>" + ipP.box
     + (!pushOk ? '<div class="err">这个浏览器不支援推播（iPhone 要先加到主画面）。</div>'
@@ -4175,6 +4198,8 @@ async function pageSettings() {
     { k: "backup", g: "资料", ic: "💾", bg: "#3b82f6", t: "Google Drive 备份",
       sub: st.connected ? "已连接 · 最后备份 " + (st.last_at ? fmtTime(st.last_at) : "—") : "还没连接 · 现在没有自动备份",
       warn: !st.connected || !!st.last_error, html: cBackup },
+    { k: "space", g: "资料", ic: "☁️", bg: "#0891b2", t: "空间用量",
+      sub: typeof spaceSub === "function" ? spaceSub() : "", warn: typeof spacePct === "function" && spacePct() >= 0.8, html: typeof spaceCard === "function" ? spaceCard() : "" },
     { k: "course", g: "资料", ic: "📘", bg: "#6366f1", t: "课程资料",
       sub: COURSE_SRC === "db" ? "课程表在数据库" + (weeksListed ? " · " + weeksListed : "") : (COURSE ? "⚠ 还在用旧的 course.json" : "还没有课程表"),
       warn: COURSE_SRC !== "db" || !!repoCourse, html: cCourse },
@@ -4263,7 +4288,7 @@ async function pushOnFn() {
   try {
     var perm = await Notification.requestPermission();
     if (perm !== "granted") { alertBox("你没有允许通知。要在浏览器设定里打开这个网站的通知。"); return; }
-    var reg = await navigator.serviceWorker.ready;
+    var reg = await swReady();
     // 换过推播钥匙：旧的订阅先拿掉，才订得了新的
     var old = await reg.pushManager.getSubscription();
     if (old) { await sb.from("push_subs").delete().eq("endpoint", old.endpoint); await old.unsubscribe(); }
@@ -4276,7 +4301,7 @@ async function pushOnFn() {
 }
 async function pushOff() {
   try {
-    var reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    var reg = await swReady(), sub = await reg.pushManager.getSubscription();
     if (sub) { await sb.from("push_subs").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe(); }
     pageSettings();
   } catch (e) { alertBox(errText(e)); }
