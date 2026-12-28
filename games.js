@@ -6,10 +6,23 @@
 var DEMO_LEVEL = "体验班";
 var ASSETS = "private-assets";
 var PET_SEASONS = [["cny", "🧧 农历新年"], ["raya", "🪁 开斋节 Hari Raya"], ["deepavali", "🪔 屠妖节 Deepavali"], ["xmas", "🎄 圣诞节"]];
+/* PIN 平常藏起来（电脑画面常常接投影机）：点一下看 5 秒。还没自己设过 PIN 的写「未换 PIN」 */
+function pinHTML(s) {
+  if (!s || !s.pin) return "";
+  var nw = !s.pin_changed_at;
+  return '<span class="pin pin-h' + (nw ? " new" : "") + '" role="button" data-pin="' + esc(s.pin) + '" title="点一下看 PIN" onclick="pinPeek(event,this)">' + (nw ? "未换 PIN" : "••••••") + "</span>";
+}
+function pinPeek(ev, el) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  var hide = el.dataset.hide;
+  if (hide !== undefined) { clearTimeout(el._pt); el.textContent = hide; delete el.dataset.hide; return; }
+  el.dataset.hide = el.textContent; el.textContent = el.dataset.pin;
+  el._pt = setTimeout(function () { if (el.dataset.hide !== undefined) { el.textContent = el.dataset.hide; delete el.dataset.hide; } }, 5000);
+}
 function pinTag(x) {   // 老师页名字旁边的 PIN（投影时会藏起来）
   var s = x && typeof x === "object" ? x : (x && typeof findStudent === "function" && T ? findStudent(x) : null);
   if (s && !s.pin && s.id && T) s = findStudent(s.id);
-  return s && s.pin ? '<span class="pin" title="PIN">' + esc(s.pin) + "</span>" : "";
+  return pinHTML(s);
 }
 function pinByName(name, classId) {
   var s = T && T.students.filter(function (x) { return x.class_id === classId && nameKey(x.name) === nameKey(name); })[0];

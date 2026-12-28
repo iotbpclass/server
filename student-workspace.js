@@ -108,13 +108,16 @@ async function v861LoadPet(){
   try{
     var r=await sb.rpc("social_home");
     if(!sessionAlive(epoch)||ME.id!==id||$("v861Page")!==root||location.hash!=="#/s/submit")return;
-    STU.v861Pet={ep:epoch,id:id,at:Date.now(),pet:(!r.error&&r.data&&r.data.ok)?r.data.my_pet||null:null};
+    STU.v861Pet={ep:epoch,id:id,at:Date.now(),known:!!(!r.error&&r.data&&r.data.ok),pet:(!r.error&&r.data&&r.data.ok)?r.data.my_pet||null:null};
     v861PaintPet();
   }catch(e){if(sessionAlive(epoch)&&ME.id===id&&$("v861Page")===root){STU.v861Pet={ep:epoch,id:id,at:Date.now(),pet:null};v861PaintPet();}}
   finally{if(sessionAlive(epoch)&&STU.v861PetRequest===request)STU.v861PetRequest=null;}
 }
 function v861PaintPet(){
   var box=$("v861ActivityPet");if(box)box.innerHTML=v861PetHTML(v861PetData());
+  // 还没领养宠物的学生：首页最上面一张卡带他去领（确定查得到、真的没有才显示）
+  var ad=$("v861Adopt"),pc=STU.v861Pet;
+  if(ad)ad.innerHTML=(pc&&pc.known&&!pc.pet&&pc.id===(ME&&ME.id))?'<button type="button" class="v861-adopt" onclick="go(\'#/s/pet\')"><i aria-hidden="true">🥚</i><span><b>'+esc(v861Text("领养你的宠物","Adopt your pet"))+'</b><small>'+esc(v861Text("教它你学会的，它会慢慢长大","Teach it what you learn and watch it grow"))+'</small></span><em aria-hidden="true">›</em></button>':"";
   v861HelpVisual(false,true);
 }
 function v861HelpVisual(animate,force){
