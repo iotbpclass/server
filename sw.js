@@ -1,6 +1,6 @@
 // 自动工程实作课 · service worker
 // 网页：优先拿最新版，没网络时用缓存。Supabase 的资料不缓存。
-const CACHE = "iotclass-v216";
+const CACHE = "iotclass-v217";
 const CORE = ["./", "index.html", "ui-refresh.css", "ui-refresh.css?v=117", "config.js", "student-workspace.js", "pet.js", "pet-room.js", "spring.js", "invent.js", "chat.js", "photo.js", "qg.js", "pet3d.js", "games.js", "quiz.js", "chal.js", "social.js", "parts.js", "inv.js", "course.js", "promote.js", "report.js", "uikit.js", "jump.js", "codecheck.js", "practice.js", "bulk.js", "gsearch.js", "sync.js", "petplus.js", "finplan.js", "sched.js", "takeround.js", "ical.js", "restore.js", "delta.js", "report.html", "boss3d.js", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "assets/isometric/aquarium.webp", "assets/isometric/beanbag.webp", "assets/isometric/bed.webp", "assets/isometric/bookshelf.webp", "assets/isometric/cottage-day.webp", "assets/isometric/cottage-night.webp", "assets/isometric/desk.webp", "assets/isometric/dock.webp", "assets/isometric/lab-day.webp", "assets/isometric/lab-night.webp", "assets/isometric/lamp.webp", "assets/isometric/plant.webp", "assets/isometric/printer3d.webp", "assets/isometric/rug-flower.webp", "assets/isometric/rug-tech.webp", "assets/isometric/tent.webp", "assets/isometric/equipment/arm.webp", "assets/isometric/equipment/cap.webp", "assets/isometric/equipment/helmet.webp", "assets/isometric/equipment/jetpack.webp", "assets/isometric/equipment/plasma.webp", "assets/isometric/equipment/radar.webp", "assets/isometric/equipment/siren.webp", "assets/isometric/equipment/solar.webp", "assets/isometric/equipment/toolbelt.webp"];
 // V9.1：宠物图（14 种 × 5 阶段 × 15 张）不在安装时预先下载；用到哪只、哪个阶段才抓，抓过就留在快取。
 // V8.3 decorative learning art: use the existing optional background asset caching path.
@@ -57,9 +57,14 @@ self.addEventListener("push", (e) => {
   }));
 });
 
+// 通知带的网址可能还是旧的（repo 改过名字，旧网址 404）→ 只留 # 后面那段，开现在这个 app 的同一页
+function appUrl(u) {
+  const base = self.registration.scope;
+  try { const x = new URL(u || "./", base); return x.href.indexOf(base) === 0 ? x.href : base + x.hash; } catch (_) { return base; }
+}
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || "./";
+  const url = appUrl(e.notification.data && e.notification.data.url);
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
     for (const c of list) { if ("focus" in c) { c.navigate(url); return c.focus(); } }
     return self.clients.openWindow(url);
