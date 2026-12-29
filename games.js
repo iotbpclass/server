@@ -1371,7 +1371,8 @@ async function loadCourseFromCloud() {
 }
 // 学生「今日」页：没载到就直接讲，不要默默少掉挑战
 function courseMissHTML() {
-  return COURSE_MISS ? '<div class="crs-miss" role="alert"><span>⚠ ' + esc(studentText("课程资料没载到，挑战可能没显示。", "Lesson info didn't load, so challenges may be missing.")) + '</span><button type="button" class="btn sm" id="crsRetry" onclick="courseRetry()">' + esc(studentText("重试", "Retry")) + "</button></div>" : "";
+  var kept = false; try { var cs = loadDraft().codes || {}; kept = ["挑战1", "挑战2"].some(function (t) { return (cs[t] || "").trim(); }); } catch (e) {}
+  return COURSE_MISS ? '<div class="crs-miss" role="alert"><span>⚠ ' + esc(studentText("课程资料没载到，挑战可能没显示。", "Lesson info didn't load, so challenges may be missing.") + (kept ? studentText("你打的挑战 Code 有存着。", " Your challenge code is saved.") : "")) + '</span><button type="button" class="btn sm" id="crsRetry" onclick="courseRetry()">' + esc(studentText("重试", "Retry")) + "</button></div>" : "";
 }
 var COURSE_RT = false;
 async function courseRetry(auto) {

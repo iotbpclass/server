@@ -5231,25 +5231,37 @@ function draftOthers() {
 function draftLast() { return draftOthers().sort(function (a, b) { return b.d.t - a.d.t; }).map(function (o) { return o.d; })[0] || null; }
 // 打到一半老师才换 W（例如开错课）：不会不见，6 小时内可以一键拿回来
 var BACK_MS = 6 * 36e5;
-function draftBackCode(o) { return !o ? "" : (o.code || "").trim() ? o.code : Object.values(o.codes || {}).filter(function (c) { return (c || "").trim(); })[0] || ""; }
-function draftBackFrom() { return draftOthers().filter(function (o) { return o.d.at && Date.now() - o.d.at < BACK_MS && draftBackCode(o.d); }).sort(function (a, b) { return b.d.at - a.d.at; })[0] || null; }
+// 先找同一个任务的；没有才拿别的任务的，按钮会写明是哪一个
+function draftBackPick(d) {
+  var has = function (t) { return (draftCodeOf(d, t) || "").trim(); }, t = [STU.draftTask, d.task].concat(Object.keys(d.codes || {})).filter(function (x) { return x && has(x); })[0];
+  return t ? { task: t, code: draftCodeOf(d, t) } : null;
+}
+function backName(k, t) { return draftWk(k) + (t && t !== STU.draftTask ? " " + taskLabelS(t) : ""); }
+function draftBackFrom() { return draftOthers().filter(function (o) { return o.d.at && Date.now() - o.d.at < BACK_MS && draftBackPick(o.d); }).sort(function (a, b) { return b.d.at - a.d.at; })[0] || null; }
 function backBtn(fn, zh, en) { return '<button type="button" class="btn ghost sm" id="sBack" style="margin-top:6px;margin-right:6px" onclick="' + fn + '()">↩ ' + esc(studentText(zh, en)) + "</button>"; }
 function draftBackHTML(d) {
   var o = (d.code || "").trim() ? null : draftBackFrom();
-  return o ? backBtn("draftTake", "拿回刚才打的 " + draftWk(o.k) + " Code", "Get back the " + draftWk(o.k) + " code I just typed") : "";
+  var w = o && backName(o.k, draftBackPick(o.d).task);
+  return o ? backBtn("draftTake", "拿回刚才打的 " + w + " Code", "Get back the " + w + " code I just typed") : "";
 }
 function draftTake() {
   var o = draftBackFrom(), box = $("sCode"); if (STU.busy || !box) return;
   if (box.value.trim()) { toast(studentText("框里已经有 Code 了，先清空再拿。", "The box already has code."), true); return; }
-  if (o) { box.value = draftBackCode(o.d); saveDraft(); }
+  if (o) { box.value = draftBackPick(o.d).code; saveDraft(); }
   if ($("sBack")) $("sBack").remove();
+}
+// 某个任务自己的 Code。最后打的那份（d.code）只属于 d.task，不能拿去填别的任务
+// （课程没载到、挑战暂时没显示时，挑战的 Code 不会跑进基础，也不会把基础的盖掉）
+function draftCodeOf(d, t) {
+  var c = (d.codes || {})[t]; if (c != null) return c;
+  return !d.task || !t || d.task === t ? d.code || "" : "";
 }
 function saveDraft() {
   if (!ME || !ME.id || !$("sSend")) return;
   try {
     var prevD = loadDraft(), codes = prevD.codes || {}, curT = (document.querySelector('input[name="task"]:checked') || {}).value || "";
     if ($("sCode") && curT) codes[curT] = $("sCode").value;   // 6.1 修：每个任务（基础 / 挑战1 / 挑战2）各存各的 Code
-    var d = { codes: codes, code: $("sCode") ? $("sCode").value : (loadDraft().code || ""), kind: STU.kind || loadDraft().kind || "", keep: $("sKeep") ? $("sKeep").checked : !!loadDraft().keep, log: ($("sLog") || {}).value || "", problem: ($("sProb") || {}).value || "",
+    var d = { codes: codes, code: $("sCode") ? $("sCode").value : draftCodeOf(prevD, curT), kind: STU.kind || loadDraft().kind || "", keep: $("sKeep") ? $("sKeep").checked : !!loadDraft().keep, log: ($("sLog") || {}).value || "", problem: ($("sProb") || {}).value || "",
       board: ($("sBoard") || {}).value || "", task: (document.querySelector('input[name="task"]:checked') || {}).value || "" };
     d.t = Date.now(); d.at = d.code !== (prevD.code || "") ? d.t : (prevD.at || 0);   // at = 最后一次真的改到 Code
     localStorage.setItem(draftKey(), JSON.stringify(d));
@@ -5467,7 +5479,7 @@ async function stuSubmit(force) {
   if (!sessionAlive(epoch) || location.hash !== "#/s/submit") return;
   draftBind();
   var d = loadDraft(), tasks = studentTasks(false), subd = studentTaskStates(tasks,STU.week), curTask = studentTaskChoice(tasks,subd,d);
-  mbBind(curTask);
+  d.code = draftCodeOf(d, curTask); mbBind(curTask);
   var openLayer=v861CurrentLayer(), restoreLayer=(!force&&!STU.busy&&STU.renderContext===submissionContext()&&openLayer)?openLayer.id:"";
   var h = '<div id="v861Page">' + v861TodayHead(tasks,subd);
   h += courseMissHTML();
@@ -5836,7 +5848,7 @@ async function demoSubmitPage(force) {
   if (!sessionAlive(epoch) || location.hash !== "#/s/submit") return;
   draftBind();
   var d = loadDraft(), names = demoTaskNames(ME.demo_tasks), tasks=studentTasks(true), states=studentTaskStates(tasks,STU.week);
-  var curTask = studentTaskChoice(tasks,states,d); mbBind(curTask);
+  var curTask = studentTaskChoice(tasks,states,d); d.code = draftCodeOf(d, curTask); mbBind(curTask);
   var h = whoHTML() + studentTodayHTML(true);
   if (ME.archived) { app.innerHTML = h + '<div class="card"><div class="err">' + esc(t3("d_ended")) + "</div></div>"; return; }
   h += '<div class="card ' + (ME.in_class ? "glow" : "") + '">' + (ME.in_class ? '<div class="okbox" style="margin:0">✅ ' + esc(ME.class_name) + "</div>" : '<div class="err" style="margin:0">' + esc(t3("d_not_open")) + "</div>")
@@ -6955,10 +6967,11 @@ function mbHas(b) { return !!(b && (b.file || b.photos.length)); }
 function mbBackFrom() {
   if (mbHas(STU.mb)) return null;
   var here = draftKey(), pre = draftPre() + ((ME || {}).class_id || "") + "_";
-  return Object.values(STU.mbs || {}).filter(function (b) { return mbHas(b) && b.k.indexOf(pre) === 0 && b.k.split("|")[0] !== here && Date.now() - b.at < BACK_MS; }).sort(function (a, b) { return b.at - a.at; })[0] || null;
+  return Object.values(STU.mbs || {}).filter(function (b) { return mbHas(b) && b.k.indexOf(pre) === 0 && b.k.split("|")[0] !== here && Date.now() - b.at < BACK_MS; })
+    .sort(function (a, b) { var s = function (x) { return x.k.split("|")[1] === STU.draftTask ? 1 : 0; }; return s(b) - s(a) || b.at - a.at; })[0] || null;
 }
 function mbBackHTML() {
-  var o = mbBackFrom(), w = o && draftWk(o.k); if (!o) return "";
+  var o = mbBackFrom(), w = o && backName(o.k, o.k.split("|")[1]); if (!o) return "";
   return o.file ? backBtn("mbTake", "拿回刚才选的 " + w + " 文件", "Get back the " + w + " file I just picked") : backBtn("mbTake", "拿回刚才的 " + w + " 照片", "Get back my " + w + " photos");
 }
 function mbTake() {
