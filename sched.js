@@ -44,7 +44,7 @@ async function schMakeupToggle() {
 }
 function schGraceMin() { var g = schCal().grace_min; return g == null ? 30 : g; }
 function schGraceEdit() {
-  var b = openSheet('<h2>🕐 下课后几分钟内交还算出席？</h2><div class="muted">学生比较慢的话，下课后这段时间内交 Code / 成品照片，一样算出席。超过就照收，但不算出席。<b>全部班一起用</b>。</div>'
+  var b = openSheet('<h2>下课后几分钟内交还算出席？</h2><div class="muted">学生比较慢的话，下课后这段时间内交 Code / 成品照片，一样算出席。超过就照收，但不算出席。<b>全部班一起用</b>。</div>'
     + '<div class="row" style="gap:8px;margin-top:12px"><input type="number" id="grMin" min="0" max="180" step="5" value="' + schGraceMin() + '" style="width:110px"> <b>分钟</b></div>'
     + '<div class="acts"><button class="btn" type="button" id="grSave">保存</button><button class="btn ghost" type="button" onclick="closeSheets()">取消</button></div>', null, {});
   b.querySelector("#grSave").addEventListener("click", async function () {
@@ -53,7 +53,7 @@ function schGraceEdit() {
     var cal = JSON.parse(JSON.stringify(schCal())); cal.grace_min = v;
     var r = await sb.from("app_settings").upsert({ key: "class_calendar", value: cal }, { onConflict: "key" });
     if (r.error) { alertBox("存不进去：" + friendlyDbError(r.error)); return; }
-    T.calendar = cal; closeSheets(true); toast("🕐 改好了：下课后 " + v + " 分钟内交还算出席"); route();
+    T.calendar = cal; closeSheets(true); toast("改好了：下课后 " + v + " 分钟内交还算出席"); route();
   });
 }
 function schCal() { return (T && T.calendar) || { fifth_off: true, dec_off: true, holidays: [], review: [] }; }
@@ -546,22 +546,23 @@ function schCalSheet() {
   }
   draw();
 }
+function schSettingsTip() { return "每个班设好第一堂日期和上下课时间，系统自己数第几课，时间到自动开课、下课。<br>假期、第五个星期六、12 月、成品化日、复习周都会自动跳过。<br>自动开课要 Supabase 的 pg_cron（setup3w.sql 会帮你排好）；没开的话，老师页开着时也会帮忙开课。"; }
 function schSettingsCard() {
   var cal = schCal(), y = todayMYT().slice(0, 4), hs = (cal.holidays || []).filter(function (h) { return h.off !== false; });
   var autoN = (T.classes || []).filter(schIsAuto).length, actN = (T.classes || []).filter(function (c) { return !c.archived && !c.demo; }).length;
-  return '<div class="card"><h2>🤖 自动上课 / 行事历 ' + tipI("每个班设好第一堂日期和上下课时间，系统自己数周次，时间到自动开课、下课。<br>假期、第五个星期六、12 月、成品化周、复习周都会自动跳过。<br>自动开课要 Supabase 的 pg_cron（setup3w.sql 会帮你排好）；没开的话，老师页开着时也会帮忙开课。") + "</h2>"
+  return '<div class="card"><h2>自动上课 / 行事历 ' + tipI(schSettingsTip()) + "</h2>"
     + '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><span class="pill' + (autoN === actN && actN ? " ok" : " warn") + '">' + autoN + " / " + actN + ' 个班自动上课</span><span class="pill">' + hs.length + " 个假期放假</span><span class=\"pill\">第五个星期六" + (cal.fifth_off !== false ? "不上" : "照上") + '</span><span class="pill">12 月' + (cal.dec_off !== false ? "不上" : "照上") + '</span><span class="pill">复习周 ' + (cal.review || []).length + "</span></div>"
-    + '<div class="acts"><button class="btn" type="button" onclick="go(\'#/t/sched\')">📅 去时间表</button><button class="btn ghost" type="button" onclick="schCalSheet()">🗓 行事历（假期 / 复习周）</button></div></div>';
+    + '<div class="acts"><button class="btn" type="button" onclick="go(\'#/t/sched\')">去时间表</button><button class="btn ghost" type="button" onclick="schCalSheet()">行事历（假期 / 复习周）</button></div></div>';
 }
 
 /* ---------- ⛔ 课程停用（Level 为单位，setup_lessons.sql） ---------- */
 var SCH_OFFLV = "L2";
 function courseOffCard() {
-  var lv = SCH_OFFLV, off = schOff(lv), tip = "停用 = 这个 Level <b>不排正式课</b>、不推送那一周的任务、不算完成率。<br>"
+  var lv = SCH_OFFLV, off = schOff(lv), tip = "停用 = 这个 Level <b>不排正式课</b>、不推送那一课的任务、不算完成率。<br>"
     + "W 编号、题目、作品、学生的历史纪录<b>全部保留</b>，复习周、选修、成品化还是可以用。<br>"
     + "只影响你选的 Level：停用 L2 的 W20，L1 的 W20 照常上。<br>已经上过的课不会被改（历史锁定），只影响以后的排课。";
   var cls = (T.classes || []).filter(function (c) { return c.level === lv && !c.archived && !c.demo; });
-  return '<div class="card" id="courseOffCard"><h2>⛔ 课程停用 ' + tipI(tip) + "</h2>"
+  return '<div class="card" id="courseOffCard"><h2>课程停用 ' + tipI(tip) + "</h2>"
     + '<div class="chips" role="group" aria-label="选 Level">' + LEVELS.map(function (l) { var n = schOff(l).length; return '<button type="button" class="chip' + (l === lv ? " on" : "") + '" onclick="SCH_OFFLV=' + jsq(l).replace(/"/g, "&quot;") + ';courseOffRedraw()">' + esc(l) + (n ? " · 停用 " + n : "") + "</button>"; }).join("") + "</div>"
     + '<div class="muted" style="margin:8px 0 6px">' + esc(lv) + "：正式课 <b>" + (36 - off.length) + "</b> 堂" + (off.length ? "，停用 " + esc(off.join("、")) : "，没有停用") + (cls.length ? " · " + cls.length + " 个班会跟着变" : "") + "</div>"
     + '<div class="coff-grid">' + Array.apply(null, Array(36)).map(function (_, i) { var w = "W" + (i + 1), on = off.indexOf(w) >= 0, tp = typeof topicOf === "function" ? topicOf(lv, w) : ""; return '<button type="button" class="coff' + (on ? " on" : "") + '" data-w="' + w + '" title="' + esc(w + (tp ? " · " + tp : "")) + '" aria-pressed="' + on + '" onclick="this.classList.toggle(\'on\');this.setAttribute(\'aria-pressed\',this.classList.contains(\'on\'))">' + (i + 1) + "</button>"; }).join("") + "</div>"
@@ -576,7 +577,8 @@ async function courseOffSave() {
   var epoch = SESSION_EPOCH, r = await sb.rpc("course_off_set", { p_level: lv, p_weeks: ws });
   if (!sessionAlive(epoch)) return;
   if (r.error) { alertBox(/course_off_set/.test(errText(r.error)) ? "还没跑 setup_lessons.sql。先去 Supabase 跑一次。" : friendlyDbError(r.error)); return; }
-  T.courseLayout = (r.data && r.data.layout) || T.courseLayout; schClear(); toast("✅ " + lv + " 停用存好了，排课已经重新算"); courseOffRedraw();
+  T.courseLayout = (r.data && r.data.layout) || T.courseLayout; schClear(); toast(lv + " 停用存好了，排课已经重新算"); courseOffRedraw();
+  var ss = $("setSub-courseoff"); if (ss) ss.textContent = LEVELS.filter(function (l) { return schOff(l).length; }).map(function (l) { return l + " 停用 " + schOff(l).length + " 堂"; }).join(" · ") || "没有停用";
 }
 
 /* ---------- 备用：老师页开着时，每分钟帮忙检查一次自动开课 / 下课 ---------- */

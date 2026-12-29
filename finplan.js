@@ -151,7 +151,7 @@ async function fpMarkBought(day) {
 // 设定页的卡片
 function fpSettingsCard() {
   var y = Number(todayMYT().slice(0, 4)), P = fpPlan(), ys = [y, y + 1];
-  return '<div class="card"><h2>📦 成品化周 ' + tipI("成品化日<b>不占课程编号</b>：那天按「📦 开始成品化」，周次不会往前跳，作品和周次不会错开。<br>每年 12 月起会提醒你设定明年；成品化前 3 个星期提醒你买零件。") + "</h2>"
+  return '<div class="card"><h2>成品化日 ' + tipI("成品化日<b>不占课程编号</b>：那天按「开始成品化」，W 编号不会往前跳，作品和课不会错开。<br>每年 12 月起会提醒你设定明年；成品化前 3 个星期提醒你买零件。") + "</h2>"
     + ys.map(function (yy) {
       var e = P[yy];
       return '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><b>' + yy + " 年</b>" + (e ? (e.days || []).map(function (d) { return '<span class="pill' + (fpBought(d) ? " ok" : "") + '">' + esc(d.slice(5).replace("-", "/")) + (fpDayLevels(d).length ? " · 只给 " + esc(fpDayLevels(d).join("、")) : "") + (fpBought(d) ? " ✓买好" : "") + "</span>"; }).join("") || '<span class="muted">没有成品化周</span>' : '<span class="pill warn">还没设定</span>')

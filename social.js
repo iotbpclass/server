@@ -613,22 +613,22 @@ async function faRemove(i) {
   toast("拆掉了"); pageFriends();
 }
 async function faTest(a) {
-  var sid = $("faStu") && $("faStu").value, fid = $("faPair") && $("faPair").value;
+  var sid = $("tsStu") && $("tsStu").value, fid = $("faPair") && $("faPair").value;
   if (/^bond/.test(a) && !sid) { toast("先选学生（要有宠物）", true); return; }
   if (/^fr/.test(a) && !fid) { toast("先选一对好友", true); return; }
   var r = await sb.rpc("soc_test", { p_student: sid || null, p_fid: fid || null, p_action: a });
   if (r.error || !r.data.ok) { toast(r.error ? friendlyDbError(r.error) : r.data.error, true); return; }
-  var o = $("faRes"); if (o) o.innerHTML = (r.data.bond != null ? "❤️ 亲密度 " + r.data.bond + "（Lv" + r.data.lv + "）" : "🤝 友情值 " + r.data.pts + "（Lv" + r.data.lv + "）") + "　→ 用那个学生登入看看（徽章在他下次打开宠物页 / 徽章页时颁发）";
+  var o = $("tsRes"); if (o) o.innerHTML = (r.data.bond != null ? "亲密度 " + r.data.bond + "（Lv" + r.data.lv + "）" : "友情值 " + r.data.pts + "（Lv" + r.data.lv + "）") + "　→ 用那个学生登入看看（徽章在他下次打开宠物页 / 徽章页时颁发）";
 }
 
 async function pzTest(a) {
-  var sid = $("pzStu") && $("pzStu").value; if (!sid) { toast("先选学生", true); return; }
+  var sid = $("tsStu") && $("tsStu").value; if (!sid) { toast("先选学生", true); return; }
   if (a === "clear" && !(await ask({ title: "清空图鉴？", text: "这个学生的碎片、零件卡、套装纪录全部删掉（已经送的套装家具不会收回）。", yes: "清空", danger: true }))) return;
   var r = await sb.rpc("part_test", { p_student: sid, p_action: a });
   if (r.error || !r.data.ok) { toast(r.error ? friendlyDbError(r.error) : r.data.error, true); return; }
-  $("pzRes").innerHTML = "🧩 " + esc(r.data.name) + "：手上碎片 " + r.data.frags + " 片 · 零件卡 " + r.data.cards + " 张"
+  $("tsRes").innerHTML = esc(r.data.name) + "：手上碎片 " + r.data.frags + " 片 · 零件卡 " + r.data.cards + " 张"
     + (r.data.today != null ? " · 今天活动掉了 " + r.data.today + " / 8 片" + (r.data.today >= 8 ? "（<b>到上限了，今天不会再掉</b>）" : "") : "")
-    + (a === "chal" ? "<br>🔄 " + esc(r.data.week || "") + " 的侦探 / 接线已重置（" + (r.data.reset || 0) + " 笔），可以再做一次" + (r.data.reset ? "" : "（本来就没做过）") : "")
+    + (a === "chal" ? "<br>" + esc(r.data.week || "") + " 的侦探 / 接线已重置（" + (r.data.reset || 0) + " 笔），可以再做一次" + (r.data.reset ? "" : "（本来就没做过）") : "")
     + "　→ 用这个学生登入看看";
 }
 /* =====================================================================
@@ -636,7 +636,7 @@ async function pzTest(a) {
    ===================================================================== */
 async function pageTests() {
   var app = $("app");
-  app.innerHTML = moreSeg("tests") + '<div class="row" style="margin-top:6px"><h1>🧪 功能测试</h1></div><div class="card"><div class="loading"><i></i><i></i><i></i></div></div>';
+  app.innerHTML = moreSeg("tests") + '<div class="card"><div class="loading"><i></i><i></i><i></i></div></div>';
   var studs = (T && T.students || []).slice().sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
   var nm = {}; studs.forEach(function (x) { nm[x.id] = x.name; });
   var fr = await sb.from("friendships").select("id,a,b,pts,status").eq("status", "ok");
@@ -644,15 +644,15 @@ async function pageTests() {
   if (location.hash !== "#/t/tests") return;
   var opt = function (x) { var c = findClass(x.class_id); return '<option value="' + esc(x.id) + '">' + esc(x.name) + (c ? "（" + esc(c.name) + "）" : "") + "</option>"; };
   var ip = infoPair("这里的按钮会<b>直接改学生的资料</b>。建议开一个自己的测试学生账号（例如「Testing」），只拿它来试。改完用那个学生的名字 + PIN 登入学生页看效果。");
-  var h = moreSeg("tests") + '<div class="row" style="margin-top:6px"><h1>🧪 功能测试</h1>' + ip.btn + "</div>" + ip.box;
-  h += '<div class="card"><h3 style="margin-top:0">🐾 宠物健康 / 能量</h3><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="ptStu">' + studs.map(opt).join("") + "</select>"
-    + '<button class="btn ghost sm" onclick="ptDo(\'hosp\')">🏥 打到住院（0%）</button><button class="btn ghost sm" onclick="ptDo(\'hp30\')">30%</button><button class="btn ghost sm" onclick="ptDo(\'hp100\')">100%</button>'
-    + '<button class="btn ghost sm" onclick="ptDo(\'day\')">⏩ 过一天（饿 3%）</button><button class="btn ghost sm" onclick="ptDo(\'bones\')">⚡ +500</button></div><div id="ptRes" class="muted" style="margin-top:8px"></div></div>';
-  h += '<div class="card"><h3 style="margin-top:0">❤️ 亲密度 ' + tipI("看 10 级解锁效果：Lv2 挥手、Lv4 转圈、Lv5 霓虹边框、Lv6 得意脸、Lv7 跳舞、Lv8 💠、Lv9 Boss 入场特效、Lv10 金色光环。") + '</h3><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="faStu">' + studs.map(opt).join("") + "</select>"
-    + '<button class="btn ghost sm" onclick="faTest(\'bond100\')">❤️ +100</button><button class="btn ghost sm" onclick="faTest(\'bond_max\')">❤️ 满级</button><button class="btn ghost sm" onclick="faTest(\'bond0\')">❤️ 归零</button></div></div>';
-  h += '<div class="card"><h3 style="margin-top:0">🧩 零件碎片 ' + tipI("「集满这套」= 给他自己 Level 那一套每种刚好够合成的碎片（快车道给 L1 套），再登入学生页一张一张按合成，最后一张会送套装家具。") + '</h3><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="pzStu">' + studs.map(opt).join("") + "</select>"
-    + '<button class="btn ghost sm" onclick="pzTest(\'f5\')">🧩 +5 片随机</button><button class="btn ghost sm" onclick="pzTest(\'set\')">📖 集满这套的碎片</button><button class="btn ghost sm" onclick="pzTest(\'clear\')">🗑 清空图鉴</button><button class="btn ghost sm" onclick="pzTest(\'chal\')">🔄 重置这周侦探 + 接线</button></div><div id="pzRes" class="muted" style="margin-top:8px"></div></div>';
-  h += '<div class="card"><h3 style="margin-top:0">🤝 友情值 ' + tipI("要先有一对已经同意的好友。加满就可以试申请称呼。") + "</h3>" + (pairs.length ? '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="faPair">' + pairs.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(nm[p.a] || "?") + " ⇄ " + esc(nm[p.b] || "?") + "（" + p.pts + "）</option>"; }).join("") + "</select>"
-    + '<button class="btn ghost sm" onclick="faTest(\'fr50\')">🤝 +50</button><button class="btn ghost sm" onclick="faTest(\'fr_max\')">🤝 满级（800）</button></div>' : '<div class="muted">还没有好友。先用两个测试学生互加。</div>') + '<div id="faRes" class="muted" style="margin-top:8px"></div></div>';
+  // 预设选「测试」学生；没有的话要自己选，免得一按就改到真的学生
+  var tst = studs.filter(function (x) { return /测试|test/i.test(x.name); })[0];
+  var b = function (label, js, red) { return '<button class="btn ghost sm' + (red ? " b-stop" : "") + '" type="button" onclick="' + js + '">' + label + "</button>"; }, row = function (t, tp, body) { return '<div class="ts-r"><b>' + t + (tp ? tipI(tp) : "") + "</b><div>" + body + "</div></div>"; };
+  var h = moreSeg("tests", ip) + '<div class="card g2-tb"><div class="ts-hd"><b>用哪个学生试</b><select id="tsStu" aria-label="用哪个学生试"><option value="">— 先选学生 —</option>' + studs.map(opt).join("") + '</select><span class="muted">会直接改他的资料，用测试学生</span></div>'
+    + row("宠物", "", b("打到住院", "ptDo('hosp')", 1) + b("健康 30%", "ptDo('hp30')") + b("健康 100%", "ptDo('hp100')") + b("过一天（饿 3%）", "ptDo('day')") + b("能量 +500", "ptDo('bones')"))
+    + row("亲密度", "看 10 级解锁效果：Lv2 挥手、Lv4 转圈、Lv5 霓虹边框、Lv6 得意脸、Lv7 跳舞、Lv8 💠、Lv9 Boss 入场特效、Lv10 金色光环。", b("+100", "faTest('bond100')") + b("满级", "faTest('bond_max')") + b("归零", "faTest('bond0')", 1))
+    + row("零件碎片", "「集满这套」= 给他自己 Level 那一套每种刚好够合成的碎片（快车道给 L1 套），再登入学生页一张一张按合成，最后一张会送套装家具。<br>「重置挑战」= 这一课的侦探和接线可以再做一次。", b("+5 片", "pzTest('f5')") + b("集满这套", "pzTest('set')") + b("清空图鉴", "pzTest('clear')", 1) + b("重置这一课的挑战", "pzTest('chal')"))
+    + row("友情值", "要先有一对已经同意的好友。加满就可以试申请称呼。", pairs.length ? '<select id="faPair" aria-label="哪一对好友">' + pairs.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(nm[p.a] || "?") + " ⇄ " + esc(nm[p.b] || "?") + "（" + p.pts + "）</option>"; }).join("") + "</select>" + b("+50", "faTest('fr50')") + b("满级", "faTest('fr_max')") : '<span class="muted">还没有好友。先用两个测试学生互加。</span>')
+    + '<div id="tsRes" class="ts-res" role="status"></div></div>';
   app.innerHTML = h;
+  if (tst) $("tsStu").value = tst.id;
 }

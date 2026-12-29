@@ -34,15 +34,29 @@ function spaceBar(label, used, limit, limTxt) {
   var p = used / limit, w = Math.max(used ? 1 : 0, Math.min(100, p * 100)), cl = p >= 0.95 ? " bad" : p >= 0.8 ? " warn" : "";
   return '<div class="spc-row"><div class="spc-h"><b>' + label + "</b><span>" + sizeText(used) + " / " + limTxt + '</span></div><div class="spc-bar' + cl + '" role="img" aria-label="' + label + " 用了 " + Math.round(p * 100) + '%"><i style="width:' + w.toFixed(1) + '%"></i></div></div>';
 }
+function spaceTip() {
+  var list = [];
+  if (SPACE.d) {
+    var b = SPACE.d.buckets || {}, other = 0;
+    list = Object.keys(b).filter(function (k) { if (!SPACE_B[k]) { other += Number(b[k]) || 0; return false; } return b[k] > 0; }).sort(function (x, y) { return b[y] - b[x]; }).map(function (k) { return SPACE_B[k] + "：" + sizeText(b[k]); });
+    if (other) list.push("课程和小游戏档案：" + sizeText(other));
+  }
+  return "Supabase 免费版的上限。用到 80% 首页会亮橙点。<br>" + (list.length ? list.map(esc).join("<br>") : "还没有文件");
+}
+function spaceFull() { return SPACE.d && spacePct() >= 0.8 ? "快满了。满了以后学生" + (spaceWhich() === "db" ? "交不到 Code" : "交不到照片") + "，要清旧的，或者升级 Supabase。" : ""; }
+function spaceMini() {   // 设定页那一行：两条小横条
+  if (!SPACE.d) return esc(spaceSub());
+  var one = function (label, used, limit, txt) {
+    var p = used / limit, w = Math.max(used ? 1 : 0, Math.min(100, p * 100));
+    return "<div><small><span>" + label + "</span><span>" + sizeText(used) + " / " + txt + '</span></small><div class="spc-bar' + (p >= 0.95 ? " bad" : p >= 0.8 ? " warn" : "") + '" role="img" aria-label="' + label + " 用了 " + Math.round(p * 100) + '%"><i style="width:' + w.toFixed(1) + '%"></i></div></div>';
+  };
+  return (spaceFull() ? "<div>" + spaceFull() + "</div>" : "") + '<div class="spc-m">' + one("照片和文件", SPACE.d.files, STORAGE_LIMIT, "1 GB") + one("资料库", SPACE.d.db, DB_LIMIT, "500 MB") + "</div>";
+}
 function spaceCard() {
-  if (!SPACE.d) return '<div class="card"><h2>☁️ 空间用量</h2><div class="muted">' + esc(spaceSub()) + "</div></div>";
-  var b = SPACE.d.buckets || {}, other = 0;
-  var list = Object.keys(b).filter(function (k) { if (!SPACE_B[k]) { other += Number(b[k]) || 0; return false; } return b[k] > 0; }).sort(function (x, y) { return b[y] - b[x]; }).map(function (k) { return SPACE_B[k] + "：" + sizeText(b[k]); });
-  if (other) list.push("课程和小游戏档案：" + sizeText(other));
-  var full = spacePct() >= 0.8;
-  return '<div class="card"><h2>☁️ 空间用量 ' + tipI("Supabase 免费版的上限。用到 80% 首页会亮橙点。<br>" + (list.length ? list.map(esc).join("<br>") : "还没有文件")) + "</h2>"
+  if (!SPACE.d) return '<div class="card"><h2>空间用量</h2><div class="muted">' + esc(spaceSub()) + "</div></div>";
+  return '<div class="card"><h2>空间用量 ' + tipI(spaceTip()) + "</h2>"
     + spaceBar("照片和文件", SPACE.d.files, STORAGE_LIMIT, "1 GB") + spaceBar("资料库", SPACE.d.db, DB_LIMIT, "500 MB")
-    + (full ? '<div class="err">快满了。满了以后学生' + (spaceWhich() === "db" ? "交不到 Code" : "交不到照片") + "，要清旧的，或者升级 Supabase。</div>" : "") + "</div>";
+    + (spaceFull() ? '<div class="err">' + spaceFull() + "</div>" : "") + "</div>";
 }
 function spacePending() {
   if (!SPACE.at) spaceLoad().then(function () {   // 第一次进来在背景读，快满了才重画
@@ -72,10 +86,10 @@ function rstGroups(tables) {   // → [[名称, 会加几笔, 现在几笔, 备�
   return out;
 }
 function rstCardHTML() {
-  if (SPACE.miss) return '<div class="rst-line"><span class="muted">♻️ 从备份还原：还没跑 setup_v9_review_fix.sql</span></div>';
+  if (SPACE.miss) return '<div class="rst-line"><span class="muted">从备份还原：还没跑 setup_v9_review_fix.sql</span></div>';
   var u = SPACE.d && SPACE.d.undo_at;
-  return '<div class="rst-line"><button class="btn ghost" type="button" onclick="rstOpen()">♻️ 从备份还原</button>'
-    + (u ? '<button class="btn ghost" type="button" onclick="rstUndo()">↩ 反悔上次还原</button><small class="muted">' + esc(fmtTime(u)) + "</small>" : "") + "</div>";
+  return '<div class="rst-line"><button class="btn ghost sm" type="button" onclick="rstOpen()">从备份还原</button>'
+    + (u ? '<button class="btn ghost sm" type="button" onclick="rstUndo()">反悔上次还原</button><small class="muted">' + esc(fmtTime(u)) + "</small>" : "") + "</div>";
 }
 function rstOpen() {
   RST = { doc: null, name: "", mode: "", pv: null, busy: false, seq: RST.seq + 1 };

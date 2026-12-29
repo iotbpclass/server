@@ -1452,10 +1452,10 @@ async function psSaleSave(stop) {
 }
 
 async function ptDo(a) {
-  var sid = $("ptStu") && $("ptStu").value; if (!sid) { toast("先选学生", true); return; }
+  var sid = $("tsStu") && $("tsStu").value; if (!sid) { toast("先选学生", true); return; }
   var r = await sb.rpc("pet_test", { p_student: sid, p_action: a });
   if (r.error || !r.data.ok) { toast(r.error ? friendlyDbError(r.error) : r.data.error, true); return; }
-  var d = r.data; $("ptRes").innerHTML = "🐾 " + esc(d.name) + "：健康 <b>" + d.hp + "%</b>" + (d.hospital ? " · 🏥 住院中" : "") + " · ⚡ " + d.bones + "　→ 用这个学生登入看看";
+  var d = r.data; $("tsRes").innerHTML = esc(d.name) + "：健康 <b>" + d.hp + "%</b>" + (d.hospital ? " · 住院中" : "") + " · ⚡ " + d.bones + "　→ 用这个学生登入看看";
 }
 
 /* =================================================================
