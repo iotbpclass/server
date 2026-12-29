@@ -2,7 +2,7 @@
 /* =================================================================
    V9.1（2026-12-28）从备份还原 + 空间用量
    · 还原：老师在 Drive 下载 daily_日期.json → 选档 → 选「补回不见的」或「整份换回去」→ 先看会变什么 → 才做
-     真正的动作都在资料库（setup_v9_restore.sql）：一次做完或整段不算，做之前自动留一份，24 小时内可以反悔
+     真正的动作都在资料库（setup_v9_review_fix.sql）：一次做完或整段不算，做之前自动留一份，24 小时内可以反悔
    · 空间：免费版 文件 1 GB、资料库 500 MB，用到 80% 亮橙点
    ================================================================= */
 var DB_LIMIT = 500 * 1024 * 1024;
@@ -26,7 +26,7 @@ function spaceLoad(force) {
 function spacePct() { return SPACE.d ? Math.max(SPACE.d.files / STORAGE_LIMIT, SPACE.d.db / DB_LIMIT) : 0; }
 function spaceWhich() { return SPACE.d && SPACE.d.db / DB_LIMIT > SPACE.d.files / STORAGE_LIMIT ? "db" : "files"; }
 function spaceSub() {
-  if (!SPACE.d) return SPACE.miss ? "还没跑 setup_v9_restore.sql" : "读不到，等一下再看";
+  if (!SPACE.d) return SPACE.miss ? "还没跑 setup_v9_review_fix.sql" : "读不到，等一下再看";
   return "照片和文件 " + sizeText(SPACE.d.files) + " / 1 GB · 资料库 " + sizeText(SPACE.d.db) + " / 500 MB";
 }
 var SPACE_B = { "student-files": "学生交的照片和文件", "chat-files": "聊天附件", "teacher-files": "老师发的文件", "report-photos": "月报照片" };
@@ -72,7 +72,7 @@ function rstGroups(tables) {   // → [[名称, 会加几笔, 现在几笔, 备�
   return out;
 }
 function rstCardHTML() {
-  if (SPACE.miss) return '<div class="rst-line"><span class="muted">♻️ 从备份还原：还没跑 setup_v9_restore.sql</span></div>';
+  if (SPACE.miss) return '<div class="rst-line"><span class="muted">♻️ 从备份还原：还没跑 setup_v9_review_fix.sql</span></div>';
   var u = SPACE.d && SPACE.d.undo_at;
   return '<div class="rst-line"><button class="btn ghost" type="button" onclick="rstOpen()">♻️ 从备份还原</button>'
     + (u ? '<button class="btn ghost" type="button" onclick="rstUndo()">↩ 反悔上次还原</button><small class="muted">' + esc(fmtTime(u)) + "</small>" : "") + "</div>";
@@ -114,7 +114,7 @@ function rstPick(inp) {
 }
 function rstErr(e) {
   var m = errText(e);
-  if (rstMissing(e)) return "资料库还没装还原工具。先到 Supabase 跑 setup_v9_restore.sql。";
+  if (rstMissing(e)) return "资料库还没装还原工具。先到 Supabase 跑 setup_v9_review_fix.sql。";
   if (/statement timeout|canceling statement|lock timeout/i.test(m)) return "资料库太忙，这次没做成，什么都没改。等一下再试。";
   return friendlyDbError(e);
 }
@@ -126,6 +126,7 @@ async function rstMode(k) {
   RST.busy = false; RST.pv = r.error ? { err: rstErr(r.error) } : r.data; rstPaint();
 }
 function rstNames(a) { return a.slice(0, 8).map(esc).join("、") + (a.length > 8 ? " …共 " + a.length + " 位" : ""); }
+function rstCodeFilled(p) { return Number(((p || {}).tables || {})._code_filled) || 0; }
 function rstRelinked(p) { return Number(((p || {}).tables || {})._students_relinked) || 0; }
 function rstPvHTML() {
   if (RST.busy) return '<div class="muted rst-wait">先看看会变什么…（还没动到资料）</div>';
@@ -133,11 +134,11 @@ function rstPvHTML() {
   if (p.err) return '<div class="err">' + esc(p.err) + "</div>";
   var g = rstGroups(p.tables || {}), back = p.students_back || [], gone = p.students_gone || [], h = "";
   if (p.mode === "add") {
-    var add = g.filter(function (x) { return x[1] > 0; }), rel = rstRelinked(p);
-    if (!add.length && !Number((p.tables || {})._relinked)) return '<div class="okbox">没有东西不见，不用还原。</div>';
+    var add = g.filter(function (x) { return x[1] > 0; }), rel = rstRelinked(p), cf = rstCodeFilled(p);
+    if (!add.length && !cf && !Number((p.tables || {})._relinked)) return '<div class="okbox">没有东西不见，不用还原。</div>';
     h = '<div class="rst-h">会补回</div>' + (back.length ? '<div class="rst-names">👤 ' + rstNames(back) + "</div>" : "")
-      + '<div class="rst-chips">' + add.map(function (x) { return "<span>" + x[0] + " <b>＋" + x[1] + "</b></span>"; }).join("") + (rel ? "<span>学生放回原班 <b>" + rel + "</b></span>" : "") + "</div>"
-      + (RST.doc.with_code ? "" : '<div class="muted" style="margin-top:8px">这份是 latest.json：补回的提交没有 Code 内容。要 Code 就用 daily_日期.json。</div>')
+      + '<div class="rst-chips">' + add.map(function (x) { return "<span>" + x[0] + " <b>＋" + x[1] + "</b></span>"; }).join("") + (rel ? "<span>学生放回原班 <b>" + rel + "</b></span>" : "") + (cf ? "<span>补回 Code／Log <b>" + cf + "</b> 份</span>" : "") + "</div>"
+      + (RST.doc.with_code ? "" : '<div class="muted" style="margin-top:8px">这份是 latest.json：补回的提交没有 Code 内容。之后再用 daily_日期.json 补一次，Code 就会填回来。</div>')
       + '<div class="acts"><button class="btn" type="button" id="rstGo" onclick="rstGo()">补回这些</button></div>';
     return h;
   }
@@ -166,7 +167,7 @@ async function rstGo() {
     await alertBox(net ? "连线断了，不确定有没有做完。\n重新整理看一下学生名单；没回来就再做一次，重做不会变两份。" : rstErr(r.error), net ? "连线断了" : "没有还原"); if (!net) rstPaint(); else location.reload(); return;
   }
   var add = 0; rstGroups(r.data.tables || {}).forEach(function (x) { add += x[1]; });
-  await rstDone(k === "add" ? "补回了 " + add + " 笔" + ((r.data.students_back || []).length ? "，学生：" + r.data.students_back.join("、") : "") + "。" : "已经变回 " + fmtTime(doc.exported_at) + " 的样子。");
+  await rstDone(k === "add" ? "补回了 " + add + " 笔" + (rstCodeFilled(r.data) ? "，Code／Log " + rstCodeFilled(r.data) + " 份" : "") + ((r.data.students_back || []).length ? "，学生：" + r.data.students_back.join("、") : "") + "。" : "已经变回 " + fmtTime(doc.exported_at) + " 的样子。");
 }
 // 资料整批换过了 → 整页重开，免得画面还留着旧的
 async function rstDone(t) { await alertBox(t + "\n24 小时内可以在「设定 → Google Drive 备份」按「反悔」。", "✅ 还原好了"); location.hash = "#/t/tracker"; location.reload(); }

@@ -2457,7 +2457,7 @@ function renderTeacherLogin() {
   $("app").innerHTML = loginShell("teacher", '<h2 class="v87-h">老师账号</h2><label>Email</label><input id="tEmail" type="email" autocomplete="username">'
     + '<label>密码</label><input id="tPass" type="password" autocomplete="current-password">'
     + '<div id="tErr">' + (LOGIN_MSG ? '<div class="err">' + esc(LOGIN_MSG) + '</div>' : '') + '</div><button class="btn wide v87-go" id="tGo" onclick="teacherLogin()">登入</button>'
-    + '<div class="v87-alt"><a href="#/login">' + V87_IC.back + '学生登入</a></div>');
+    + '<div class="v87-alt"><a href="#/login" onclick="LOGIN_TAB=\'stu\'">' + V87_IC.back + '学生登入</a></div>');
   $("tPass").addEventListener("keydown", function (e) { if (e.key === "Enter") teacherLogin(); });
 }
 async function teacherLogin() {
@@ -5186,7 +5186,45 @@ try { sessionStorage.removeItem("iot_partners"); } catch (e) {}
 function partnerKey() { return ME && ME.id ? "iot_partners_" + ME.role + "_" + ME.id + "_" + (ME.class_id || "") : ""; }
 function restorePartners() { try { var k = partnerKey(), x = k && JSON.parse(sessionStorage.getItem(k) || "[]"); STU.partners = Array.isArray(x) ? x.slice(0, 3) : []; } catch (e) { STU.partners = []; } }
 function persistPartners() { try { var k = partnerKey(); if (k) sessionStorage.setItem(k, JSON.stringify(STU.partners)); } catch (e) {} }
-function draftKey() { return ME && ME.id ? "iot_draft_" + ME.id : null; }
+// 草稿按「学生 + Level + 班 + W」分开存：W1 的 Code 不会跑进 W2 的框（v220）
+function draftPre() { return ME && ME.id ? "iot_draft_" + ME.id + "_" + (ME.level || "") + "_" : ""; }
+function draftKeyNow() { return ME && ME.id ? draftPre() + (ME.class_id || "") + "_" + (ME.class_week || "") : null; }
+// 画面开着时老师换了 W：框里的字还是上一课的 → 存回画面打开时那一格，不能存进新的 W
+function draftKey() { return ME && ME.id && STU.draftK && STU.draftK.indexOf(draftPre()) === 0 ? STU.draftK : draftKeyNow(); }
+function draftBind() {
+  STU.draftK = draftKeyNow();
+  try {   // 以前没分课的旧草稿、放超过 60 天的 → 清掉
+    if (ME && ME.id) localStorage.removeItem("iot_draft_" + ME.id);
+    for (var i = localStorage.length - 1; i >= 0; i--) {
+      var k = localStorage.key(i); if (!k || k.indexOf("iot_draft_") !== 0 || k === STU.draftK) continue;
+      var x = JSON.parse(localStorage.getItem(k) || "{}") || {}; if (x.t && Date.now() - x.t > 60 * 864e5) localStorage.removeItem(k);
+    }
+  } catch (e) {}
+}
+// 同一个学生、同一个 Level、同一班的其他课，最近存过的那份
+function draftOther() {
+  var best = null, now = draftKey(), pre = draftPre() + ((ME || {}).class_id || "") + "_";
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i); if (!k || k === now || k.indexOf(pre) !== 0) continue;
+      var x = JSON.parse(localStorage.getItem(k) || "{}") || {};
+      if (x.t && (!best || x.t > best.t)) best = x;
+    }
+  } catch (e) {}
+  return best;
+}
+// 打到一半老师才换 W（例如开错课）：不会不见，半天内可以一键拿回来
+function draftBackCode(o) { return !o ? "" : (o.code || "").trim() ? o.code : Object.values(o.codes || {}).filter(function (c) { return (c || "").trim(); })[0] || ""; }
+function draftBackHTML(d) {
+  if ((d.code || "").trim()) return "";
+  var o = draftOther();
+  return draftBackCode(o) && o.at && Date.now() - o.at < 6 * 36e5 ? '<button type="button" class="btn ghost sm" id="sBack" style="margin-top:6px;margin-right:6px" onclick="draftTake()">↩ ' + esc(LANG === "en" ? "Get back the code I just typed" : "拿回刚才打的 Code") + "</button>" : "";
+}
+function draftTake() {
+  var o = draftOther(), box = $("sCode"); if (STU.busy || !o || !box) return;
+  if (box.value.trim()) { toast(LANG === "en" ? "The box already has code." : "框里已经有 Code 了，先清空再拿。", true); return; }
+  box.value = draftBackCode(o); saveDraft(); if ($("sBack")) $("sBack").remove();
+}
 function saveDraft() {
   if (!ME || !ME.id || !$("sSend")) return;
   try {
@@ -5194,10 +5232,17 @@ function saveDraft() {
     if ($("sCode") && curT) codes[curT] = $("sCode").value;   // 6.1 修：每个任务（基础 / 挑战1 / 挑战2）各存各的 Code
     var d = { codes: codes, code: $("sCode") ? $("sCode").value : (loadDraft().code || ""), kind: STU.kind || loadDraft().kind || "", keep: $("sKeep") ? $("sKeep").checked : !!loadDraft().keep, log: ($("sLog") || {}).value || "", problem: ($("sProb") || {}).value || "",
       board: ($("sBoard") || {}).value || "", task: (document.querySelector('input[name="task"]:checked') || {}).value || "" };
+    d.t = Date.now(); d.at = d.code !== (prevD.code || "") ? d.t : (prevD.at || 0);   // at = 最后一次真的改到 Code
     localStorage.setItem(draftKey(), JSON.stringify(d));
   } catch (e) {}
 }
-function loadDraft() { try { var k = draftKey(); return k ? JSON.parse(localStorage.getItem(k) || "{}") || {} : {}; } catch (e) { return {}; } }
+// 这一课还没有草稿：只沿用上次选的「.ino / mBlock」和板子，Code 一律从空白开始
+function loadDraft() {
+  try {
+    var k = draftKey(), raw = k && localStorage.getItem(k); if (raw) return JSON.parse(raw) || {};
+    var o = k && draftOther(); return o ? { kind: o.kind || "", board: o.board || "" } : {};
+  } catch (e) { return {}; }
+}
 async function refreshMe(strict) {
   var epoch = SESSION_EPOCH, w = await sb.rpc("whoami");
   if (strict && (w.error || !w.data)) throw w.error || new Error("Classroom unavailable");
@@ -5401,6 +5446,7 @@ async function stuSubmit(force) {
   var epoch = SESSION_EPOCH;
   if (!STU.mates || STU.dataStale) { if (!await loadStudentP2()) { if (sessionAlive(epoch) && location.hash === "#/s/submit") submissionLoadError(app); return; } }
   if (!sessionAlive(epoch) || location.hash !== "#/s/submit") return;
+  draftBind();
   var d = loadDraft(), tasks = studentTasks(false), subd = studentTaskStates(tasks,STU.week), curTask = studentTaskChoice(tasks,subd,d);
   var openLayer=v861CurrentLayer(), restoreLayer=(!force&&!STU.busy&&STU.renderContext===submissionContext()&&openLayer)?openLayer.id:"";
   var h = '<div id="v861Page">' + v861TodayHead(tasks,subd);
@@ -5767,6 +5813,7 @@ async function demoSubmitPage(force) {
   var epoch = SESSION_EPOCH;
   if (!STU.mates || STU.dataStale) { if (!await loadDemoP2()) { if (sessionAlive(epoch) && location.hash === "#/s/submit") submissionLoadError(app); return; } }
   if (!sessionAlive(epoch) || location.hash !== "#/s/submit") return;
+  draftBind();
   var d = loadDraft(), names = demoTaskNames(ME.demo_tasks), tasks=studentTasks(true), states=studentTaskStates(tasks,STU.week);
   var curTask = studentTaskChoice(tasks,states,d);
   var h = whoHTML() + studentTodayHTML(true);
@@ -6880,7 +6927,7 @@ function subKindHTML(d) {
   var k = subKind();
   var h = '<div class="seg" style="margin-top:10px" role="tablist"><button type="button" class="' + (k === "ino" ? "on" : "") + '" onclick="setSubKind(\'ino\')">' + esc(t4("kind_ino")) + '</button><button type="button" class="' + (k === "mblock" ? "on" : "") + '" onclick="setSubKind(\'mblock\')">' + esc(t4("kind_mb")) + "</button></div>";
   if (k === "ino") return h + '<textarea class="code big" id="sCode" spellcheck="false" style="margin-top:8px" aria-label="' + esc(t2("code")) + '" placeholder="' + esc(t2("code_ph")) + '" oninput="saveDraft()">' + esc(d.code || "") + "</textarea>"
-    + '<button type="button" class="btn ghost sm" style="margin-top:6px" onclick="clPickFile(\'.ino\',subInoFile)">' + esc(t4("up_ino")) + "</button>" + subPhotosHTML();
+    + draftBackHTML(d) + '<button type="button" class="btn ghost sm" style="margin-top:6px" onclick="clPickFile(\'.ino\',subInoFile)">' + esc(t4("up_ino")) + "</button>" + subPhotosHTML();
   var f = STU.mb.file;
   return h + '<button type="button" class="dropz' + (f ? " got" : "") + '" onclick="clPickFile(\'.mblock\',subMbFile)"><span class="fi">🧩</span><span class="sp"><b>' + esc(f ? t4("picked_mb") + f.name : t4("pick_mb")) + "</b>"
     + (f ? '<small class="muted">' + esc(fmtSize(f.size)) + "</small>" : "") + "</span></button>"

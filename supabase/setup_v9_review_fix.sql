@@ -1,8 +1,45 @@
 -- =====================================================================
--- V9：备份还原工具 + 空间用量（2026-12-28）
+-- V9：复审修正（2026-12-29）—— 一份搞定
 -- 在 Supabase → SQL Editor 整份贴进去 → Run。可以重复跑。跑这份不会动到任何资料。
 -- 要先有 setup_backup_v7.sql（备份格式 2）。
 --
+-- 已经包括 setup_v9_restore.sql 和 setup_v9_backup_10min.sql：没跑过的不用再跑，跑过的也没关系。
+-- 旧的那两份不要再跑（会把下面第 3 段变回旧的）。
+--
+--   1. 家长模式：没确认的评语草稿、撤回的，学生看不到
+--   2. 小游戏星星：同时送两次，能量只发一次
+--   3. 还原工具：先用 latest 补、再用 daily 补，Code 补得回来；有班在上课时，资料库也挡「整份换回去」和「反悔」
+--   4. latest.json 最多 10 分钟备份一次
+-- =====================================================================
+
+-- =====================  1. 家长模式只给看确认过的评语  =====================
+do $patch$
+declare def text; old_t text := $a$btrim(r.words) <> ''$a$; new_t text := $a$btrim(r.words) <> '' and r.status in ('ok', 'sent') and not r.revoked$a$;
+begin
+  if to_regprocedure('public.my_parent_view()') is null then raise notice '没有家长模式，跳过'; return; end if;
+  def := pg_get_functiondef('public.my_parent_view()'::regprocedure);
+  if position(new_t in def) > 0 then raise notice '家长模式已经改过了'; return; end if;
+  if (length(def) - length(replace(def, old_t, ''))) / length(old_t) <> 1 then
+    raise exception '找不到 my_parent_view 里要改的那一行，没有改任何东西。请把这个错误截图给 Claude。'; end if;
+  execute replace(def, old_t, new_t);
+end $patch$;
+
+-- =====================  2. 小游戏星星：同一个学生排队处理  =====================
+-- 以前两次一起到，两次都读到「旧的星星」，差额就发了两次。现在后到的要等前一次做完才读
+do $patch$
+declare def text; fn regprocedure := to_regprocedure('public.game_star(text, integer, integer)');
+  old_t text := '  select stars, total into old_s, old_t from public.game_stars';
+  new_t text := $a$  perform pg_advisory_xact_lock(hashtext('game_star'), hashtext(coalesce(me.o_student, me.o_demo)::text));$a$;
+begin
+  if fn is null then raise exception '找不到 game_star，请把这个错误截图给 Claude。'; end if;
+  def := pg_get_functiondef(fn);
+  if position(new_t in def) > 0 then raise notice '小游戏已经改过了'; return; end if;
+  if (length(def) - length(replace(def, old_t, ''))) / length(old_t) <> 1 then
+    raise exception '找不到 game_star 里要改的那一行，没有改任何东西。请把这个错误截图给 Claude。'; end if;
+  execute replace(def, old_t, new_t || E'\n' || old_t);
+end $patch$;
+
+-- =====================  3. 从备份还原 + 空间用量  =====================
 -- 还原有两种，都只有老师账号能用，都在 App「设定 → Google Drive 备份 → 从备份还原」里按：
 --   add      补回不见的：只加回现在没有的，现有的资料一笔都不动（误删学生 / 班级用这个）
 --   replace  整份换回去：全部变回备份那时候的样子
@@ -11,8 +48,6 @@
 --   · 还原前自动把「现在的样子」留一份，24 小时内可以按「反悔」换回来
 --   · 还原时先关掉触发器（自动出席、发能量、换 PIN、改年龄……），做完再打开
 --   · 老师账号永远不动；照片和文件不在备份的 json 里，这里不处理
--- =====================================================================
-
 create table if not exists private.restore_undo (
   id int primary key default 1 check (id = 1),
   doc jsonb not null,
@@ -148,6 +183,17 @@ begin
       if fk.conrelid = 'public.students'::regclass then res := res || jsonb_build_object('_students_relinked', n); end if;
     end loop;
     res := res || jsonb_build_object('_relinked', relink);
+    -- 作品还在、但 Code 是空的（之前用 latest.json 补回来的）→ 用 daily 的 Code 填回去。
+    -- 只填「同一次提交」（交的时间、种类都一样）；学生之后重交过的不动
+    if jsonb_typeof(p_doc -> 'submissions') = 'array' then
+      update public.submissions t
+         set code = case when t.code = '' then coalesce(x.code, '') else t.code end,
+             log = case when t.log = '' then coalesce(x.log, '') else t.log end, updated_at = now()
+        from jsonb_populate_recordset(null::public.submissions, p_doc -> 'submissions') x
+       where x.id = t.id and x.created_at = t.created_at and x.kind = t.kind
+         and ((t.code = '' and coalesce(x.code, '') <> '') or (t.log = '' and coalesce(x.log, '') <> ''));
+      get diagnostics n = row_count; res := res || jsonb_build_object('_code_filled', n);
+    end if;
   end if;
 
   -- 5. 登入账号接回去
@@ -163,6 +209,15 @@ begin
   return res;
 end $$;
 
+-- ---------- 有班正在上课 → 不能整份换 / 反悔（App 画面有挡，这里再挡一次） ----------
+create or replace function public._restore_not_in_class()
+returns void language plpgsql stable security definer set search_path = public as $$
+declare who text;
+begin
+  select string_agg(c.name, '、' order by c.name) into who from public.classes c where c.open and not c.archived and c.date = public.today_myt();
+  if who is not null then raise exception '%', who || ' 正在上课，下课再做。'; end if;
+end $$;
+
 -- ---------- App 叫的：先看（p_dry）或真的做 ----------
 create or replace function public.backup_restore(p_doc jsonb, p_mode text, p_dry boolean default true)
 returns jsonb language plpgsql security definer
@@ -171,6 +226,7 @@ declare res jsonb; back jsonb := '[]'::jsonb; gone jsonb := '[]'::jsonb;
 begin
   if not public.is_teacher() then raise exception '要先登入老师账号'; end if;
   if p_mode not in ('add', 'replace') then raise exception '不认识的还原方式'; end if;
+  if p_mode = 'replace' and not p_dry then perform public._restore_not_in_class(); end if;
   if jsonb_typeof(p_doc) is distinct from 'object' or p_doc ->> 'app' is distinct from '自动工程实作课 云端版' then raise exception '这不是这个 App 的备份档'; end if;
   if coalesce((p_doc ->> 'format')::int, 0) <> 2 then raise exception '这份备份是旧格式，还原不了。请用 2026-12-21 以后的备份'; end if;
   if p_mode = 'replace' and not coalesce((p_doc ->> 'with_code')::boolean, false) then
@@ -207,6 +263,7 @@ begin
   if not public.is_teacher() then raise exception '要先登入老师账号'; end if;
   select * into u from private.restore_undo where id = 1;
   if u.id is null then raise exception '没有可以反悔的还原'; end if;
+  perform public._restore_not_in_class();
   if u.made_at < now() - interval '24 hours' then raise exception '超过 24 小时，不能反悔了（现在换回去，这几天的新资料会不见）'; end if;
   cur := public.svc_backup_export_with(true);
   perform public._restore_apply(u.doc, 'replace');
@@ -230,6 +287,7 @@ end $$;
 
 revoke all on private.restore_undo from public, anon, authenticated;
 revoke all on function public._restore_apply(jsonb, text) from public, anon, authenticated;
+revoke all on function public._restore_not_in_class() from public, anon, authenticated;
 revoke all on function public.backup_restore(jsonb, text, boolean) from public, anon;
 revoke all on function public.backup_restore_undo() from public, anon;
 revoke all on function public.space_usage() from public, anon;
@@ -237,9 +295,35 @@ grant execute on function public.backup_restore(jsonb, text, boolean) to authent
 grant execute on function public.backup_restore_undo() to authenticated;
 grant execute on function public.space_usage() to authenticated;
 
--- ---------- 跑完看这里：两格都要是 ✅ ----------
-select case when has_function_privilege('authenticated', 'public.backup_restore(jsonb, text, boolean)', 'execute')
+-- =====================  4. latest.json 最多 10 分钟备份一次  =====================
+-- 不受影响：每天的 daily、设定页「马上备份」、备份失败时的重试、照片和文件
+create or replace function public.svc_backup_info()
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'stamp', case
+      when b.last_stamp is not null and b.last_error is null
+       and b.last_at > now() - interval '9 minutes 30 seconds'      -- 每分钟检查一次，抓 9 分半，才不会变成 11 分钟
+      then b.last_stamp
+      else public.svc_data_stamp() end,
+    'last_stamp', b.last_stamp,
+    'refresh_token', (select refresh_token from private.google where id = 1),
+    'folder_id', (select folder_id from private.google where id = 1))
+  from (select 1) x left join private.backup_state b on b.id = 1;
+$$;
+revoke all on function public.svc_backup_info() from public, anon, authenticated;
+grant execute on function public.svc_backup_info() to service_role;
+
+-- =====================  跑完看这里：五格都要是 ✅  =====================
+select case when position('r.status in (''ok'', ''sent'')' in pg_get_functiondef('public.my_parent_view()'::regprocedure)) > 0 then '✅' else '❌ 截图给 Claude' end as "评语草稿",
+       case when position('pg_advisory_xact_lock' in pg_get_functiondef('public.game_star(text, integer, integer)'::regprocedure)) > 0 then '✅' else '❌ 截图给 Claude' end as "能量发一次",
+       case when has_function_privilege('authenticated', 'public.backup_restore(jsonb, text, boolean)', 'execute')
              and not has_function_privilege('authenticated', 'public._restore_apply(jsonb, text)', 'execute')
-             and not has_function_privilege('anon', 'public.backup_restore(jsonb, text, boolean)', 'execute') then '✅' else '❌ 截图给 Claude' end as "还原工具",
+             and not has_function_privilege('anon', 'public.backup_restore(jsonb, text, boolean)', 'execute')
+             and position('_code_filled' in pg_get_functiondef('public._restore_apply(jsonb, text)'::regprocedure)) > 0
+             and position('_restore_not_in_class' in pg_get_functiondef('public.backup_restore(jsonb, text, boolean)'::regprocedure)) > 0 then '✅' else '❌ 截图给 Claude' end as "还原工具",
        case when to_regprocedure('public.svc_backup_export_with(boolean)') is not null
-             and position('_counts' in pg_get_functiondef(to_regprocedure('public.svc_backup_export_with(boolean)'))) > 0 then '✅' else '❌ 先跑 setup_backup_v7.sql' end as "备份格式";
+             and position('_counts' in pg_get_functiondef(to_regprocedure('public.svc_backup_export_with(boolean)'))) > 0 then '✅' else '❌ 先跑 setup_backup_v7.sql' end as "备份格式",
+       case when position('9 minutes' in pg_get_functiondef('public.svc_backup_info()'::regprocedure)) > 0
+             and has_function_privilege('service_role', 'public.svc_backup_info()', 'execute')
+             and not has_function_privilege('authenticated', 'public.svc_backup_info()', 'execute')
+             and jsonb_exists(public.svc_backup_info(), 'refresh_token') then '✅' else '❌ 截图给 Claude' end as "10 分钟备份";
