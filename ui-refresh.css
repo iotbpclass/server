@@ -870,8 +870,8 @@ body:has(.pickbar) #app{padding-bottom:140px}
 .sch-menu{display:grid;gap:8px;margin-top:10px}
 .sch-menu .btn{flex-direction:column;align-items:flex-start;text-align:left;padding:12px 14px;height:auto;line-height:1.35}
 .sch-menu .btn small{font-weight:600;opacity:.85;font-size:12px}
-.sch-year{margin-bottom:10px}
-.sch-yr{padding:8px 10px;border-radius:10px;margin-top:6px;font-size:13.5px;line-height:1.5}
+.sch-year{margin-bottom:12px;display:grid;gap:6px}
+.sch-yr{padding:8px 12px;border-radius:12px;font-size:13.5px;line-height:1.5;border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line))}.sch-yr.ok{border-color:color-mix(in srgb,#16a34a 40%,var(--line))}.sch-yr.bad{border-color:color-mix(in srgb,#dc2626 45%,var(--line))}
 .sch-yr.ok{background:color-mix(in srgb,#16a34a 10%,var(--panel))}
 .sch-yr.warn{background:color-mix(in srgb,#f59e0b 14%,var(--panel))}
 .sch-yr.bad{background:color-mix(in srgb,#dc2626 12%,var(--panel))}
