@@ -558,7 +558,7 @@ async function pageFriends() {
     + "称呼（兄弟、闺蜜…）要友情值够、对方同意；任何一方都可以解除。<br>"
     + "<b>关掉某个 Level</b>：好友还在，但不能加、送、喂、说、改称呼。<br>"
     + "看「🏅 学生」的 🎁 送 / 收：送很多、几乎没收到的，留意是不是被要求进贡。");
-  var h = moreSeg("friends") + '<div class="row" style="margin-top:6px"><h1>🤝 好友 & 徽章</h1>' + ip.btn + "</div>" + ip.box
+  var h = moreSeg("friends", ip)
     + '<div class="seg" style="margin:4px 0 8px">' + FA_LEVELS.map(function (l) { return '<button class="' + (FA.lv === l ? "on" : "") + '" onclick="FA.lv=\'' + l + '\';pageFriends()">' + l + "</button>"; }).join("") + "</div>"
     + '<div id="faMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
   $("app").innerHTML = h;

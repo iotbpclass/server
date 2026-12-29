@@ -215,8 +215,8 @@ async function pageQuiz() {
   if (!QA.cid || !findClass(QA.cid) || isDemoCls(findClass(QA.cid))) QA.cid = list.length ? list[0].id : "";
   var c = qaCur(); QA.week = c ? (c.week || "W1") : "";
   if (!QA.bl) QA.bl = c ? c.level : "L1";
-  var ip = infoPair("每次 = <b>本周 5 题 + 上周 5 题</b>（W1 只有 5 题）。按「开放」→ 学生「交 Code」页最上面会出现入口。<br>一开放就是 <b>👾 Boss 战等候室</b>：按「📽 投影」→「▶ 开始」全班一起打；不想打 Boss，就在投影里按「改成各自慢慢答」。<br>每答对 1 题 +3 ⚡，全对再 +1 经验；同一周只有第一次作答有奖励。打赢 Boss 每人再 +20 ⚡；输了 Boss 带着剩下的血逃走，下次继续打。<br>周次跟「上课」走：换周，问答自动换；下课，问答自动关。<br>每题下面的「🧑‍🏫 老师解说」只有你看得到。");
-  var h = moreSeg("quiz") + '<div class="row" style="margin-top:6px"><h1>📝 当堂问答</h1>' + ip.btn + "</div>" + ip.box;
+  var ip = infoPair("每次 = <b>这一课 5 题 + 上一课 5 题</b>（W1 只有 5 题）。按「开放」→ 学生「交 Code」页最上面会出现入口。<br>一开放就是 <b>Boss 战等候室</b>：按「投影」→「▶ 开始」全班一起打；不想打 Boss，就在投影里按「改成各自慢慢答」。<br>每答对 1 题 +3 ⚡，全对再 +1 经验；同一课只有第一次作答有奖励。打赢 Boss 每人再 +20 ⚡；输了 Boss 带着剩下的血逃走，下次继续打。<br>问答跟着班上现在教到的课：换课自动换，下课自动关。<br>每题下面的「老师解说」只有你看得到。<br><b>红色的题</b> = 全班一半以上答错，讲一下。<br><b>对手</b>：预设每三课一只大 Boss（W1、W4、W7…，照顺序：灯泡 → 按钮巨兽 → 电线章鱼 → 传感器眼魔 → 齿轮马达兽 → 芯片大魔王，第二轮是强化版），中间的课轮流小怪、小怪群。打赢：小怪 +10 ⚡、小怪群 +20 ⚡、大 Boss +50 ⚡；重来或护盾破过就减半。");
+  var h = moreSeg("quiz", ip);
   if (!list.length) { app.innerHTML = h + '<div class="card"><div class="empty">还没有班（体验班没有当堂问答）。</div></div>' + bankBoxHTML(); return; }
   h += '<div id="qaMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>' + bankBoxHTML();
   app.innerHTML = h;
@@ -229,44 +229,43 @@ async function qaLoad() {
   var r = await sb.rpc("quiz_session_view", { p_class: QA.cid, p_week: QA.week });
   if (location.hash !== "#/t/quiz") return;
   if (r.error) { $("qaMain").innerHTML = '<div class="card"><div class="err">' + esc(friendlyDbError(r.error)) + "（是不是还没跑 setup3c.sql？）</div></div>"; return; }
+  var sig = JSON.stringify(r.data) + QA.cid, same = sig === QA.sig && !!document.querySelector("#qaMain .qa-2");
   QA.s = r.data;
   var lv = (qaCur() || {}).level;
   if (lv && !(QA.enemies || {})[lv]) { var re = await sb.rpc("quiz_enemy_list", { p_level: lv }); if (!re.error) { QA.enemies = QA.enemies || {}; QA.enemies[lv] = re.data; } }
-  if (!$("qrace") && !document.querySelector("#modals .back")) qaDraw();
+  if (!same && !$("qrace") && !document.querySelector("#modals .back")) { qaDraw(); QA.sig = sig; }   // 没有新答案就不重画：正在看的题目、解说、PIN 才不会每 4 秒收起来
   QA.timer = setTimeout(qaLoad, QA.s.open ? 4000 : 15000);
 }
 function pct(a, b) { return b ? Math.round(a * 100 / b) : 0; }
 // 老师解说收起来，要讲的时候才点开
 function qaTeach(q) {
-  var t = q.teach ? "🧑‍🏫 " + esc(q.teach) : (q.why ? "💡 " + esc(q.why) : "");
-  return t ? '<details class="tchd"><summary>' + (q.teach ? "🧑‍🏫 老师解说" : "💡 解释") + '</summary><div class="tch">' + t + "</div></details>" : "";
+  var t = q.teach || q.why || "";
+  return t ? '<details class="tchd"><summary>' + (q.teach ? "老师解说" : "解释") + '</summary><div class="tch">' + esc(t) + "</div></details>" : "";
 }
-// 这一周打什么（可以改：自动 / 大 Boss / 小怪 / 小怪群）
+function qaCountText(wk) { return wk === "W1" ? "这一课 5 题" : "这一课 5 题 + 上一课 5 题"; }
+function qaSrc(t) { return String(t || "").replace("本周", "这一课").replace("上周", "上一课"); }
+// 这一课打什么（可以改：自动 / 大 Boss / 小怪 / 小怪群）
 function enemyRowHTML(level, week) {
   var L = (QA.enemies || {})[level]; if (!L) return "";
   var e = L.filter(function (x) { return x.week === week; })[0]; if (!e) return "";
-  var opt = [["auto", "自动"], ["boss", "🐉 大 Boss"], ["minion", "🐛 小怪"], ["swarm", "👾 小怪群"]];
-  return '<div class="row" style="gap:8px;margin-top:8px"><span class="muted">本周敌人</span><b>' + esc(e.name) + "</b>" + (e.edited ? '<span class="pill">你改过</span>' : "")
-    + '<select style="width:auto;padding:6px 10px" onchange="enemySet(' + jsq(level) + "," + jsq(week) + ',this.value)">'
-    + opt.map(function (o) { var on = e.edited ? o[0] === e.kind : o[0] === "auto"; return '<option value="' + o[0] + '"' + (on ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>"
-    + tipI("默认：W1、W4、W7…每三周一只大 Boss（照顺序：灯泡 → 按钮巨兽 → 电线章鱼 → 传感器眼魔 → 齿轮马达兽 → 芯片大魔王，第二轮是强化版），中间的周轮流小怪、小怪群。<br>打赢奖励：小怪 +10⚡、小怪群 +20⚡、大 Boss +50⚡；重来或护盾破过就减半。") + "</div>";
+  var opt = [["auto", "自动"], ["boss", "大 Boss"], ["minion", "小怪"], ["swarm", "小怪群"]];
+  return '<div class="qa-en"><div title="' + (e.edited ? "你改过" : "自动安排") + '"><small>对手</small><b>' + esc(e.name) + '</b></div><select aria-label="换对手" onchange="enemySet(' + jsq(level) + "," + jsq(week) + ',this.value)">'
+    + opt.map(function (o) { var on = e.edited ? o[0] === e.kind : o[0] === "auto"; return '<option value="' + o[0] + '"' + (on ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>";
 }
 async function enemySet(level, week, kind) {
   var r = await sb.rpc("quiz_enemy_set", { p_level: level, p_week: week, p_kind: kind });
   if (r.error || !r.data.ok) { alertBox(r.error ? friendlyDbError(r.error) : r.data.error); return; }
   var re = await sb.rpc("quiz_enemy_list", { p_level: level }); if (!re.error) QA.enemies[level] = re.data;
-  toast("本周敌人：" + r.data.enemy.name); qaDraw();
+  toast(week + " 的对手：" + r.data.enemy.name); qaDraw();
 }
 function qaRightText(q) { return q.type === "mc" ? ((q.choices || [])[q.ans] || "") : ((q.ans || [])[0] || ""); }
 function qaDraw() {
   var S2 = QA.s, c = qaCur(), m = $("qaMain"); if (!m || !S2 || !c) return;
-  var h = '<div class="card t2-m qa-bar"><small>' + esc(QA.week) + " " + esc(topicOf(c.level, QA.week) || "") + " · 本周 5 题 + 上周 5 题 " + tipI("周次跟着班上现在教到的课，问答会跟着换。") + '</small><div class="qa-st">' + (S2.open ? '<span class="qg-pl g">● 开着</span>' : '<span class="qg-pl gr">没开</span>') + (S2.open_other && !S2.open ? ' <span class="qg-pl y">开着的是 ' + esc(S2.open_other) + "</span>" : "") + "</div>"
-    + enemyRowHTML(c.level, QA.week)
-    + '<div class="qa-btns">';
-  if (S2.open) h += '<button class="btn sm" onclick="openRace()">📽 投影：赛跑 / Boss 战</button><button class="btn red sm" onclick="qaClose()">■ 关掉问答</button>';
-  else h += '<button class="btn sm" onclick="qaOpen()"' + (S2.preview.length ? "" : " disabled") + ">▶ 开放 " + esc(QA.week) + " 问答（" + S2.preview.length + " 题）</button>";
-  h += "</div></div>";
-  var left = h; h = "";
+  var left = '<div class="card qa-ctl"><div class="l1"><b>' + esc(QA.week) + '</b><span class="sp"></span>' + (S2.open ? '<span class="qg-pl g">● 开着</span>' : S2.open_other ? '<span class="qg-pl y">开着的是 ' + esc(S2.open_other) + "</span>" : '<span class="qg-pl gr">没开</span>') + "</div>"
+    + '<div class="t">' + esc(topicOf(c.level, QA.week) || "") + '</div><div class="s">' + qaCountText(QA.week) + '</div><div class="bt">'
+    + (S2.open ? '<button class="btn sm" onclick="openRace()">' + uiIcon("monitor") + '投影</button><button class="btn ghost sm b-stop" onclick="qaClose()">' + uiIcon("stop") + "关掉</button>"
+      : '<button class="btn sm w" onclick="qaOpen()"' + (S2.preview.length ? "" : " disabled") + ">" + uiIcon("play") + "开放 " + esc(QA.week) + " 问答（" + S2.preview.length + " 题）</button>")
+    + "</div>" + enemyRowHTML(c.level, QA.week) + "</div>", h = "";
   var sess = S2.session;
   if (sess) {
     var qs = sess.qs, res = {}, names = S2.roster.slice();
@@ -278,23 +277,27 @@ function qaDraw() {
       return { right: right, done: done, wrong: Object.keys(wrong).map(function (k) { return [k, wrong[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3) };
     });
     var allR = stats.reduce(function (a, st) { return a + st.right; }, 0), allN = done * qs.length;
-    left += '<div class="card t2-m"><small>交了</small><b>' + done + " / " + names.length + '</b></div><div class="card t2-m"><small>全班答对率</small><b>' + (allN ? pct(allR, allN) + "%" : "—") + "</b></div>";
-    h += '<div class="card qa-res"><h2>' + (S2.open ? "即时成绩" : "上一次的成绩（" + esc(sess.date) + "）") + ' <span class="pill acc">交了 ' + done + " / " + names.length + "</span> " + tipI("<b style=\"color:var(--bad)\">红色的题</b> = 全班错最多，讲一下。每题下面的解说点开才看。") + "</h2>"
-      + '<div class="scroll"><table class="qt"><tr><th class="l">名字</th><th>分数</th>' + qs.map(function (q, i) { return '<th title="' + esc(q.q) + '">' + (i + 1) + "</th>"; }).join("") + "<th>⚡</th></tr>";
-    names.forEach(function (n) {
-      var r = res[n];
-      h += '<tr><td class="l"><b>' + esc(n) + "</b>" + pinByName(n, QA.cid) + (r && r.practice ? ' <span class="muted">(练习)</span>' : "") + "</td><td>" + (r ? "<b>" + r.score + "</b>/" + r.total : '<span class="muted">还没交</span>') + "</td>";
-      qs.forEach(function (_, i) { h += r ? (r.marks[i] ? '<td class="y">✓</td>' : '<td class="n">✗</td>') : "<td></td>"; });
-      h += "<td>" + (r && r.bones ? r.bones : "") + "</td></tr>";
-    });
-    h += '<tr class="rate"><td class="l">答对率</td><td></td>' + stats.map(function (st) { var p = pct(st.right, st.done); return '<td class="' + (st.done && p < 50 ? "low" : "") + '">' + (st.done ? p + "%" : "") + "</td>"; }).join("") + "<td></td></tr></table></div>"
-      ;
-    h += '<details class="qa-qs"><summary>看题目和答案（' + qs.length + ' 题）▾</summary><div class="qlist">' + qs.map(function (q, i) { var st = stats[i], p = pct(st.right, st.done); return '<div class="qi' + (st.done && p < 50 ? " low" : "") + '"><span class="src">' + (i + 1) + ". " + esc(q.src) + "（" + esc(q.week) + "）" + (st.done ? " · 答对 " + st.right + "/" + st.done : "") + "</span><br>" + esc(q.q) + '<br><span class="a">✔ ' + esc(qaRightText(q)) + "</span>" + (st.wrong.length ? '<br><span class="w">常见错答：' + st.wrong.map(function (w) { return esc(w[0]) + " ×" + w[1]; }).join("　") + "</span>" : "") + qaTeach(q) + "</div>"; }).join("") + "</div></details></div>";
+    left += '<div class="card qa-nums"><div><small>交了</small><b>' + done + " / " + names.length + "</b></div><div><small>答对率</small><b>" + (allN ? pct(allR, allN) + "%" : "—") + "</b></div></div>";
+    var qsOn = QA.qsOn === sess.id, no = names.filter(function (n) { return !res[n]; });
+    h += '<div class="card g2-tb qa-res"><div class="g2-hd"><h2>' + (qsOn ? "题目和答案" : S2.open ? "即时成绩" : "上一次的成绩") + "</h2>" + (S2.open ? "" : '<span class="muted">' + esc(String(sess.date).slice(5).replace("-", "/")) + "</span>") + '<span class="sp"></span><button class="btn ghost sm" type="button" onclick="QA.qsOn=' + (qsOn ? "null" : jsq(sess.id)) + ';qaDraw()">' + (qsOn ? "看成绩" : "看题目和答案") + "</button></div>";
+    if (qsOn) h += '<div class="qlist">' + qs.map(function (q, i) { var st = stats[i], p = pct(st.right, st.done); return '<div class="qi' + (st.done && p < 50 ? " low" : "") + '"><span class="src">' + (i + 1) + ". " + esc(qaSrc(q.src)) + "（" + esc(q.week) + "）" + (st.done ? " · 答对 " + st.right + "/" + st.done : "") + "</span><br>" + esc(q.q) + '<br><span class="a">✔ ' + esc(qaRightText(q)) + "</span>" + (st.wrong.length ? '<br><span class="w">常见错答：' + st.wrong.map(function (w) { return esc(w[0]) + " ×" + w[1]; }).join("　") + "</span>" : "") + qaTeach(q) + "</div>"; }).join("") + "</div>";
+    else {
+      h += '<div class="qa-no">' + (!done ? "还没有人交" : no.length ? "<b>" + (S2.open ? "还没交" : "没交") + "</b> " + no.map(esc).join("、") : "全部交了") + "</div>"
+        + '<div class="scroll"><table class="qt"><tr><th class="l">名字</th><th>分数</th>' + qs.map(function (q, i) { return '<th title="' + esc(q.q) + '">' + (i + 1) + "</th>"; }).join("") + '<th class="hp">⚡</th></tr>';
+      names.forEach(function (n) {
+        var r = res[n];
+        h += '<tr><td class="l" title="' + esc(n) + '"><div class="qa-nm"><b>' + esc(n) + "</b>" + pinByName(n, QA.cid, true) + (r && r.practice ? '<span class="muted">练习</span>' : "") + "</div></td><td>" + (r ? "<b>" + r.score + "</b>/" + r.total : '<span class="muted">还没交</span>') + "</td>";
+        qs.forEach(function (_, i) { h += r ? (r.marks[i] ? '<td class="y">✓</td>' : '<td class="n">✗</td>') : "<td></td>"; });
+        h += '<td class="hp">' + (r && r.bones ? r.bones : "") + "</td></tr>";
+      });
+      h += '<tr class="rate"><td class="l">答对率</td><td></td>' + stats.map(function (st) { var p = pct(st.right, st.done); return '<td class="' + (st.done && p < 50 ? "low" : "") + '">' + (st.done ? p + '<i class="hp">%</i>' : "") + "</td>"; }).join("") + '<td class="hp"></td></tr></table></div>';
+    }
+    h += "</div>";
   } else if (S2.preview.length) {
-    h += '<div class="card"><h2>题目预览（还没开放过）</h2><div class="qlist">' + S2.preview.map(function (q, i) { return '<div class="qi"><span class="src">' + (i + 1) + ". " + esc(q.src) + "（" + esc(q.week) + "）" + (q.type === "fill" ? " · 填空" : "") + "</span><br>" + esc(q.q) + (q.type === "mc" ? '<br><span class="muted">' + q.choices.map(esc).join("　/　") + "</span>" : "") + '<br><span class="a">✔ ' + esc(qaRightText(q)) + "</span>" + qaTeach(q) + "</div>"; }).join("") + "</div></div>";
-  } else h += '<div class="card" style="border-color:var(--warn)">' + esc(S2.level + " " + QA.week) + " 还没有题目。打开下面「✏️ 题库」加题。</div>";
+    h += '<div class="card"><h2>题目预览（还没开放过）</h2><div class="qlist">' + S2.preview.map(function (q, i) { return '<div class="qi"><span class="src">' + (i + 1) + ". " + esc(qaSrc(q.src)) + "（" + esc(q.week) + "）" + (q.type === "fill" ? " · 填空" : "") + "</span><br>" + esc(q.q) + (q.type === "mc" ? '<br><span class="muted">' + q.choices.map(esc).join("　/　") + "</span>" : "") + '<br><span class="a">✔ ' + esc(qaRightText(q)) + "</span>" + qaTeach(q) + "</div>"; }).join("") + "</div></div>";
+  } else h += '<div class="card" style="border-color:var(--warn)">' + esc(S2.level + " " + QA.week) + " 还没有题目。打开下面「题库」加题。</div>";
   if (S2.makeups && S2.makeups.length) {
-    h += '<details class="box"><summary>📚 学生自己补做的纪录（' + S2.makeups.length + '）</summary><div class="in scroll"><table class="qt"><tr><th class="l">名字</th><th>周次</th><th>分数</th><th>错的题</th><th>⚡</th><th>时间</th></tr>'
+    h += '<details class="box"><summary>学生自己补做的纪录（' + S2.makeups.length + '）</summary><div class="in scroll"><table class="qt"><tr><th class="l">名字</th><th>哪一课</th><th>分数</th><th>错的题</th><th>⚡</th><th>时间</th></tr>'
       + S2.makeups.map(function (r) { return '<tr><td class="l"><b>' + esc(r.name) + "</b>" + (r.practice ? ' <span class="muted">(练习)</span>' : "") + "</td><td>" + esc(r.week) + "</td><td><b>" + r.score + "</b>/" + r.total + "</td><td>" + (r.wrong.length ? r.wrong.join("、") : "—") + "</td><td>" + (r.bones || "") + '</td><td class="muted">' + esc(fmtTime(r.at)) + "</td></tr>"; }).join("") + "</table></div></details>";
   }
   m.innerHTML = '<div class="qa-2"><div class="qa-l">' + left + '</div><div class="qa-r">' + h + "</div></div>";
@@ -637,7 +640,7 @@ function drawRace(j) {
 
 /* ---------- ✏️ 题库 ---------- */
 function bankBoxHTML() {
-  return '<details class="box" id="bankBox" ontoggle="if(this.open)loadBank()"><summary>✏️ 题库（改题目）</summary><div class="in" id="bank"><div class="loading"><i></i><i></i><i></i></div></div></details>';
+  return '<details class="box" id="bankBox" ontoggle="if(this.open)loadBank()"><summary>题库 <span class="muted" style="font-weight:400;font-size:12.5px">改题目</span></summary><div class="in" id="bank"><div class="loading"><i></i><i></i><i></i></div></div></details>';
 }
 async function loadBank() {
   var res = await Promise.all([fetchAll("quiz_bank_default"), fetchAll("quiz_bank_edit")]);

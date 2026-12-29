@@ -232,19 +232,20 @@ async function pagePrac() {
   if (typeof qgSync === "function") qgSync();
   var app = $("app");
   if (!T.pracBank) await pracTeacherLoad();
-  var ip = infoPairSafe("老师在课堂工作台按「📝 开放语法练习」→ 这一周全部题一次开放给全班；上课隔天自动开放（缺课的在家补做）。<br>学生只看第一次交：第一次就全对 +10 ⚡。<br>这里看谁做了、每题第一次答对率（< 50% 标红）、常见错答。");
-  var h = moreSeg("prac") + '<div class="row" style="margin-top:6px"><h1>✏️ 语法练习</h1>' + ip.btn + "</div>" + ip.box;
+  var ip = infoPairSafe("在这里或课堂工作台按「开放」→ 这一课全部题一次开放给全班；上课隔天自动开放（缺课的在家补做）。<br>学生只看第一次交：第一次就全对 +10 ⚡。<br>这里看谁做了、每题第一次答对率（< 50% 标红）、常见错答。");
+  var h = moreSeg("prac", ip);
   if (T.pracReady === false) { app.innerHTML = h + '<div class="card"><div class="err">还没跑 setup_practice.sql。</div></div>'; return; }
   var list = pracClasses();
-  if (!list.length) { app.innerHTML = h + '<div class="card"><div class="empty">没有班的 Level 有语法练习题库（L1 没有）。</div></div>' + pracBankBox(); return; }
+  if (!list.length) { app.innerHTML = h + '<div class="card"><div class="empty">还没有语法练习（L1 没有）。</div></div>' + pracBankBox(); return; }
   var want = typeof qgCid === "function" ? qgCid() : "";
-  if (want && !list.some(function (c) { return c.id === want; })) { app.innerHTML = h + '<div class="card"><div class="empty">这个班的 Level 还没有语法练习题库。</div></div>' + pracBankBox(); return; }
+  if (want && !list.some(function (c) { return c.id === want; })) { app.innerHTML = h + '<div class="card"><div class="empty">' + esc((findClass(want) || {}).level || "这个 Level") + " 没有语法练习。</div></div>" + pracBankBox(); return; }
   if (!PR.cid || !list.some(function (c) { return c.id === PR.cid; })) PR.cid = list[0].id;
   var c = findClass(PR.cid), weeks = pracWeeksOf(c.level);
   if (!PR.week || weeks.indexOf(PR.week) < 0) PR.week = weeks.indexOf(c.week) >= 0 ? c.week : (weeks.filter(function (w) { return weekNum(w) <= weekNum(c.week); }).pop() || weeks[0]);
-  h += '<div class="chips" style="margin:0 0 8px">' + weeks.map(function (w) { return '<button class="chip' + (w === PR.week ? " on" : "") + '" onclick="PR.week=' + jsq(w) + ';pagePrac()">' + esc(w) + "<small>" + pracN(c.level, w) + " 题" + (pracIsOpen(c, w) || pracAuto(c, w) ? " · 开" : "") + "</small></button>"; }).join("") + "</div>";
+  h += '<div class="chips pr-wks">' + weeks.map(function (w) { return '<button class="chip' + (w === PR.week ? " on" : "") + '" onclick="PR.week=' + jsq(w) + ';pagePrac()">' + esc(w) + "<small>" + pracN(c.level, w) + " 题" + (pracIsOpen(c, w) || pracAuto(c, w) ? " · 开" : "") + "</small></button>"; }).join("") + "</div>";
   h += '<div id="prTMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>' + pracBankBox();
   app.innerHTML = h;
+  var wk0 = document.querySelector(".pr-wks .on"); if (wk0) wk0.parentNode.scrollLeft = wk0.offsetLeft - 60;   // 手机排成一排，选中的那课要看得到
   var r;
   try { r = await sb.rpc("practice_class_view", { p_class: PR.cid, p_week: PR.week }); } catch (e) { r = { error: e }; }
   if (location.hash !== "#/t/prac" || !$("prTMain")) return;
@@ -257,43 +258,40 @@ function pracViewHTML(c, wk, v) {
   var items = v.items || [], studs = v.students || [], runs = v.runs || [];
   var by = {}; runs.forEach(function (r) { var k = r.sid + "|" + r.no; (by[k] = by[k] || []).push(r); });
   var openTxt = v.opened ? '<span class="pill ok">开着</span>' : v.visible ? '<span class="pill ok">已自动开放</span>' : '<span class="pill">还没开放</span>';
-  var btn = v.opened ? '<button class="btn ghost sm" onclick="pracToggle(' + jsq(c.id) + "," + jsq(wk) + ',false)">收回</button>'
-    : v.visible ? "" : '<button class="btn sm" onclick="pracToggle(' + jsq(c.id) + "," + jsq(wk) + ',true)">📝 开放（' + items.length + " 题）</button>";
-  var h = '<div class="card"><div class="row" style="gap:8px;align-items:center"><h2 style="margin:0">' + esc(c.name + " · " + wk) + "</h2>" + openTxt + '<span style="flex:1"></span>' + btn
-    + '<button class="btn ghost sm" onclick="pagePrac()">↻ 刷新</button></div>';
-  // 每题：第一次答对率 + 常见错答
-  h += '<div style="margin-top:10px">' + items.map(function (it, i) {
+  var btn = v.opened ? '<button class="btn ghost sm b-stop" onclick="pracToggle(' + jsq(c.id) + "," + jsq(wk) + ',false)">收回</button>'
+    : v.visible ? "" : '<button class="btn sm" onclick="pracToggle(' + jsq(c.id) + "," + jsq(wk) + ',true)">' + uiIcon("play") + "开放（" + items.length + " 题）</button>";
+  var h = '<div class="card g2-tb"><div class="g2-hd"><h2>' + esc(wk) + "</h2>" + openTxt + '<span class="sp"></span><button class="btn ghost sm" onclick="pagePrac()">' + uiIcon("refresh") + "刷新</button>" + btn + "</div>";
+  // 每题一行：第一次答对率 + 常见错答
+  h += items.map(function (it, i) {
     var no = i + 1, firsts = runs.filter(function (r) { return r.no === no && r.first; }), ok = firsts.filter(function (r) { return r.ok; }).length;
-    var rate = firsts.length ? Math.round(ok / firsts.length * 100) : null;
-    var wrong = {};
-    firsts.forEach(function (r) { (r.marks || []).forEach(function (m, k) { if (m === false) { var key = "空格 " + (k + 1) + "：「" + String((r.answers || [])[k] || "").trim() + "」"; wrong[key] = (wrong[key] || 0) + 1; } }); });
+    var rate = firsts.length ? Math.round(ok / firsts.length * 100) : null, lo = rate != null && rate < 50 ? "lo" : "";
+    var wrong = {}, many = (it.answers || []).length > 1;
+    firsts.forEach(function (r) { (r.marks || []).forEach(function (m, k) { if (m === false) { var key = (many ? "空格 " + (k + 1) : "") + "「" + String((r.answers || [])[k] || "").trim() + "」"; wrong[key] = (wrong[key] || 0) + 1; } }); });
     var top = Object.keys(wrong).sort(function (a, b) { return wrong[b] - wrong[a]; }).slice(0, 3);
-    return '<div class="file" style="margin-top:6px"><span class="fi">' + no + '</span><div class="sp"><div class="fn">' + esc(it.title || "") + " "
-      + tipI(esc(it.task || "") + "<br><code>" + esc(it.code || "") + "</code><br>答案：" + esc((it.answers || []).join(" ／ ")) + "<br>💡 " + esc(it.why || "")) + "</div>"
-      + '<div class="muted">第一次答对 ' + (rate == null ? "—" : '<span class="' + (rate < 50 ? "pr-low" : "") + '">' + ok + " / " + firsts.length + "（" + rate + "%）</span>")
-      + (top.length ? " · 常错：" + top.map(function (k) { return esc(k) + " ×" + wrong[k]; }).join("、") : "") + "</div></div></div>";
+    return '<div class="pr-r"><span class="n">' + no + '</span><b class="t">' + esc(it.title || "") + '</b><span class="pr-bar" title="第一次答对 ' + ok + " / " + firsts.length + '"><i class="' + lo + '" style="width:' + (rate || 0) + '%"></i></span><b class="' + lo + '">' + (rate == null ? "—" : rate + "%") + '</b><span class="mu">' + (top.length ? "常错 " + top.map(function (k) { return esc(k) + " ×" + wrong[k]; }).join("、") : "") + "</span>"
+      + tipI(esc(it.task || "") + "<br><code>" + esc(it.code || "") + "</code><br>答案：" + esc((it.answers || []).join(" ／ ")) + "<br>" + esc(it.why || "") + "<br>第一次答对：" + ok + " / " + firsts.length + (top.length ? "<br>常错：" + top.map(function (k) { return esc(k) + " ×" + wrong[k]; }).join("、") : "")) + "</div>";
   }).join("") + "</div>";
   // 每个人
-  h += '<div style="overflow-x:auto;margin-top:12px"><table class="pr-tbl"><tr><th>学生</th>' + items.map(function (it, i) { return "<th>" + (i + 1) + "</th>"; }).join("") + "<th>⚡</th></tr>"
+  h += '<div class="card g2-tb"><div class="g2-hd"><h2>每个人</h2><span class="sp"></span><span class="g2-lg"><span><i class="g">✓</i>第一次就对</span><span><i class="y">✓</i>后来练对</span><span><i class="x">✗</i>还没对</span></span></div>'
+    + '<div class="pr-tw"><table class="pr-tbl"><tr><th>学生</th>' + items.map(function (it, i) { return "<th>" + (i + 1) + "</th>"; }).join("") + '<th class="hp">⚡</th></tr>'
     + studs.map(function (s) {
       var bones = 0;
-      return "<tr><td>" + esc(s.name) + "</td>" + items.map(function (it, i) {
+      return '<tr><td title="' + esc(s.name) + '">' + esc(s.name) + "</td>" + items.map(function (it, i) {
         var rs = by[s.id + "|" + (i + 1)] || [], f = rs.filter(function (r) { return r.first; })[0], ever = rs.some(function (r) { return r.ok; });
         if (f && f.ok) bones += 10;
-        var t = !rs.length ? '<span class="muted">–</span>' : f && f.ok ? "✅" : ever ? '<span title="第一次错，之后练对">◐</span>' : "❌";
-        return '<td title="' + esc(rs.length ? "交了 " + rs.length + " 次" : "还没做") + '">' + t + "</td>";
-      }).join("") + "<td>" + (bones ? "+" + bones : "") + "</td></tr>";
-    }).join("") + "</table></div>"
-    + '<div class="muted" style="margin-top:6px">✅ 第一次就对（+10 ⚡）　◐ 第一次错、后来练对　❌ 还没对　– 没做</div></div>';
+        var t = !rs.length ? '<span class="muted">·</span>' : f && f.ok ? '<i class="g">✓</i>' : ever ? '<i class="y">✓</i>' : '<i class="x">✗</i>';
+        return '<td class="g2-lg" title="' + esc(rs.length ? "交了 " + rs.length + " 次" : "还没做") + '">' + t + "</td>";
+      }).join("") + '<td class="hp">' + (bones ? "+" + bones : "") + "</td></tr>";
+    }).join("") + "</table></div></div>";
   return h;
 }
 function pracBankBox() {
   var ks = Object.keys((T && T.pracBank) || {}), lv = {};
   ks.forEach(function (k) { var p = k.split("|"); lv[p[0]] = lv[p[0]] || { w: 0, n: 0 }; lv[p[0]].w++; lv[p[0]].n += T.pracBank[k]; });
-  var sum = Object.keys(lv).map(function (l) { return l + "：" + lv[l].w + " 周 " + lv[l].n + " 题"; }).join("　") || "还没有题库";
-  return foldHTML("prac_bank", false, "📦 语法练习题库 <small class=\"muted\">" + esc(sum) + "</small>",
-    '<div class="file"><span class="fi">📤</span><div class="sp"><div class="fn">上传 Lx_Wxx_语法练习.json ' + tipI("可以一次选很多个。同一个 Level、同一周再传 = 整份换掉（学生的作答纪录不会删；题目顺序改了，旧纪录会对到新的同号题）。") + '</div>'
-    + '<input type="file" id="prUp" accept=".json,application/json" multiple style="margin-top:6px"></div><button class="btn ghost sm" onclick="pracImport()">📤 上传</button></div>');
+  var sum = Object.keys(lv).map(function (l) { return l + "：" + lv[l].w + " 课 " + lv[l].n + " 题"; }).join("　") || "还没有题库";
+  return foldHTML("prac_bank", false, "<b>题库</b><span class=\"muted\">" + esc(sum) + '</span><span class="sp"></span>',
+    '<div class="file"><div class="sp"><div class="fn">上传 Lx_Wxx_语法练习.json ' + tipI("可以一次选很多个。同一个 Level、同一课再传 = 整份换掉（学生的作答纪录不会删；题目顺序改了，旧纪录会对到新的同号题）。") + '</div>'
+    + '<input type="file" id="prUp" accept=".json,application/json" multiple style="margin-top:6px"></div><button class="btn ghost sm" onclick="pracImport()">' + uiIcon("upload") + ' 上传</button></div>');
 }
 async function pracImport() {
   var fs = ($("prUp") && $("prUp").files) || [];

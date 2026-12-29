@@ -24,9 +24,9 @@ function pinTag(x, short) {   // 老师页名字旁边的 PIN（投影时会藏�
   if (s && !s.pin && s.id && T) s = findStudent(s.id);
   return pinHTML(s, short);
 }
-function pinByName(name, classId) {
+function pinByName(name, classId, short) {
   var s = T && T.students.filter(function (x) { return x.class_id === classId && nameKey(x.name) === nameKey(name); })[0];
-  return pinTag(s);
+  return pinTag(s, short);
 }
 
 /* ---------- 商店清单（Supabase 的 pet_items） ---------- */
@@ -818,51 +818,47 @@ async function loadGamesCatalog(force) {
   GZ.at = Date.now();
 }
 function gameReady(g) { return !!GZ.files[g.id + ".html"]; }
-async function pageGames() {
+async function pageGames(quick) {   // quick：刚按了开关，清单已经在手上，不用再读一次、也不闪
   if (typeof qgSync === "function") qgSync();
   var app = $("app");
-  app.innerHTML = moreSeg("games") + '<div class="card"><div class="loading"><i></i><i></i><i></i></div></div>';
-  try { await loadGamesCatalog(true); } catch (e) { app.innerHTML = moreSeg("games") + '<div class="card"><div class="err">' + esc(friendlyDbError(e)) + "</div></div>"; return; }
+  if (!quick) {
+    app.innerHTML = moreSeg("games") + '<div class="card"><div class="loading"><i></i><i></i><i></i></div></div>';
+    try { await loadGamesCatalog(true); } catch (e) { app.innerHTML = moreSeg("games") + '<div class="card"><div class="err">' + esc(friendlyDbError(e)) + "</div></div>"; return; }
+  }
   if (location.hash !== "#/t/games") return;
-  var ip = infoPair("按游戏按钮 = 开放给那个班／再按一次关掉。每个班只列出<b>自己 Level</b> 的游戏，照每周教案排好顺序；按钮右边的 <b>W8</b> = 建议第 8 周（那几个语法都教过了）以后才开。<br>体验班什么游戏都可以开；新开的体验班会自动打开 1–5。<br>学生在「🎮 小游戏」玩，只看得到自己班开放的游戏。");
+  var ip = infoPair("右边的开关 = 开放给上面选的那个班。只列出<b>那个 Level</b> 的游戏，照每一课教的顺序排；左边的 <b>W8</b> = 教到 W8（那几个语法都教过了）才适合开。<br>有底色的 = 这一课该开的。这次不想开，按 ⋯ →「这一课不开」，黄点就会不见。<br>体验班什么游戏都可以开；新开的体验班会自动打开 1–5。<br>学生在「小游戏」玩，只看得到自己班开放的游戏。");
   var miss = GZ.games.filter(function (g) { return !gameReady(g); });
-  var h = moreSeg("games") + '<div class="row" style="margin-top:6px"><h1>🎮 语法小游戏</h1>' + ip.btn + '<span class="sp"></span><button class="btn ghost sm" onclick="go(\'#/t/stars\')">⭐ 星星榜</button></div>' + ip.box;
-  if (miss.length) h += '<div class="nextbar t-warn"><div class="sp"><b>⚠ ' + miss.length + " 个游戏还没上传档案 " + tipI("没放档案的游戏学生打不开：<br>" + miss.map(function (g) { return esc(g.no + ". " + g.file); }).join("<br>")) + '</b></div><button class="btn sm" onclick="openGameFiles()">📤 去上传</button></div>';
-  if (!COURSE || !COURSE.game_weeks) h += '<div class="nextbar t-warn"><div class="sp"><b>⚠ 还没有 course.json ' + tipI("没有 course.json（或里面没有 game_weeks），游戏没办法照周数排。去「⚙️ 设定」上传 course.json。") + '</b></div><button class="btn ghost sm" onclick="go(\'#/t/settings\')">⚙️ 设定</button></div>';
-  var cls = classesByNow().filter(function (c) { return !c.archived && (typeof qgCid !== "function" || c.id === qgCid()); });
-  if (typeof gamesDueBar === "function") cls.forEach(function (c) { h += gamesDueBar(c, true); });   // 🔴 本周该开的游戏（互动的红点就是这个）
-  if (!cls.length) h += '<div class="card"><div class="empty">还没有班。先去「🏫 上课」开班。</div></div>';
-  GZ.add = GZ.add || {};
-  h += '<div class="flist">';
-  cls.forEach(function (c) {
-    var lv = isDemoCls(c) ? DEMO_LEVEL : c.level, list = gamesForLevel(lv, GZ.games), on = c.games || [];
-    var opened = list.filter(function (g) { return on.indexOf(g.id) >= 0; }), closed = list.filter(function (g) { return on.indexOf(g.id) < 0; });
-    var tg = function (g) {
-      var o = on.indexOf(g.id) >= 0, k = list.indexOf(g), wk = gameWeeks(c.level)[g.id], lab = gameWeekLabel(c.level, g.id);
-      return '<span class="tgl' + (o ? " on" : "") + (gameReady(g) ? "" : " nofile") + '" title="' + esc(g.syntax) + (o ? "（点一下关掉）" : "（点一下打开）") + '" onclick="gameToggle(' + jsq(c.id) + "," + jsq(g.id) + "," + (!o) + ')">' + (o ? "✅" : "＋") + " <b>" + (k + 1) + "</b> " + esc(g.title)
-        + (!isDemoCls(c) && wk ? ' <small class="wk"' + (lab ? ' title="' + esc(lab[1] || "") + '"' : "") + ">" + esc(lab ? lab[0] : "W" + wk) + "</small>" : "") + "</span>";
-    };
-    var head = '<span class="nm">' + esc(c.name) + '</span><span class="lvl">' + esc(c.level) + "</span>" + (isDemoCls(c) ? '<span class="pill acc">🎪</span>' : "") + '<span class="sp"></span><span class="pill ' + (opened.length ? "ok" : "") + '">🎮 ' + opened.length + "/" + list.length + "</span>";
-    var body = !list.length ? '<div class="muted">' + esc(c.level) + " 还没有小游戏。</div>"
-      : (opened.length ? opened.map(tg).join("") : '<div class="muted">还没开任何游戏。</div>')
-      + '<div class="acts">' + (closed.length ? '<button class="btn ghost sm" onclick="GZ.add[' + jsq(c.id) + ']=!GZ.add[' + jsq(c.id) + '];pageGames()">' + (GZ.add[c.id] ? "收起" : "＋ 加游戏（" + closed.length + "）") + "</button>" : "")
-      + dots(c.name + " · 小游戏", [["✅ 全部开", function () { gamesAll(c.id, true); }], ["⬜ 全部关", function () { gamesAll(c.id, false); }]]) + "</div>"
-      + (GZ.add[c.id] && closed.length ? '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line2)">' + closed.map(tg).join("") + "</div>" : "");
-    h += foldHTML("gm:" + c.id, c.open, head, body, "gcls" + (c.open ? " glow" : ""), !!GZ.add[c.id]);
-  });
-  h += "</div>";
-  var up = '<h3 style="margin:0 0 6px">📤 上传游戏档 ' + tipI("一次可以选很多个 .html（例如 Games 文件夹里全部）。<b>档名一样 = 换新版</b>；新的档名 = 加一个新游戏（名字用网页标题；html 里写 &lt;meta name=\"iot-level\" content=\"L2\"&gt; 或档名用「L2-」开头，就只给那个 Level）。档案放在 Supabase 的私人空间，只有登入的学生拿得到。") + "</h3>"
-    + '<div class="filerow" style="margin-top:0"><input type="file" id="gUp" accept=".html,.htm,text/html" multiple><button class="btn" onclick="uploadGames()">📤 上传</button></div><div id="gUpMsg"></div>';
-  var tb = '<h3 style="margin:16px 0 6px">📚 游戏清单（' + GZ.games.length + '）</h3><div class="scroll"><table><tr><th>#</th><th class="l">游戏</th><th class="l">语法</th><th>Level</th><th>档案</th><th></th></tr>';
+  var h = moreSeg("games", ip);
+  if (!COURSE || !COURSE.game_weeks) h += '<div class="nextbar t-warn"><div class="sp"><b>还没有 course.json ' + tipI("没有 course.json（或里面没有 game_weeks），游戏没办法照课的顺序排。去「设定」上传 course.json。") + '</b></div><button class="btn ghost sm" onclick="go(\'#/t/settings\')">去设定</button></div>';
+  var c = classesByNow().filter(function (x) { return !x.archived && (typeof qgCid !== "function" || x.id === qgCid()); })[0];
+  if (!c) h += '<div class="card"><div class="empty">还没有班。先去时间表开班。</div></div>';
+  else {
+    var demo = isDemoCls(c), list = gamesForLevel(demo ? DEMO_LEVEL : c.level, GZ.games), on = c.games || [], gd = typeof gamesDue === "function" ? gamesDue(c) : [];
+    var nOn = list.filter(function (g) { return on.indexOf(g.id) >= 0; }).length, name = demo ? "体验班" : c.level;
+    h += '<div class="card g2-tb"><div class="g2-hd"><h2>' + esc(name) + (demo ? "" : " ") + '的小游戏</h2><span class="pill ' + (nOn ? "ok" : "") + '"><i class="g2-l">开了 </i>' + nOn + " / " + list.length + '</span><span class="sp"></span>'
+      + (gd.length ? '<button class="btn sm" onclick="gamesOpenDue(' + jsq(c.id) + ')">开 ' + esc(c.week) + " 的游戏</button>" : "")
+      + (list.length ? dots(c.name + " · 小游戏", [["✅ 全部开", function () { gamesAll(c.id, true); }], ["⬜ 全部关", function () { gamesAll(c.id, false); }], gd.length && ["⏭ 这一课不开", function () { gamesSkipDue(c.id); }, "", gd.map(gameName).join("、")]]) : "") + "</div>"
+      + (list.length ? list.map(function (g, k) {
+        var o = on.indexOf(g.id) >= 0, ok = gameReady(g), due = gd.indexOf(g.id) >= 0, wk = demo ? 0 : gameWeeks(c.level)[g.id], lab = demo ? null : gameWeekLabel(c.level, g.id);
+        return '<div class="g2-r' + (due ? " due" : "") + '"><span class="w"' + (lab ? ' title="' + esc(lab[1] || "") + '"' : "") + ">" + (demo ? k + 1 : lab ? esc(lab[0]) : wk ? "W" + wk : "—") + '</span><span class="nm"><b>' + esc(g.title) + "</b>" + (due ? '<span class="pill warn">这一课该开</span>' : "") + '</span><span class="mu">' + esc(g.syntax) + '</span><span class="sw">'
+          + (ok ? "" : '<span class="pill warn" title="学生打不开：还没上传 ' + esc(g.file) + '">没档案</span>')
+          + (ok || o ? '<button type="button" class="g2-sw" role="switch" aria-checked="' + o + '" aria-label="开放 ' + esc(g.title) + '" onclick="gameToggle(' + jsq(c.id) + "," + jsq(g.id) + "," + (!o) + ')"></button>' : "") + "</span>"
+          + '<span class="tr">' + (ok ? '<button type="button" class="t2-b" onclick="go(\'#/t/play/' + encodeURIComponent(g.id) + '\')">试玩</button>' : "") + "</span></div>";
+      }).join("") : '<div class="empty">' + esc(name) + " 还没有小游戏。</div>") + "</div>";
+  }
+  var up = '<h3 style="margin:0 0 6px">上传游戏档 ' + tipI("一次可以选很多个 .html（例如 Games 文件夹里全部）。<b>档名一样 = 换新版</b>；新的档名 = 加一个新游戏（名字用网页标题；html 里写 &lt;meta name=\"iot-level\" content=\"L2\"&gt; 或档名用「L2-」开头，就只给那个 Level）。档案放在 Supabase 的私人空间，只有登入的学生拿得到。") + "</h3>"
+    + '<div class="filerow" style="margin-top:0"><input type="file" id="gUp" accept=".html,.htm,text/html" multiple><button class="btn" onclick="uploadGames()">' + uiIcon("upload") + ' 上传</button></div><div id="gUpMsg"></div>';
+  var tb = '<h3 style="margin:16px 0 6px">游戏清单（' + GZ.games.length + '）</h3><div class="scroll"><table><tr><th>#</th><th class="l">游戏</th><th class="l">语法</th><th>Level</th><th>档案</th><th></th></tr>';
   GZ.games.forEach(function (g) {
     var f = GZ.files[g.id + ".html"];
     tb += "<tr><td>" + g.no + '</td><td class="l"><b>' + esc(g.title) + '</b><div class="muted mono" style="font-size:12px">' + esc(g.file) + '</div></td><td class="l muted">' + esc(g.syntax) + "</td><td>" + esc((g.levels || []).join("、") || "全部") + "</td>"
-      + "<td>" + (f ? '<span class="pill ok">✓ ' + Math.round(((f.metadata || {}).size || 0) / 1024) + " KB</span>" : '<span class="pill bad">没档案</span>') + "</td>"
-      + "<td>" + (f ? '<button class="btn ghost sm" onclick="go(\'#/t/play/' + encodeURIComponent(g.id) + '\')">▶ 试玩</button>' : "") + (g.builtin ? "" : ' <button class="btn ghost sm" onclick="deleteGame(' + jsq(g.id) + ')">🗑</button>') + "</td></tr>";
+      + "<td>" + (f ? '<span class="pill ok">' + Math.round(((f.metadata || {}).size || 0) / 1024) + " KB</span>" : '<span class="pill bad">没档案</span>') + "</td>"
+      + '<td style="white-space:nowrap">' + (f ? '<button class="btn ghost sm" onclick="go(\'#/t/play/' + encodeURIComponent(g.id) + '\')">试玩</button>' : "") + (g.builtin ? "" : ' <button class="btn ghost sm b-stop" aria-label="删掉 ' + esc(g.title) + '" title="删掉" onclick="deleteGame(' + jsq(g.id) + ')">' + uiIcon("trash") + "</button>") + "</td></tr>";
   });
   tb += "</table></div>";
-  h += '<div style="margin-top:14px" id="gFiles">' + foldHTML("gm:files", false, "<b>⚙️ 管理游戏档</b><span class=\"muted\">上传、试玩、清单</span><span class=\"sp\"></span>" + (miss.length ? '<span class="pill warn">' + miss.length + " 没档案</span>" : '<span class="pill ok">全部有档案</span>'), up + tb, "", false) + "</div>";
+  h += '<div style="margin-top:12px" id="gFiles">' + foldHTML("gm:files", false, '<b>游戏档</b><span class="muted">上传、清单</span><span class="sp"></span>' + (miss.length ? '<span class="pill warn">' + miss.length + " 个没档案</span>" : ""), up + tb, "", false) + "</div>";
   app.innerHTML = h;
+  if (quick && typeof paintNav === "function") paintNav("t", TEACHER_NAV, navActive(), navDots());   // 开了该开的游戏，左边的黄点马上不见
 }
 function openGameFiles() {
   var f = document.querySelector('.fold[data-k="gm:files"]'); if (!f) return;
@@ -883,7 +879,7 @@ async function gamesSave(c, list) {
   var r = await sb.rpc("games_set", { p_class: c.id, p_games: list });
   if (r.error) { alertBox(friendlyDbError(r.error)); return; }
   c.games = r.data.games || [];
-  pageGames();
+  pageGames(true);
 }
 function parseGameMeta(text, filename) {
   var t = (/<title>([\s\S]*?)<\/title>/i.exec(text) || [])[1] || "";
@@ -1407,7 +1403,7 @@ var PSHOP = { rows: null, fam: "pet" };
 var PSLOT = { food: "🍖 吃的（加健康）", hat: "🎩 头部", neck: "🎀 脖子 / 胸口", face: "👓 脸", back: "🦸 背后", toy: "⚽ 玩具 / 工具", paper: "🧱 墙纸", wall: "🖼️ 墙上", furn: "🪴 家具", bed: "🛏️ 小窝", rug: "🟫 地毯" };
 async function pagePetShop() {
   var ip = infoPair("<b>健康（0–100%）</b>：每天自然饿 −3%；吃东西加回来；小游戏过 Boss +10%、没过 −10%；当堂 Boss 战自己答错一题 −3%（重来的不扣），大爆炸全班 −10%（一场只扣一次）；作品挑战过关 +10%。<br>健康到 0 就住院（饿到、或 Boss 战被打到）。出院（回到 30%）：每日 3 题答对 2 题以上、侦探 / 接线过关一题（补做旧周也算）、小游戏 Boss 过关，或你在「⭐ 星星榜」按「治好」（回到 100%）。<br><b>价钱</b>：建议价是照「一星期 + 每日题才买得起一件装饰」算的。你可以每一样自己改，改了马上生效；清空 = 用回建议价。买过的东西不会因为改价被收回。");
-  var h = moreSeg("pets") + '<div class="row" style="margin-top:6px"><h1>🐾 宠物商店</h1>' + ip.btn + "</div>" + ip.box;
+  var h = moreSeg("pets", ip);
   h += '<div class="card" id="psSale"><div class="loading"><i></i><i></i><i></i></div></div>';
   h += '<div class="muted" style="margin:4px 2px 0">🧪 测试宠物规则搬到「⚙️ 设定 → 🧪 功能测试」了</div>';
   h += '<div class="seg" style="margin:8px 0"><button class="' + (PSHOP.fam === "pet" ? "on" : "") + '" onclick="PSHOP.fam=\'pet\';psDraw()">🐾 动物</button><button class="' + (PSHOP.fam === "bot" ? "on" : "") + '" onclick="PSHOP.fam=\'bot\';psDraw()">🤖 机器人</button></div><div id="psMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
@@ -1484,7 +1480,7 @@ async function pagePetSkills() {
     PSK.cid = live ? live.id : (list.length ? list[0].id : "");
   }
   var ip = infoPair("学生每学会一周（每日 3 题、当堂问答答对，或侦探、接线过关），宠物就学会那一周的技能。<br>复习间隔 1 → 3 → 7 → 14 → 30 天：🟢 记得、🟡 快忘了（到期了）、⚪ 忘了（过期 3 天）、空白 = 还没学会。<br>看哪一周很多人🟡⚪，上课就可以先复习那一周。这一页只能看，不会改任何资料。");
-  var h = moreSeg("petskills") + '<div class="row" style="margin-top:6px"><h1>🧠 宠物技能</h1>' + ip.btn + "</div>" + ip.box;
+  var h = moreSeg("petskills", ip);
   h += '<div id="pskMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
   $("app").innerHTML = h;
   if (!PSK.cid) { $("pskMain").innerHTML = '<div class="card"><div class="empty">还没有班。</div></div>'; return; }
@@ -1494,15 +1490,18 @@ async function pagePetSkills() {
   if (r.error || !r.data || !r.data.ok) { $("pskMain").innerHTML = '<div class="card"><div class="err">' + esc(r.error ? friendlyDbError(r.error) : (r.data && r.data.error) || "读不到") + '</div><div class="muted" style="margin-top:6px">如果是「找不到函数」，要先在 Supabase 跑 setup_v92_teacher_skills.sql。</div></div>'; return; }
   $("pskMain").innerHTML = pskDraw(r.data);
 }
+function pskWorst(d) {   // 最多人快忘 / 忘了的三课
+  return (d.weeks || []).map(function (w) { return { w: w, need: w.soon + w.gone }; }).filter(function (x) { return x.need > 0; }).sort(function (a, b) { return b.need - a.need; }).slice(0, 3);
+}
+function pskNeedText(w) { return (w.soon ? w.soon + " 人快忘" : "") + (w.soon && w.gone ? " · " : "") + (w.gone ? w.gone + " 人忘了" : ""); }
 function pskDraw(d) {
   var W = d.weeks || [], S = d.students || [], n = S.length;
   if (!n) return '<div class="card"><div class="empty">这个班还没有学生。</div></div>';
   var dot = { ok: "🟢", soon: "🟡", gone: "⚪" };
   // 1) 每周全班：记得几个人，最需要复习的排前面
-  var worst = W.map(function (w) { return { w: w, need: w.soon + w.gone, none: n - w.ok - w.soon - w.gone }; })
-    .filter(function (x) { return x.need > 0; }).sort(function (a, b) { return b.need - a.need; }).slice(0, 3);
+  var worst = pskWorst(d);
   var h = '<div class="qa-2"><div class="qa-l"><div class="card t2-m"><small>' + esc(d.class) + " · " + esc(d.level) + '</small><b>上到 ' + esc(d.week) + '</b></div><div class="card"><h3 style="margin-top:0">📌 建议先复习</h3>';
-  h += worst.length ? worst.map(function (x) { return '<div class="psk-rv"><span><b>' + esc(x.w.week) + "</b> " + esc(x.w.topic) + '</span><span class="muted">' + (x.w.soon ? x.w.soon + " 人快忘" : "") + (x.w.soon && x.w.gone ? " · " : "") + (x.w.gone ? x.w.gone + " 人忘了" : "") + "</span></div>"; }).join("")
+  h += worst.length ? worst.map(function (x) { return '<div class="psk-rv"><span><b>' + esc(x.w.week) + "</b> " + esc(x.w.topic) + '</span><span class="muted">' + pskNeedText(x.w) + "</span></div>"; }).join("")
     : '<div class="muted">全班的宠物都还记得，没有要复习的周。</div>';
   h += '</div><div class="card psk-lg"><span><i class="psk-ok"></i>记得</span><span><i class="psk-soon"></i>快忘了</span><span><i class="psk-gone"></i>忘了</span><span><i class="psk-none"></i>还没学会</span><p class="muted">🧠 = 一共学会几个技能（各 Level 加起来）</p></div></div><div class="qa-r">';
   // 2) 表格：学生 × 周

@@ -37,28 +37,47 @@ function qgSync() {   // 分页进来时：照共用的班设好
   return id;
 }
 function qgDue(c) { return !!(c && !c.demo && typeof gamesDue === "function" && gamesDue(c).length); }
-function qgNavHTML(active) {
+// ip：那一页的 ⓘ（infoPair），放在标题旁边；tools：标题右边的按钮
+function qgNavHTML(active, ip, tools) {
   var cid = qgSync(), list = qgClasses();
-  var dot = typeof navDots === "function" ? navDots() : {};
   var seg = '<div class="seg t2-cls">' + list.map(function (c) {
     var n = typeof studentsOf === "function" ? studentsOf(c).length : 0;
-    return '<button type="button" class="' + (c.id === cid ? "on" : "") + '" onclick="qgPick(' + jsq(c.id).replace(/"/g, "&quot;") + ')">' + esc(c.name) + (c.demo ? " · 体验班" : "") + "<small>" + n + "</small>" + (qgDue(c) ? '<span class="segdot" title="这班有本周该开的游戏"></span>' : "") + "</button>";
+    return '<button type="button" class="' + (c.id === cid ? "on" : "") + '" onclick="qgPick(' + jsq(c.id).replace(/"/g, "&quot;") + ')">' + esc(c.name) + (c.demo ? " · 体验班" : "") + "<small>" + n + "</small>" + (qgDue(c) ? '<span class="segdot d-yellow" title="这班有这一课该开的游戏"></span>' : "") + "</button>";
   }).join("") + "</div>";
   var tabs = '<div class="seg t2-tabs qg-tabs">' + QG_TABS.map(function (t) {
     if (t === "|") return '<i class="qg-sep" aria-hidden="true"></i>';
-    var red = t[0] === "games" && qgDue(list.filter(function (c) { return c.id === cid; })[0]);
-    return '<button type="button" class="' + (active === t[0] ? "on" : "") + '" onclick="go(\'#/t/' + t[0] + '\')">' + t[1] + (red ? '<span class="segdot"></span>' : "") + "</button>";
+    var due = t[0] === "games" && qgDue(list.filter(function (c) { return c.id === cid; })[0]);
+    return '<button type="button" class="' + (active === t[0] ? "on" : "") + '" onclick="go(\'#/t/' + t[0] + '\')">' + t[1] + (due ? '<span class="segdot d-yellow"></span>' : "") + "</button>";
   }).join("") + "</div>";
-  return '<div class="qg-nav"><div class="t2-head"><h1>🎮 问答与游戏</h1></div>' + (list.length ? '<div class="t2-clsrow">' + seg + "</div>" : "") + '<div class="t2-bar">' + tabs + "</div></div>";
+  return '<div class="qg-nav"><div class="t2-head"><h1>🎮 问答与游戏</h1>' + (ip ? ip.btn : "") + (tools ? '<span class="sp"></span><div class="th-tools">' + tools + "</div>" : "") + "</div>" + (ip ? ip.box : "")
+    + '<div class="t2-top">' + (list.length ? '<div class="t2-clsrow">' + seg + "</div>" : "") + '<div class="t2-bar">' + tabs + "</div></div></div>";
 }
 
 /* ---------- 总览 ---------- */
+var QG = { chal: null, psk: null };   // 总览要看的「挑战过关几人」「宠物快忘哪几课」
 async function pageQg() {
   var app = $("app"); if (!app || !T) return;
-  app.innerHTML = qgNavHTML("qg") + '<div id="qgMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
-  try { await Promise.all([typeof loadQuizOpen === "function" ? loadQuizOpen() : null, typeof pracTeacherLoad === "function" && !T.pracBank ? pracTeacherLoad() : null]); } catch (e) {}
-  if (location.hash !== "#/t/qg") return;
+  var ip = infoPair("<b>当堂问答</b>：开放后学生先进 Boss 等候室，按「投影」开始。<br><b>挑战</b>：那一课上课当天自动解锁，之前的可以补做。<br><b>宠物技能</b>：列出最多人快忘的几课，上课可以带全班复习。<br>这一班的 Level 没有的（例如 L1 没有语法练习），卡片不会出现。");
+  app.innerHTML = qgNavHTML("qg", ip) + '<div id="qgMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
+  var cid = qgCid(), c = findClass(cid), rpc = function (fn) { return cid ? sb.rpc(fn, { p_class: cid }).then(function (r) { return r.error ? null : r.data; }, function () { return null; }) : null; };
+  var R = await Promise.all([
+    Promise.resolve(typeof loadQuizOpen === "function" ? loadQuizOpen() : null).catch(function () {}),
+    Promise.resolve(typeof pracTeacherLoad === "function" && !T.pracBank ? pracTeacherLoad() : null).catch(function () {}),
+    Promise.resolve(typeof loadGamesCatalog === "function" ? loadGamesCatalog(false) : null).catch(function () {}),
+    rpc("chal_class_view"), c && !c.demo ? rpc("teacher_pet_skills") : null
+  ]);
+  if (location.hash !== "#/t/qg" || qgCid() !== cid) return;
+  QG.chal = R[3]; QG.psk = R[4] && R[4].ok ? R[4] : null;
   qgDraw();
+}
+function qgChalText(v, wk) {   // 「接线 11 / 15 过关」：这一课几个人过了
+  if (!v || !v.people) return "代码侦探、接线挑战，看谁做了。";
+  if (!v.people.length) return "这一班还没有学生。";
+  var out = [["det", v.det_weeks, "侦探"], ["wire", v.wire_weeks, "接线"]].filter(function (k) { return (k[1] || []).indexOf(wk) >= 0; }).map(function (k) {
+    var n = v.people.filter(function (p) { return (p.runs || []).some(function (r) { return r.kind === k[0] && r.week === wk && r.done; }); }).length;
+    return k[2] + " " + n + " / " + v.people.length;
+  });
+  return out.length ? out.join("、") + " 过关" : wk + " 没有挑战题。";
 }
 function qgDraw() {
   var el = $("qgMain"); if (!el) return;
@@ -67,31 +86,35 @@ function qgDraw() {
   var id = jsq(c.id), wk = c.week || "W1", n = studentsOf(c).length, demo = !!c.demo;
   var qo = (T.quizOpen || {})[c.id];
   var left = '<div class="card t2-m"><small>这一课</small><b>' + esc(wk) + '</b><div class="r2-sub">' + esc(topicOf(c.level, wk) || "") + (((c.sessions || {})[wk]) ? " · " + esc(String(c.sessions[wk]).slice(5).replace("-", "/")) : "") + "</div></div>"
-    + '<div class="card t2-m"><small>学生</small><b>' + n + " 人</b></div>"
-    + (qo ? '<div class="card t2-m"><small>当堂问答交了</small><b>' + (qo.done || 0) + " / " + n + "</b></div>" : "");
-  var tile = function (ic, title, pill, sub, btns, go_) {
-    return '<div class="card qg-tile"><div class="qg-th"><b>' + ic + " " + title + "</b>" + pill + '<span class="sp"></span><button type="button" class="t2-b" title="打开" onclick="go(\'#/t/' + go_ + '\')">›</button></div><div class="qg-sub">' + sub + '</div><div class="qg-btns">' + btns + "</div></div>";
+    + '<div class="card t2-m"><small>学生</small><b>' + n + " 人</b></div>";
+  var tile = function (ic, title, pill, sub, btns, go_, wide) {
+    return '<div class="card qg-tile' + (wide ? " qg-wide" : "") + '"><div class="qg-th"><b>' + uiIcon(ic) + title + "</b>" + pill + '<span class="sp"></span><button type="button" class="t2-b" title="打开' + title + '" aria-label="打开' + title + '" onclick="go(\'#/t/' + go_ + '\')">›</button></div><div class="qg-sub">' + sub + '</div><div class="qg-btns">' + btns + "</div></div>";
   };
   var pl = function (k, t) { return '<span class="qg-pl ' + k + '">' + t + "</span>"; };
   var tiles = [];
-  // 📝 当堂问答
-  if (demo) tiles.push(tile("📝", "当堂问答", pl("gr", "体验班没有"), "体验班不开当堂问答。", "", "quiz"));
-  else tiles.push(tile("📝", "当堂问答", qo ? pl("g", "● 开着") : pl("gr", "没开"), qo ? "交了 " + (qo.done || 0) + " / " + n + " · " + esc(qo.week || wk) : esc(wk) + " · 本周 5 题 + 上周 5 题",
-    qo ? '<button class="btn ghost sm" type="button" onclick="QA.cid=' + id + ';QA.autoRace=true;go(\'#/t/quiz\')">📽 投影</button><button class="btn red sm" type="button" onclick="qaClose(' + id + ').then(function(){if(location.hash===\'#/t/qg\')pageQg()})">■ 关掉</button>'
-       : '<button class="btn sm" type="button" onclick="qaOpen(' + id + ').then(function(ok){if(ok&&location.hash===\'#/t/qg\')pageQg()})">▶ 开放问答</button>', "quiz"));
-  // ✏️ 语法练习
-  var pn = typeof pracN === "function" ? pracN(c.level, wk) : 0;
-  var pOpen = pn && typeof pracIsOpen === "function" && (pracIsOpen(c, wk) || (typeof pracAuto === "function" && pracAuto(c, wk)));
-  tiles.push(tile("✏️", "语法练习", !pn ? pl("gr", "没题库") : pOpen ? pl("g", "开着") : pl("gr", "没开"), pn ? esc(wk) + " 有 " + pn + " 题" : esc(c.level) + " " + esc(wk) + " 还没有语法练习题",
-    pn && !demo && typeof pracBtnHTML === "function" ? pracBtnHTML(c).replace(/class="btn( ghost)?"/, 'class="btn$1 sm"') : "", "prac"));
-  // 🧩 挑战
-  tiles.push(tile("🧩", "挑战", pl("gr", esc(wk)), "🕵️ 代码侦探、🔌 接线挑战：那一课上课当天自动解锁，之前的可以补做。", '<button class="btn ghost sm" type="button" onclick="go(\'#/t/chal\')">看谁做了 ›</button>', "chal"));
-  // 🎮 小游戏
+  // 当堂问答
+  if (!demo) tiles.push(tile("clipboard", "当堂问答", qo ? pl("g", "● 开着") : pl("gr", "没开"), qo ? "交了 " + (qo.done || 0) + " / " + n + " · " + esc(qo.week || wk) : esc(wk) + " · " + qaCountText(wk),
+    qo ? '<button class="btn ghost sm" type="button" onclick="QA.cid=' + id + ';QA.autoRace=true;go(\'#/t/quiz\')">' + uiIcon("monitor") + '投影</button><button class="btn ghost sm b-stop" type="button" onclick="qaClose(' + id + ').then(function(){if(location.hash===\'#/t/qg\')pageQg()})">' + uiIcon("stop") + "关掉</button>"
+       : '<button class="btn sm" type="button" onclick="qaOpen(' + id + ').then(function(ok){if(ok&&location.hash===\'#/t/qg\')pageQg()})">' + uiIcon("play") + "开放问答</button>", "quiz"));
+  // 语法练习：这个 Level 有题库才出现
+  var pn = typeof pracN === "function" ? pracN(c.level, wk) : 0, pAny = Object.keys((T && T.pracBank) || {}).some(function (k) { return k.indexOf(c.level + "|") === 0; });
+  var pOpen = pn && typeof pracIsOpen === "function" && pracIsOpen(c, wk), pAuto = pn && !pOpen && typeof pracAuto === "function" && pracAuto(c, wk);
+  if (!demo && pAny) tiles.push(tile("edit", "语法练习", !pn ? pl("gr", "没题目") : pOpen ? pl("g", "● 开着") : pAuto ? pl("g", "已自动开放") : pl("gr", "没开"), pn ? esc(wk) + " 有 " + pn + " 题" : esc(wk) + " 没有语法练习",
+    !pn || pAuto ? "" : '<button class="btn ' + (pOpen ? "ghost " : "") + 'sm" type="button" onclick="pracToggle(' + id + "," + jsq(wk) + "," + !pOpen + ')">' + (pOpen ? "收回" : uiIcon("play") + "开放练习") + "</button>", "prac"));
+  // 挑战
+  tiles.push(tile("puzzle", "挑战", pl("gr", esc(wk)), esc(qgChalText(QG.chal, wk)), '<button class="btn ghost sm" type="button" onclick="go(\'#/t/chal\')">看谁做了 ›</button>', "chal"));
+  // 小游戏：这个 Level 有游戏、或者已经开了几个，才出现
   var gd = typeof gamesDue === "function" ? gamesDue(c) : [], gOpen = (c.games || []).length;
-  tiles.push(tile("🎮", "小游戏", gd.length ? pl("y", "这一课该开 " + gd.length + " 个") : pl(gOpen ? "g" : "gr", "开了 " + gOpen + " 个"),
+  var gAll = typeof GZ !== "undefined" && GZ.at ? gamesForLevel(demo ? DEMO_LEVEL : c.level, GZ.games).length : 1;
+  if (gAll || gOpen || gd.length) tiles.push(tile("game", "小游戏", gd.length ? pl("y", "该开 " + gd.length + " 个") : pl(gOpen ? "g" : "gr", "开了 " + gOpen + " 个"),
     gd.length ? esc(gd.map(function (g) { return typeof gameName === "function" ? gameName(g) : g; }).join("、")) : (gOpen ? "学生在「互动」玩得到。" : "还没开放游戏。"),
-    gd.length ? '<button class="btn sm" type="button" onclick="gamesOpenDue(' + id + ')">▶ 开这一课的游戏</button>' : '<button class="btn ghost sm" type="button" onclick="go(\'#/t/games\')">管理游戏 ›</button>', "games"));
-  // 🧠 宠物技能
-  var pet = demo ? "" : '<div class="card qg-tile qg-wide"><div class="qg-th"><b>🧠 宠物技能</b><span class="sp"></span><button type="button" class="t2-b" onclick="go(\'#/t/petskills\')">›</button></div><div class="qg-sub">学生的宠物快忘记哪几课了 → 课堂上可以带全班复习。</div><div class="qg-btns"><button class="btn ghost sm" type="button" onclick="go(\'#/t/petskills\')">看建议先复习哪几课 ›</button><button class="btn ghost sm" type="button" onclick="go(\'#/t/stars\')">⭐ 星星榜 ›</button></div></div>';
-  el.innerHTML = '<div class="t2-grid"><div class="t2-left">' + left + '</div><div class="qg-tiles">' + tiles.join("") + pet + "</div></div>";
+    gd.length ? '<button class="btn sm" type="button" onclick="gamesOpenDue(' + id + ')">' + uiIcon("play") + "开这一课的游戏</button>" : '<button class="btn ghost sm" type="button" onclick="go(\'#/t/games\')">管理游戏 ›</button>', "games"));
+  // 宠物技能：直接列最多人快忘的几课
+  if (!demo) {
+    var rv = QG.psk && typeof pskWorst === "function" ? pskWorst(QG.psk) : null;
+    tiles.push(tile("paw", "宠物技能", "", !rv ? "学生的宠物快忘记哪几课，上课可以带全班复习。" : !rv.length ? "全班的宠物都还记得，没有要复习的课。"
+      : '<div class="qg-rv">' + rv.map(function (x) { return "<span>" + esc(x.w.week) + (x.w.topic && x.w.topic !== x.w.week ? " " + esc(x.w.topic) : "") + "<i>" + pskNeedText(x.w) + "</i></span>"; }).join("") + "</div>",
+      '<button class="btn ghost sm" type="button" onclick="go(\'#/t/petskills\')">看每个学生 ›</button><button class="btn ghost sm" type="button" onclick="go(\'#/t/stars\')">星星榜 ›</button>', "petskills", tiles.length % 2 === 0));
+  }
+  el.innerHTML = '<div class="t2-grid"><div class="t2-left">' + left + '</div><div class="qg-tiles">' + tiles.join("") + "</div></div>";
 }

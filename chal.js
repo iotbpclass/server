@@ -460,25 +460,27 @@ async function pageChal() {
     var live = list.filter(function (c) { return typeof inClassToday === "function" && inClassToday(c); })[0];
     CHT.cid = live ? live.id : ((typeof QA !== "undefined" && QA.cid && findClass(QA.cid)) ? QA.cid : (list.length ? list[0].id : ""));
   }
-  var ip = infoPair("每个 Level 每周一个 🕵️ 代码侦探（L1 没有）和一个 🔌 接线挑战，学生在底部「🧩 挑战」做。<br>那一周上课当天解锁；之前的周可以补做，在家也可以。每题只有第一次过关有奖励：一次就过 +20 ⚡ +1 经验，用了线索 / 点错 / 第二次才对 +10 ⚡。<br>体验班只有接线 W1–W3（用 L1 的题）。<br>格子：<b>★</b> 一次就过、<b>✓</b> 过了、<b>…</b> 做到一半。");
-  var h = moreSeg("chal") + '<div class="row" style="margin-top:6px"><h1>🧩 挑战</h1>' + ip.btn + "</div>" + ip.box;
+  var ip = infoPair("每一课一个代码侦探（L1 没有）和一个接线挑战，学生在底部「挑战」做。<br>那一课上课当天解锁；之前的课可以补做，在家也可以。每题只有第一次过关有奖励：一次就过 +20 ⚡ +1 经验，用了线索 / 点错 / 第二次才对 +10 ⚡。<br>体验班只有接线 W1–W3（用 L1 的题）。<br>格子：<b>★</b> 一次就过、<b>✓</b> 过了、<b>…</b> 做到一半。");
+  var h = moreSeg("chal", ip);
   h += '<div id="chtMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
-  h += '<div class="card"><h3 style="margin-top:0">📦 题库 ' + tipI("上传新版 detective_bank.json（代码侦探）或 wiring_bank.json（接线），会把档案里有的 Level 整个换掉；档案里没有的 Level 不动。学生的纪录不会被清掉。") + "</h3>"
-    + '<div class="row" style="gap:8px;flex-wrap:wrap"><input type="file" id="chtDet" accept=".json"><button class="btn ghost sm" onclick="chalImport(\'det\')">🕵️ 上传侦探题库</button></div>'
-    + '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><input type="file" id="chtWire" accept=".json"><button class="btn ghost sm" onclick="chalImport(\'wire\')">🔌 上传接线题库</button></div></div>';
+  var upRow = function (id, label, kind) { return '<div class="ch-up"><b>' + label + '</b><input type="file" id="' + id + '" accept=".json" aria-label="' + label + '"><button class="btn ghost sm" onclick="chalImport(\'' + kind + '\')">' + uiIcon("upload") + " 上传</button></div>"; };
+  h += '<div style="margin-top:12px">' + foldHTML("chal_bank", false, '<b>题库</b><span class="muted">上传侦探、接线</span><span class="sp"></span>',
+    '<div class="muted" style="margin-bottom:8px">档案里有的 Level 会整个换掉，没有的不动 ' + tipI("上传新版 detective_bank.json（代码侦探）或 wiring_bank.json（接线）。学生的纪录不会被清掉。") + "</div>" + upRow("chtDet", "代码侦探", "det") + upRow("chtWire", "接线挑战", "wire")) + "</div>";
   $("app").innerHTML = h;
   if (!CHT.cid) { $("chtMain").innerHTML = '<div class="card"><div class="empty">还没有班。</div></div>'; return; }
   var r = await sb.rpc("chal_class_view", { p_class: CHT.cid });
   var el = $("chtMain"); if (!el) return;
   if (r.error) { el.innerHTML = '<div class="card"><div class="err">' + esc(friendlyDbError(r.error)) + "（是不是还没跑 setup3i.sql？）</div></div>"; return; }
   var v = r.data, cw = weekNum(v.week || "W1");
-  function grid(kind, weeks, label) {
-    weeks = (weeks || []).filter(function (w) { return weekNum(w) <= cw; });
-    if (!weeks.length) return '<div class="muted" style="margin:6px 0">' + label + "：这一班还没有解锁的题。</div>";
-    var t = "<h3>" + label + '</h3><div class="chalgrid"><table><tr><th></th>' + weeks.map(function (w) { return "<th>" + w + "</th>"; }).join("") + "<th>过关</th></tr>";
+  var lg = '<span class="g2-lg"><span><i class="g">★</i>一次就过</span><span><i class="g">✓</i>过了</span><span><i class="y">…</i>做到一半</span></span>', first = true;
+  function grid(kind, all, label) {
+    var weeks = (all || []).filter(function (w) { return weekNum(w) <= cw; });
+    if (!weeks.length) return "";
+    var t = '<div class="card g2-tb"><div class="g2-hd"><h2>' + label + '</h2><span class="sp"></span>' + (first ? lg : "") + '</div><div class="chalgrid"><table><tr><th class="n">学生</th>' + weeks.map(function (w) { return "<th>" + w + "</th>"; }).join("") + "<th>过关</th></tr>";
+    first = false;
     v.people.forEach(function (p) {
       var n = 0;
-      t += '<tr><td class="n">' + esc(p.name) + "</td>" + weeks.map(function (w) {
+      t += '<tr><td class="n" title="' + esc(p.name) + '">' + esc(p.name) + "</td>" + weeks.map(function (w) {
         var x = p.runs.filter(function (r) { return r.kind === kind && r.week === w; })[0];
         if (!x) return '<td class="c0">·</td>';
         if (!x.done) return '<td class="c1" title="错 ' + x.misses + ' 次">…</td>';
@@ -486,9 +488,11 @@ async function pageChal() {
         return '<td class="c2" title="+' + x.bones + ' ⚡' + (kind === "det" ? "，错 " + x.misses + " 次" + (x.hint ? "，看了线索" : "") : "，检查 " + x.tries + " 次") + '">' + (full ? "★" : "✓") + "</td>";
       }).join("") + "<td><b>" + n + "</b>/" + weeks.length + "</td></tr>";
     });
-    return t + "</table></div>";
+    return t + "</table></div></div>";
   }
-  el.innerHTML = '<div class="card">' + (v.people.length ? grid("det", v.det_weeks, "🕵️ 代码侦探") + grid("wire", v.wire_weeks, "🔌 接线挑战") : '<div class="empty">这一班还没有学生。</div>') + "</div>";
+  var g = v.people.length ? grid("det", v.det_weeks, "代码侦探") + grid("wire", v.wire_weeks, "接线挑战") : "";
+  el.innerHTML = g || '<div class="card"><div class="empty">' + (v.people.length ? "这一班还没有解锁的题。" : "这一班还没有学生。") + "</div></div>";
+  el.querySelectorAll(".chalgrid").forEach(function (x) { x.scrollLeft = x.scrollWidth; });   // 课很多的时候，先看最近的几课
 }
 function weekNum(w) { return parseInt(String(w).replace(/\D/g, ""), 10) || 0; }
 async function chalImport(kind) {
@@ -513,7 +517,7 @@ function gamesDue(c) {
 function gamesDueBar(c, withName) {
   var gd = gamesDue(c); if (!gd.length) return "";
   var id = jsq(c.id);
-  return '<div class="nextbar t-warn" style="margin-top:8px"><div class="sp"><b>🔴 ' + (withName ? esc(c.name) + " " : "") + '本周（' + esc(c.week) + '）该开小游戏</b><div class="muted">' + gd.map(function (g) { return esc(gameName(g)); }).join("、") + '</div></div><button class="btn sm" onclick="gamesOpenDue(' + id + ')">▶ 开</button><button class="btn ghost sm" onclick="gamesSkipDue(' + id + ')">这周不开</button></div>';
+  return '<div class="nextbar t-warn" style="margin-top:8px"><div class="sp"><b>🔴 ' + (withName ? esc(c.name) + " " : "") + esc(c.week) + ' 该开小游戏</b><div class="muted">' + gd.map(function (g) { return esc(gameName(g)); }).join("、") + '</div></div><button class="btn sm" onclick="gamesOpenDue(' + id + ')">▶ 开</button><button class="btn ghost sm" onclick="gamesSkipDue(' + id + ')">这一课不开</button></div>';
 }
 async function gamesOpenDue(cid) {
   var c = findClass(cid), gd = gamesDue(c); if (!gd.length) return;
