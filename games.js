@@ -9,15 +9,19 @@ var PET_SEASONS = [["cny", "🧧 农历新年"], ["raya", "🪁 开斋节 Hari R
 /* PIN 平常藏起来（电脑画面常常接投影机）：点一下看 5 秒。还没自己设过 PIN 的写「未换 PIN」 */
 function pinHTML(s, short) {   // short：工作台的小格子，字短一点，名字才放得下
   if (!s || !s.pin) return "";
-  var nw = !s.pin_changed_at;
-  return '<span class="pin pin-h' + (nw ? " new" : "") + '" role="button" data-pin="' + esc(s.pin) + '" title="' + (nw ? "还没换自己的 PIN。" : "") + '点一下看 PIN" onclick="pinPeek(event,this)">' + (short ? (nw ? "未换" : "PIN") : nw ? "未换 PIN" : "••••••") + "</span>";
+  var nw = !s.pin_changed_at, lab = short ? (nw ? "未换" : "PIN") : nw ? "未换 PIN" : "••••••", up = PIN_UP[s.id];
+  up = up && up.h === location.hash && Date.now() < up.t;   // 正在看的时候画面自动刷新：接着显示，不会突然变回去
+  return '<span class="pin pin-h' + (nw ? " new" : "") + '" role="button" data-pin="' + esc(s.pin) + '" data-sid="' + esc(s.id || "") + '"' + (up ? ' data-hide="' + lab + '"' : "") + ' title="' + (nw ? "还没换自己的 PIN。" : "") + '点一下看 PIN" onclick="pinPeek(event,this)">' + (up ? esc(s.pin) : lab) + "</span>";
 }
+var PIN_UP = {};   // 正在看哪几个学生的 PIN（只算同一页、5 秒内）
+function pinHide(el) { if (!el || el.dataset.hide === undefined) return; delete PIN_UP[el.dataset.sid]; el.textContent = el.dataset.hide; delete el.dataset.hide; }
 function pinPeek(ev, el) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
-  var hide = el.dataset.hide;
-  if (hide !== undefined) { clearTimeout(el._pt); el.textContent = hide; delete el.dataset.hide; return; }
+  var sid = el.dataset.sid;
+  if (el.dataset.hide !== undefined) { clearTimeout(el._pt); pinHide(el); return; }
   el.dataset.hide = el.textContent; el.textContent = el.dataset.pin;
-  el._pt = setTimeout(function () { if (el.dataset.hide !== undefined) { el.textContent = el.dataset.hide; delete el.dataset.hide; } }, 5000);
+  if (sid) PIN_UP[sid] = { h: location.hash, t: Date.now() + 5000 };
+  el._pt = setTimeout(function () { pinHide(el); if (sid) document.querySelectorAll('.pin-h[data-hide][data-sid="' + sid + '"]').forEach(pinHide); }, 5000);
 }
 function pinTag(x, short) {   // 老师页名字旁边的 PIN（投影时会藏起来）；short：短的「PIN」小标签
   var s = x && typeof x === "object" ? x : (x && typeof findStudent === "function" && T ? findStudent(x) : null);
@@ -92,9 +96,10 @@ async function refreshGamesBanner() {
   if (!sessionAlive(epoch) || $("gamesBanner") !== el) return;
   if (!r.error && r.data) {
     var gs = (r.data.games || []).filter(function (g) { return g.ready; }), todo = gs.filter(function (g) { return !g.stars; }).length;
+    if (el.closest(".chalpg")) { el.innerHTML = !gs.length ? "" : chalRow("games", v861Text("语法小游戏", "Syntax games"), "", todo ? "" : "ok", todo ? v861Text("还有 " + todo + " 个没玩", todo + " to play") : v861Text(gs.length + " 个都玩过了 · 可以再玩", "All " + gs.length + " played · play again"), "#/s/games"); return; }
     el.innerHTML = v861RowKeep("games", !gs.length ? "" : v861ActivityHTML("games", "games", v861Text("语法小游戏", "Syntax games"), todo ? v861Text("还有 " + todo + " 个没玩", todo + " to play") : v861Text(gs.length + " 个都玩过了 · 可以再玩", "All " + gs.length + " played · play again"), todo ? "open" : "done"));
   }
-  _gbTimer = setTimeout(function () { if (location.hash === "#/s/submit") refreshGamesBanner(); }, 60000);
+  if (!el.closest(".chalpg")) _gbTimer = setTimeout(function () { if (location.hash === "#/s/submit") refreshGamesBanner(); }, 60000);
 }
 async function stuGames() {
   var app = $("app");
@@ -108,7 +113,7 @@ async function stuGames() {
   gamesForLevel(MYGAMES.kind === "demo" ? DEMO_LEVEL : MYGAMES.level, MYGAMES.games.map(function (g) { return { id: g.id, no: g.no, levels: [] }; }))
     .forEach(function (g, i) { order[g.id] = i + 1; });
   var list = MYGAMES.games.slice().sort(function (a, b) { return order[a.id] - order[b.id]; });
-  var h = '<button class="btn ghost sm" onclick="go(\'#/s/chal\')">← ' + cT("挑战", "Challenges") + '</button><div class="row" style="margin-top:6px"><h1>' + esc(gx("g_title")) + '</h1></div><div class="muted">' + esc(gx("g_sub")) + "</div>";
+  var h = '<button type="button" class="st-back" onclick="go(\'#/s/chal\')">‹ ' + cT("挑战", "Challenges") + '</button><div class="row" style="margin-top:6px"><h1>' + esc(gx("g_title")) + '</h1></div><div class="muted">' + esc(gx("g_sub")) + "</div>";
   h += '<div class="card petstrip" onclick="go(\'#/s/pet\')">' + (p
     ? '<span class="pv">' + IOTPET.svg(p, { size: 64 }) + '</span><div class="sp"><b>' + esc(p.name) + '</b> <span class="muted">' + esc(gx("g_mypet")) + '</span><div>' + (p.hospital ? "🏥" : hpHearts(p)) + "　⚡ " + p.bones + "</div></div><span>›</span>"
     : '<span class="pv" style="font-size:44px">🥚</span><div class="sp"><b>' + esc(gx("g_adopt")) + "</b>" + (pd.stars ? '<div class="muted">⭐ ' + pd.stars + " → " + (pd.stars * 10) + " ⚡</div>" : "") + "</div><span>›</span>") + "</div>";
@@ -118,8 +123,8 @@ async function stuGames() {
   list.forEach(function (g) {
     var stars = g.total ? "⭐ " + g.stars + " / " + g.total : "⭐ " + g.stars;
     var pct = Number.isFinite(Number(g.total)) && Number(g.total)>0 && g.stars!=null && Number.isFinite(Number(g.stars)) ? Math.max(0,Math.min(100,Number(g.stars)/Number(g.total)*100)) : null;
-    h += '<div class="card gamerow"><div class="gno">' + order[g.id] + '</div><div class="sp"><div class="gtitle">' + esc(g.title) + '</div><div class="muted">' + esc(g.syntax) + "</div>" + (pct===null ? "" : '<div class="v85-game-meter" aria-hidden="true"><i style="width:'+pct+'%"></i></div>') + "</div>"
-      + '<div class="gstar">' + esc(gx("g_saved")) + " " + stars + "</div>"
+    h += '<div class="card gamerow' + (g.ready ? "" : " off") + '"><div class="gno">' + order[g.id] + '</div><div class="sp"><div class="gtitle">' + esc(g.title) + '</div><div class="muted">' + esc(g.syntax) + "</div>" + (!pct ? "" : '<div class="v85-game-meter" aria-hidden="true"><i style="width:'+pct+'%"></i></div>') + "</div>"
+      + '<div class="gstar">' + stars + "</div>"
       + (g.ready ? '<button class="btn" onclick="go(\'#/s/play/' + encodeURIComponent(g.id) + '\')">' + esc(gx("g_play")) + "</button>" : '<span class="muted">' + esc(gx("g_missing")) + "</span>") + "</div>";
   });
   app.innerHTML = '<section class="v85-games">' + h + "</div></section>";

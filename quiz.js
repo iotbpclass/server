@@ -4,17 +4,22 @@
    学生的部分从 Server.py 的当堂问答页搬过来；答案只在资料库里，交了才看得到
    ===================================================================== */
 var QD=null, QANS={}, QPOLL=null, QBUSY=false, QMK='', QAGAIN=false;
+var QSIG='', QKEEP=null;   // QSIG：现在画着的是哪一份（没变就不重画）；QKEEP：答到一半的答案，切英文、去别页再回来还在
+function quizSig(){ var d=QD||{}; return JSON.stringify([LANG,d.ok,d.error,d.open,d.done,d.week,d.sid,d.makeup,d.practice,d.score,d.bones,d.xp,(d.review||[]).map(function(q){ return [q.q,q.right,q.answer,q.correct]; }),(d.past||[]).map(function(p){ return [p.week,p.done,p.score]; })]); }
 async function quizLoad(){
   if(!onQuizPage()) return;
-  var ag=QAGAIN; QAGAIN=false;
-  try{ var r=await sb.rpc('quiz_me',{p_mk:QMK||null,p_again:ag}); QD=r.error?{ok:false,error:friendlyDbError(r.error)}:r.data; }catch(e){ QD=null; }
-  if(!onQuizPage()) return;
+  var ag=QAGAIN, mk=QMK, epoch=SESSION_EPOCH, v=document.getElementById('quizView'), j=null; QAGAIN=false;
+  try{ var r=await sb.rpc('quiz_me',{p_mk:QMK||null,p_again:ag}); j=r.error?{ok:false,error:friendlyDbError(r.error)}:r.data; }catch(e){}
+  if(!onQuizPage() || !sessionAlive(epoch) || QMK!==mk || document.getElementById('quizView')!==v) return;   // 慢回来的旧答案不盖掉新的一页
+  clearTimeout(QPOLL);
+  if((!j || !j.ok) && QD && QD.ok){ QPOLL=setTimeout(quizLoad, 5000); return; }   // 网络断一下：成绩照样留着，等一下再问
+  QD=j;
   if(QD && QD.battle && !QMK){ battleDraw(); return; }
   BTQ=null;
-  quizDraw();
-  clearTimeout(QPOLL);
-  if(!QMK && QD && QD.ok && (!QD.open || QD.done)) QPOLL=setTimeout(quizLoad, 5000);
-  else if(!QMK && QD && QD.ok && QD.open && !QD.done) QPOLL=setTimeout(quizPeek, 3000);
+  if(QKEEP && QD && QD.ok && QD.open && !QD.done && QD.sid && QKEEP.sid===QD.sid && QKEEP.ep===epoch && !Object.keys(QANS).length) QANS=QKEEP.ans;
+  if(quizSig()!==QSIG) quizDraw();   // 以前每 5 秒整个重画，答错的卡片一直抖
+  if(!QMK && (!QD || !QD.ok || !QD.open || QD.done)) QPOLL=setTimeout(quizLoad, 5000);
+  else if(!QMK && QD.open && !QD.done) QPOLL=setTimeout(quizPeek, 3000);
 }
 async function quizPeek(){   // 正在答一般问答时，偷偷看老师有没有开 Boss 战（有的话直接进等候室）
   if(!onQuizPage()) return;
@@ -23,37 +28,40 @@ async function quizPeek(){   // 正在答一般问答时，偷偷看老师有没
 }
 /* ---------------- 👾 Boss 战：一题一题、限时 ---------------- */
 var BTQ=null, BT_TIMER=null, BT_END=0, BT_BUSY=false, BT_RES=null, QSHAPES=['▲','◆','●','■','★'];
+function btPaint(v, key, html){ if(v.dataset.k===key) return; v.innerHTML=html; v.dataset.k=key; }   // 等候时每 1.5 秒问一次，人数没变就不重画
 function battleDraw(){
   var b=QD.battle, v=document.getElementById('quizView'); clearTimeout(QPOLL); clearInterval(BT_TIMER);
   if(BT_RES) return;   // 正在显示上一题的对错
   var nm=b.name||'👾 Boss', shn=b.shield_max?Math.round((b.shield||0)/b.shield_max*10):10;
-  var top='<div class="bt-nm">'+esc(nm)+(b.half?' <em>奖励减半</em>':'')+'</div><div class="bt-top"><div class="bt-hp"><i style="width:'+Math.max(0,b.hp)+'%"></i></div><span>'+Math.round(Math.max(0,b.hp))+'%</span></div>'
+  var top='<div class="bt-nm">'+esc(nm)+(b.half?' <em>'+dT('奖励减半','Half reward')+'</em>':'')+'</div><div class="bt-top"><div class="bt-hp"><i style="width:'+Math.max(0,b.hp)+'%"></i></div><span>'+Math.round(Math.max(0,b.hp))+'%</span></div>'
     +(b.state==='live'?'<div class="bt-sh">🛡️<span>'+new Array(11).join('x').split('').map(function(_,k){ return '<i class="'+(k<shn?'on':'')+'"></i>'; }).join('')+'</span></div>':'');
   if(b.state==='lobby'){
-    v.innerHTML='<div class="bt">'+top+'<div class="bt-wait"><div class="bt-big">'+esc(nm)+' 快来了！</div>'+(QD.pet&&window.IOTPET?'<div class="pet">'+IOTPET.svg(QD.pet,{size:150,mood:'fight'})+'</div>':'<div style="font-size:60px">🐣</div>')
-      +(b.me?'你已经进来了（全班 '+b.count+' 人），看大屏幕，等老师按开始。':'进不来？请重新整理一下。')+'<br>一题限时 20 秒（填空 30 秒），<b>答对越快，打越大力</b>！</div></div>';
+    btPaint(v, ['lobby',LANG,nm,b.count,!!b.me,Math.round(b.hp),!!b.half].join('|'), '<div class="bt">'+top+'<div class="bt-wait"><div class="bt-big">'+esc(nm)+dT(' 快来了！',' is coming!')+'</div>'+(QD.pet&&window.IOTPET?'<div class="pet">'+IOTPET.svg(QD.pet,{size:150,mood:'fight'})+'</div>':'<div style="font-size:60px">🐣</div>')
+      +(b.me?dT('你已经进来了（全班 '+b.count+' 人），看大屏幕，等老师按开始。',"You're in ("+b.count+' here). Watch the big screen and wait for your teacher to start.'):dT('进不来？请重新整理一下。',"Can't get in? Please refresh."))+'<br>'+dT('一题限时 20 秒（填空 30 秒），<b>答对越快，打越大力</b>！','20 seconds a question (30 for fill-in). <b>The faster you are right, the harder you hit</b>!')+'</div></div>');
     QPOLL=setTimeout(quizLoad, 1500); return;
   }
   if(b.state==='live' && b.q){
     var q=b.q;
     if(!BTQ || BTQ.pos!==q.pos){ BTQ=q; BT_END=Date.now()+b.left*1000; }
-    var h='<div class="bt">'+top+'<div class="bt-no">第 '+(q.pos+1)+' / '+b.n+' 题 · '+esc(q.src)+'（'+esc(q.week)+'）'+(q.type==='fill'?' · 填空':'')+'</div>'
+    v.dataset.k='';
+    var h='<div class="bt">'+top+'<div class="bt-no">'+dT('第 '+(q.pos+1)+' / '+b.n+' 题','Question '+(q.pos+1)+' / '+b.n)+' · '+esc(quizSrc(q.src))+dT('（',' (')+esc(q.week)+dT('）',')')+''+(q.type==='fill'?dT(' · 填空',' · fill in'):'')+'</div>'
       +'<div class="bt-sec" id="btSec"></div><div class="bt-timer" id="btBar"><i></i></div><div class="bt-q">'+esc(q.q)+'</div>';
     if(q.type==='mc') h+='<div class="bt-ch">'+q.choices.map(function(c,i){ return '<button class="c'+(i%5)+'" onclick="btAnswer('+esc(JSON.stringify(c))+')"><i>'+QSHAPES[i%5]+'</i>'+esc(c)+'</button>'; }).join('')+'</div>';
-    else h+='<div class="bt-fill"><input id="btIn" placeholder="打答案" autocomplete="off" onkeydown="if(event.key==\'Enter\')btAnswer(this.value)"><button onclick="btAnswer(document.getElementById(\'btIn\').value)">出招 ✔</button></div>';
+    else h+='<div class="bt-fill"><input id="btIn" placeholder="'+dT('打答案','Type your answer')+'" autocomplete="off" onkeydown="if(event.key==\'Enter\')btAnswer(this.value)"><button onclick="btAnswer(document.getElementById(\'btIn\').value)">'+dT('出招 ✔','Attack ✔')+'</button></div>';
     v.innerHTML=h+'</div>';
     var inp=document.getElementById('btIn'); if(inp) inp.focus();
     btTick(); BT_TIMER=setInterval(btTick, 200);
     return;
   }
   if(b.state==='live'){   // 我答完了，等别人
-    v.innerHTML='<div class="bt">'+top+'<div class="bt-wait"><div class="bt-big">✔ 你答完了！答对 '+(b.me?b.me.score:0)+' / '+b.n+'</div>'+(QD.pet&&window.IOTPET?'<div class="pet">'+IOTPET.svg(QD.pet,{size:130,mood:'happy'})+'</div>':'')+(b.won?'💥 已经被打倒了！':'看大屏幕，等同学把它打倒！')+'</div></div>';
+    btPaint(v, ['wait',LANG,nm,Math.round(b.hp),Math.round(b.shield||0),b.me?b.me.score:0,!!b.won].join('|'), '<div class="bt">'+top+'<div class="bt-wait"><div class="bt-big">'+dT('✔ 你答完了！答对 ','✔ All answered! Correct: ')+(b.me?b.me.score:0)+' / '+b.n+'</div>'+(QD.pet&&window.IOTPET?'<div class="pet">'+IOTPET.svg(QD.pet,{size:130,mood:'happy'})+'</div>':'')+(b.won?dT('💥 已经被打倒了！','💥 Already defeated!'):dT('看大屏幕，等同学把它打倒！','Watch the big screen while your classmates finish it off!'))+'</div></div>');
     QPOLL=setTimeout(quizLoad, 2000); return;
   }
   // 结束了：先显示胜负，下面照常显示成绩和正确答案
-  var end=b.result==='win'?'<div class="bt-end win'+(BT_WONCHK!==b.bid?' v85-once':'')+'"><b>🎉 全班打倒了 '+esc(nm)+'！</b>'+(b.bonus?'你的宠物 +'+b.bonus+' ⚡'+(b.half?'（减半）':''):'')+'</div>'
-    :'<div class="bt-end lose"><b>💥 大爆炸！'+esc(nm)+' 还剩 '+Math.round(b.hp)+'%</b>等老师按「重新开始」再打一次（成绩只算第一次作答）</div>';
-  BTQ=null; quizDraw(); v.insertAdjacentHTML('afterbegin', end);
+  var end=b.result==='win'?'<div class="bt-end win'+(BT_WONCHK!==b.bid?' v85-once':'')+'"><b>'+dT('🎉 全班打倒了 '+esc(nm)+'！','🎉 The class beat '+esc(nm)+'!')+'</b>'+(b.bonus?dT('你的宠物 +','Your pet +')+b.bonus+' ⚡'+(b.half?dT('（减半）',' (half)'):''):'')+'</div>'
+    :'<div class="bt-end lose"><b>'+dT('💥 大爆炸！'+esc(nm)+' 还剩 '+Math.round(b.hp)+'%','💥 Boom! '+esc(nm)+' has '+Math.round(b.hp)+'% left')+'</b>'+dT('等老师按「重新开始」再打一次（成绩只算第一次作答）','Wait for your teacher to restart (only your first answers count)')+'</div>';
+  BTQ=null; var sg=quizSig()+[b.bid,b.result,Math.round(b.hp),b.bonus].join('|');
+  if(sg!==QSIG || !v.querySelector('.bt-end')){ quizDraw(); QSIG=sg; v.insertAdjacentHTML('afterbegin', end); }
   if(b.result==='lose' && BT_BOOMED!==b.bid){ BT_BOOMED=b.bid; btBoomFx(); }
   if(b.result==='win' && BT_WONCHK!==b.bid){ BT_WONCHK=b.bid; if(typeof partsCheck==='function') partsCheck(true); }   // 6.1：打赢掉碎片 → 弹出来
   QPOLL=setTimeout(quizLoad, b.result==='lose'?2000:5000);
@@ -72,11 +80,11 @@ async function btAnswer(ans){
   BT_BUSY=false;
   if(!j||!j.ok||j.stale){ BTQ=null; quizLoad(); return; }
   BT_RES=j;
-  var v=document.getElementById('quizView');
-  v.innerHTML='<div class="bt"><div class="bt-res '+(j.right?'ok':'bad')+(j.shield_hit?' hit':'')+(j.right && j.pct>0?' v85-strike':'')+'"><b>'+(j.right?'✔ 答对了！':(j.late||ans===null?'⏰ 时间到！':'✘ 答错了'))+'</b>'
-    +(j.shield_hit?'<div class="dmg">💥 Boss 打中护盾了！</div>':'')
-    +(j.right?'<div class="dmg">'+(j.pct>0?'💥 打掉 Boss '+j.pct+'%':'')+'　'+j.secs+' 秒</div>':'<div class="cor">正确答案：'+esc(j.correct)+'</div>')
-    +(j.why?'<div class="why">💡 '+esc(j.why)+'</div>':'')+'<div style="margin-top:12px;font-size:13px;opacity:.85">下一题马上来…（点一下跳过）</div></div></div>';
+  var v=document.getElementById('quizView'); v.dataset.k='';
+  v.innerHTML='<div class="bt"><div class="bt-res '+(j.right?'ok':'bad')+(j.shield_hit?' hit':'')+(j.right && j.pct>0?' v85-strike':'')+'"><b>'+(j.right?dT('✔ 答对了！','✔ Correct!'):(j.late||ans===null?dT('⏰ 时间到！',"⏰ Time's up!"):dT('✘ 答错了','✘ Wrong')))+'</b>'
+    +(j.shield_hit?'<div class="dmg">'+dT('💥 Boss 打中护盾了！','💥 The boss hit your shield!')+'</div>':'')
+    +(j.right?'<div class="dmg">'+(j.pct>0?dT('💥 打掉 Boss ','💥 Boss -')+j.pct+'%':'')+'　'+j.secs+dT(' 秒',' s')+'</div>':'<div class="cor">'+dT('正确答案：','Answer: ')+esc(j.correct)+'</div>')
+    +(j.why?'<div class="why">💡 '+esc(j.why)+'</div>':'')+'<div style="margin-top:12px;font-size:13px;opacity:.85">'+dT('下一题马上来…（点一下跳过）','Next question coming… (tap to skip)')+'</div></div></div>';
   v.firstChild.onclick=btNext;
   BT_NEXT=setTimeout(btNext, j.right?1800:3200);
 }
@@ -88,13 +96,13 @@ function btBoomFx(){
   try{ if(navigator.vibrate) navigator.vibrate([120,60,220]); }catch(e){}
 }
 function btNext(){ clearTimeout(BT_NEXT); BT_RES=null; BTQ=null; quizLoad(); }
-function quizGoMk(w, again){ QMK=w; QAGAIN=!!again; QANS={}; window.scrollTo(0,0); quizLoad(); }
-function quizBack(){ QMK=''; QANS={}; window.scrollTo(0,0); quizLoad(); }
+function quizGoMk(w, again){ QD=null; QMK=w; QAGAIN=!!again; QANS={}; window.scrollTo(0,0); quizLoad(); }
+function quizBack(){ QD=null; QMK=''; QANS={}; window.scrollTo(0,0); quizLoad(); }
 function quizPastHTML(){
   if(!QD||!QD.past||!QD.past.length) return '';
-  var h='<h2 style="margin:22px 0 4px">📚 补做旧周</h2><div class="small" style="margin-bottom:8px">上课没来、或想再练一次，可以自己做以前几周的问答。还没答过的那一周有能量；答过的再做算练习。</div><div class="past">';
+  var h='<h2 style="margin:22px 0 4px">'+dT('补做问答','Make-up quizzes')+'</h2><div class="small" style="margin-bottom:8px">'+dT('上课没来、想再练一次，都可以做以前的问答。还没答过的有 ⚡，答过的算练习。','Missed a class or want more practice? Do earlier quizzes here. New ones give ⚡; repeats are practice.')+'</div><div class="past">';
   QD.past.slice().reverse().forEach(function(p){
-    h+='<button onclick="quizGoMk(\''+p.week+'\',false)"><b>'+esc(p.week)+'</b><span>'+esc(topicOf(ME.level,p.week)||'')+'</span><em class="'+(p.done?'d':'n')+'">'+(p.done?'✔ '+p.score+'/'+p.total+' · 再练一次':'还没做 · 有 ⚡')+'</em></button>';
+    h+='<button onclick="quizGoMk(\''+p.week+'\',false)"><b>'+esc(p.week)+'</b><span>'+esc(topicOf(ME.level,p.week)||'')+'</span><em class="'+(p.done?'d':'n')+'">'+(p.done?'✓ '+p.score+'/'+p.total+dT(' · 再练一次',' · practise'):dT('还没做 · 有 ⚡','Not done · ⚡'))+'</em></button>';
   });
   return h+'</div>';
 }
@@ -107,52 +115,54 @@ function quizReportProg(){
     sb.rpc('quiz_progress_set',{p_sid:QD.sid,p_n:n}).then(function(){},function(){});
   }, 600);
 }
-function quizPick(i, v){ QANS[i]=v; quizDraw(true); quizReportProg(); }
-function quizTyped(i, v){ QANS[i]=v; var q=document.getElementById('q'+i); if(q) q.classList.toggle('answered', !!String(v).trim()); quizBar(); quizReportProg(); }
+function quizKeep(){ if(QD&&QD.sid) QKEEP={sid:QD.sid,ep:SESSION_EPOCH,ans:QANS}; }
+function quizPick(i, v){ QANS[i]=v; quizKeep(); quizDraw(true); quizReportProg(); }
+function quizTyped(i, v){ QANS[i]=v; quizKeep(); var q=document.getElementById('q'+i); if(q) q.classList.toggle('answered', !!String(v).trim()); quizBar(); quizReportProg(); }
 function quizBar(){ var el=document.getElementById('prog'); if(!el||!QD||!QD.qs) return; el.innerHTML=QD.qs.map(function(_,i){ return '<i class="'+(QANS[i]!=null&&String(QANS[i]).trim()?'on':'')+'"></i>'; }).join(''); }
+function quizSrc(t){ return LANG==='en' ? String(t||'').replace('本周','This lesson').replace('上周','Last lesson') : qaSrc(t); }
+// 一题的结果：答对一行带过，答错才写两边的答案（当堂问答、每日 3 题共用）
+function quizResHTML(q){
+  return q.right ? '<div class="qz-ok">'+stuDot('ok', dT('答对了','Correct')+(q.correct?' · '+q.correct:''))+'</div>'
+    : '<div class="res bad">'+dT('你的答案：','Your answer: ')+esc(q.answer||dT('（没答）','(blank)'))+'</div><div class="res ok">'+dT('正确答案：','Answer: ')+esc(q.correct)+'</div>';
+}
 function quizDraw(keepScroll){
-  var v=document.getElementById('quizView');
-  if(!QD){ v.innerHTML='<div class="empty">读不到，请重新整理。</div>'; return; }
-  if(!QD.ok){ v.innerHTML=QD.error?'<div class="bad">'+esc(QD.error)+'</div><button class="btn wide" onclick="quizBack()">← 回去</button>':''; return; }
+  var v=document.getElementById('quizView'); QSIG=quizSig(); v.dataset.k='';
+  if(!QD || !QD.ok){ v.innerHTML='<div class="bad">'+esc((QD&&QD.error)||dT('读不到，等一下会自己再试。',"Couldn't load. Trying again soon."))+'</div><button class="btn ghost" onclick="'+(QMK?'quizBack()':'quizLoad()')+'">'+(QMK?dT('回去','Back'):dT('重试','Retry'))+'</button>'; return; }
   if(!QD.open){
-    v.innerHTML='<h1>📝 当堂问答</h1><div class="wait"><div class="big">⏳</div>老师还没开放问答。<br>开放了这里会自己出现题目，不用重新整理。</div>'+quizPastHTML();
+    v.innerHTML='<h1>📝 '+dT('当堂问答','Class quiz')+'</h1><div class="wait"><div class="big">⏳</div>'+dT('老师还没开放问答。<br>开放了这里会自己出现题目，不用重新整理。','Your teacher has not opened the quiz yet.<br>Questions appear here by themselves — no need to refresh.')+'</div>'+quizPastHTML();
     return;
   }
-  var h=(QD.makeup?'<div class="mkbar">📚 补做旧周 · '+esc(QD.week)+'<button onclick="quizBack()">← 回去</button></div>':'')+'<h1>📝 '+(QD.makeup?'补做':'当堂问答')+' · '+esc(QD.week)+'</h1><div class="qhead"><span class="pill">'+esc(topicOf(ME.level,QD.week)||'')+'</span><span class="small">那一周 5 题 + 再前一周 5 题</span></div>';
+  var tp=topicOf(ME.level,QD.week)||'', h=(QD.makeup?'<button type="button" class="st-back" onclick="quizBack()">‹ '+dT('当堂问答','Class quiz')+'</button>':'')+'<h1>📝 '+(QD.makeup?dT('补做问答','Make-up quiz'):dT('当堂问答','Class quiz'))+' · '+esc(QD.week)+'</h1><div class="qhead">'+(tp?'<span class="pill">'+esc(tp)+'</span>':'')+'<span class="small">'+(LANG==='en'?(QD.week==='W1'?'5 questions from this lesson':'5 from this lesson + 5 from the last one'):QD.makeup?(QD.week==='W1'?'那一课 5 题':'那一课 5 题 + 它的上一课 5 题'):qaCountText(QD.week))+'</span></div>';
   if(QD.done){
     var n=QD.review.length;
-    h+='<div class="score"><b>'+QD.score+' / '+n+'</b><span>'+(QD.practice?'这一周已经答过了，这次是练习（不再给能量）':(QD.bones?'🐾 宠物拿到 +'+QD.bones+' ⚡':'')+(QD.xp?'　🎉 全对！宠物长大一点':''))+'</span></div>';
+    h+='<div class="score"><b>'+QD.score+' / '+n+'</b><span>'+(QD.practice?dT('这一课答过了，这次是练习，没有 ⚡','Already done, so this was practice (no ⚡)'):(QD.bones?dT('宠物拿到 +','Your pet got +')+QD.bones+' ⚡':'')+(QD.xp?dT((QD.bones?' · ':'')+'全对！宠物长大一点',(QD.bones?' · ':'')+'All correct! Your pet grew a bit'):''))+'</span></div>';
     QD.review.forEach(function(q,i){
-      h+='<div class="q '+(q.right?'ok':'bad')+'"><div class="no">第 '+(i+1)+' 题 · <b>'+esc(q.src)+'（'+esc(q.week)+'）</b></div><div class="qt">'+esc(q.q)+'</div>';
-      h+='<div class="res '+(q.right?'ok':'bad')+'">'+(q.right?'✅ 答对了':'❌ 你的答案：'+esc(q.answer||'（没答）'))+'</div>';
-      if(!q.right) h+='<div class="res ok">正确答案：'+esc(q.correct)+'</div>';
-      if(q.why) h+='<div class="why">💡 '+esc(q.why)+'</div>';
-      h+='</div>';
+      h+='<div class="q '+(q.right?'ok':'bad')+'"><div class="no">'+dT('第 '+(i+1)+' 题','Q'+(i+1))+' · '+esc(quizSrc(q.src))+dT('（',' (')+esc(q.week)+dT('）',')')+'</div><div class="qt">'+esc(q.q)+'</div>'+quizResHTML(q)+(q.why?'<div class="why">💡 '+esc(q.why)+'</div>':'')+'</div>';
     });
-    if(QD.makeup) h+='<button class="btn wide" onclick="quizGoMk(\''+QD.week+'\',true)">🔁 再做一次（练习）</button>';
+    if(QD.makeup) h+='<button class="btn wide" onclick="quizGoMk(\''+QD.week+'\',true)">'+uiIcon('refresh')+' '+dT('再做一次（练习）','Do it again (practice)')+'</button>';
     v.innerHTML=h+quizPastHTML(); return;
   }
   h+='<div class="prog" id="prog"></div>';
   QD.qs.forEach(function(q,i){
     var has=QANS[i]!=null&&String(QANS[i]).trim();
-    h+='<div class="q'+(has?' answered':'')+'" id="q'+i+'"><div class="no">第 '+(i+1)+' 题 · <b>'+esc(q.src)+'（'+esc(q.week)+'）</b>'+(q.type==='fill'?' · 填空':'')+'</div><div class="qt">'+esc(q.q)+'</div>';
+    h+='<div class="q'+(has?' answered':'')+'" id="q'+i+'"><div class="no">'+dT('第 '+(i+1)+' 题','Q'+(i+1))+' · '+esc(quizSrc(q.src))+dT('（',' (')+esc(q.week)+dT('）',')')+''+(q.type==='fill'?dT(' · 填空',' · fill in'):'')+'</div><div class="qt">'+esc(q.q)+'</div>';
     if(q.type==='mc') h+='<div class="ch">'+q.choices.map(function(c){ return '<button class="'+(QANS[i]===c?'on':'')+'" onclick="quizPick('+i+','+esc(JSON.stringify(c))+')">'+esc(c)+'</button>'; }).join('')+'</div>';
-    else h+='<input value="'+esc(QANS[i]||'')+'" placeholder="打你的答案" oninput="quizTyped('+i+',this.value)">';
+    else h+='<input value="'+esc(QANS[i]||'')+'" placeholder="'+dT('打你的答案','Type your answer')+'" aria-label="'+dT('第 '+(i+1)+' 题的答案','Answer '+(i+1))+'" oninput="quizTyped('+i+',this.value)">';
     h+='</div>';
   });
-  h+='<button class="btn wide" onclick="quizSubmit()" '+(QBUSY?'disabled':'')+'>交卷 ✔</button><div id="msg"></div>';
+  h+='<button class="btn wide" onclick="quizSubmit()" '+(QBUSY?'disabled':'')+'>'+dT('交卷','Submit')+'</button><div id="msg"></div>';
   var y=window.scrollY; v.innerHTML=h; quizBar(); if(keepScroll) window.scrollTo(0,y);
 }
 async function quizSubmit(){
   var blank=QD.qs.filter(function(_,i){ return !(QANS[i]!=null&&String(QANS[i]).trim()); }).length;
-  if(blank && !await ask({title:'交卷？',text:'还有 '+blank+' 题没答，确定要交吗？',yes:'交卷 ✔'})) return;
+  if(blank && !await ask({title:dT('交卷？','Submit?'),text:dT('还有 '+blank+' 题没答，确定要交吗？',blank+' unanswered. Submit anyway?'),yes:dT('交卷','Submit')})) return;
   QBUSY=true; quizDraw(true);
   try{
     var r=await sb.rpc('quiz_submit',{p_sid:QD.sid,p_answers:QD.qs.map(function(_,i){ return QANS[i]==null?'':String(QANS[i]); })});
     var j=r.error?{ok:false,error:friendlyDbError(r.error)}:r.data; QBUSY=false;
-    if(!j.ok){ document.getElementById('msg').innerHTML='<div class="bad">'+esc(j.error||'交不出去')+'</div>'; quizLoad(); return; }
-    QD=j; QANS={}; window.scrollTo(0,0); quizDraw(); clearTimeout(QPOLL); if(!QMK) QPOLL=setTimeout(quizLoad, 5000);
-  }catch(e){ QBUSY=false; quizDraw(true); document.getElementById('msg').innerHTML='<div class="bad">连不到网络，再按一次交卷。</div>'; }
+    if(!j.ok){ toast(j.error||dT('交不出去',"Couldn't submit"), true); quizDraw(true); quizLoad(); return; }   // 以前写在按钮下面，马上又被重画盖掉
+    QD=j; QANS={}; QKEEP=null; window.scrollTo(0,0); quizDraw(); clearTimeout(QPOLL); if(!QMK) QPOLL=setTimeout(quizLoad, 5000);
+  }catch(e){ QBUSY=false; quizDraw(true); document.getElementById('msg').innerHTML='<div class="bad">'+dT('连不到网络，再按一次交卷。','No connection. Press Submit again.')+'</div>'; }
 }
 
 /* =====================================================================
@@ -163,7 +173,7 @@ function stuQuiz() {
   var parts = location.hash.split("/");
   QMK = /^W\d+$/.test(parts[3] || "") ? parts[3] : "";
   QAGAIN = parts[4] === "again";
-  QANS = {}; QBUSY = false; BTQ = null; BT_RES = null; clearTimeout(QPOLL); clearInterval(BT_TIMER); clearTimeout(BT_NEXT);
+  QD = null; QSIG = ""; QANS = {}; QBUSY = false; BTQ = null; BT_RES = null; clearTimeout(QPOLL); clearInterval(BT_TIMER); clearTimeout(BT_NEXT);
   $("app").innerHTML = '<div class="card quizpg"><div id="quizView"><div class="loading"><i></i><i></i><i></i></div></div></div>';
   quizLoad();
 }
@@ -985,9 +995,7 @@ function dailyDraw(keep) {
     (DD.review || []).forEach(function (q, i) {
       var sk = SK[q.week], react = sk && !shown[q.week] ? dailyReact(sk.res, q.topic || q.week) : ""; if (sk) shown[q.week] = 1;
       h += '<div class="q ' + (q.right ? "ok" : "bad") + '"><div class="no">' + dT("第 " + (i + 1) + " 题", "Q" + (i + 1)) + " · <b>" + esc(q.topic || q.week) + "（" + esc(q.week) + "）</b></div>" + (react ? dailyAskHTML(react, q.right ? "happy" : "encourage") : "") + "<div class=\"qt\">" + esc(q.q) + "</div>"
-        + '<div class="res ' + (q.right ? "ok" : "bad") + '">' + (q.right ? dT("✅ 答对了", "✅ Correct") : dT("❌ 你的答案：", "❌ Your answer: ") + esc(q.answer || dT("（没答）", "(blank)"))) + "</div>"
-        + (q.right ? "" : '<div class="res ok">' + dT("正确答案：", "Answer: ") + esc(q.correct) + "</div>")
-
+        + quizResHTML(q)
         + (q.why ? '<div class="why">💡 ' + esc(q.why) + "</div>" : "") + "</div>";
     });
     h += '<div class="empty" style="margin-top:10px">' + dT("今天的做完了，明天再来！", "Done for today — see you tomorrow!") + '</div><button class="btn wide ghost" onclick="go(\'#/s/pet\')">🐾 ' + dT("去看宠物", "Go to my pet") + "</button>";
@@ -1007,7 +1015,7 @@ function dailyDraw(keep) {
     h += "</div>";
   });
   if(DD.unconfirmed) h+='<div class="g4-notice">'+dT("结果未确认，请先刷新核对。","Result unconfirmed. Reload to verify.")+' <button class="btn ghost sm" onclick="dailyLoad()">↻ '+dT("刷新","Reload")+'</button></div>';
-  h += '<button class="btn wide" onclick="dailySubmit()" ' + (DBUSY || DD.unconfirmed ? "disabled" : "") + ">" + dT("交卷 ✔", "Submit ✔") + '</button><div id="dmsg"></div>';
+  h += '<button class="btn wide" onclick="dailySubmit()" ' + (DBUSY || DD.unconfirmed ? "disabled" : "") + ">" + dT("交卷", "Submit") + '</button><div id="dmsg"></div>';
   var y = window.scrollY; v.innerHTML = h; if (keep) window.scrollTo(0, y);
 }
 function dailyProgress(){
@@ -1022,7 +1030,7 @@ async function dailySubmit(){
   DBUSY=true;dailyDraw(true);
   try{
     var blank=answers.filter(function(a){return !a.trim();}).length;
-    if(blank&&!await ask({title:dT("交卷？","Submit?"),text:dT("还有 "+blank+" 题没答，确定要交吗？",blank+" unanswered. Submit anyway?"),yes:dT("交卷 ✔","Submit ✔")}))return;
+    if(blank&&!await ask({title:dT("交卷？","Submit?"),text:dT("还有 "+blank+" 题没答，确定要交吗？",blank+" unanswered. Submit anyway?"),yes:dT("交卷","Submit")}))return;
     if(!sessionAlive(epoch)||DD!==model||$("dailyView")!==view)return;
     var r=await sb.rpc("daily_submit",{p_answers:answers});
     if(!sessionAlive(epoch)||DD!==model||$("dailyView")!==view)return;
@@ -1049,6 +1057,7 @@ async function refreshDailyBanner(onPet) {
     el.innerHTML=v861ActivityHTML("daily","daily",v861Text("每日 3 题","Daily 3"),detail,!s.ok||r.error?"idle":s.done?"done":"open");return;
   }
   if (!s.ok) { el.innerHTML = ""; return; }
+  if (el.closest(".chalpg")) { el.innerHTML = chalRow("daily", dT("每日 3 题", "Daily 3"), "", s.done ? "ok" : "", s.done ? dT("今天做完了", "Done today") + (s.streak ? " · " + dT("连续 " + s.streak + " 天", s.streak + "-day streak") : "") : dT("还没做 · 答对有 ⚡", "Not done · right answers = ⚡") + (s.due ? " · " + dT(s.due + " 题复习", s.due + " to review") : ""), "#/s/daily"); return; }
   if (s.done) { el.innerHTML = onPet ? '<div class="card qbanner done" onclick="go(\'#/s/daily\')"><span class="ic">✅</span><div class="sp"><b>' + dT("今天的 3 题做完了", "Today's 3 done") + '</b><div class="muted">' + (s.streak ? "🔥 " + dT("连续 " + s.streak + " 天", s.streak + "-day streak") : "") + '</div></div><span>›</span></div>' : ""; return; }
   el.innerHTML = '<div class="card qbanner daily" onclick="go(\'#/s/daily\')"><span class="ic">📝</span><div class="sp"><b>' + dT("今天的 3 题还没做", "Today's 3 questions are waiting") + '</b><div class="muted">' + dT("答对有 ⚡", "Right answers = ⚡") + (s.due ? " · 🔁 " + dT(s.due + " 题复习", s.due + " to review") : "") + (s.streak ? " · 🔥 " + dT("连续 " + s.streak + " 天", s.streak + "-day streak") : "") + "</div></div><span>›</span></div>";
 }

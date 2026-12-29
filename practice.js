@@ -90,7 +90,8 @@ async function refreshPracBanner(where) {
   if(el.closest("#v861Page")){
     if (!d) { if (v861RowLast("prac")) return prTick(where); el.innerHTML = ""; }   // 读不到：留着上次的
     else el.innerHTML = v861RowKeep("prac", !ws.length ? "" : v861ActivityHTML("prac","practice",v861Text("语法练习","Syntax practice"),todo?v861Text("还有 "+todo+" 题没做",todo+" to do"):v861Text("已完成 · 可以再练","Done · practise again"),todo?"open":"done"));   // 老师开了才出现
-  } else if (!ws.length || (where !== "chal" && !todo)) el.innerHTML = "";
+  } else if (el.closest(".chalpg")) el.innerHTML = !ws.length ? "" : chalRow("practice", prT("语法练习", "Syntax practice"), "", todo ? "" : "ok", todo ? prT(todoW.join("、") + " 还有 " + todo + " 题没做", todo + " to do · " + todoW.join(", ")) : prT("都做过了 · 可以再练", "All done · practise again"), "#/s/prac");
+  else if (!ws.length || (where !== "chal" && !todo)) el.innerHTML = "";
   else el.innerHTML = '<div class="card qbanner pr-ban" role="button" tabindex="0" onclick="go(\'#/s/prac\')" onkeydown="if(event.key===\'Enter\')go(\'#/s/prac\')"><span class="ic">✏️</span><div class="sp"><b>'
     + esc(prT("语法练习", "Syntax practice")) + '</b><div class="muted">'
     + esc(todo ? prT(todoW.join("、") + " 还有 " + todo + " 题没做", todo + " to do · " + todoW.join(", ")) : prT("都做过了 ✓ 可以再练", "All done ✓ practise again any time"))
@@ -101,7 +102,7 @@ function prTick(where) { if (where !== "chal") PR.timer = setTimeout(function ()
 
 async function stuPrac() {
   var app = $("app"), epoch = typeof SESSION_EPOCH !== "undefined" ? SESSION_EPOCH : 0;
-  app.innerHTML = whoHTML() + '<div class="row" style="gap:8px;align-items:center"><h1>✏️ ' + esc(prT("语法练习", "Syntax practice")) + "</h1>"
+  app.innerHTML = whoHTML() + '<button type="button" class="st-back" onclick="go(\'#/s/chal\')">‹ ' + esc(prT("挑战", "Challenges")) + '</button><div class="row" style="gap:8px;align-items:center"><h1>✏️ ' + esc(prT("语法练习", "Syntax practice")) + "</h1>"
     + tipI(esc(prT("把 ____ 填好按「交这一题」，马上看对错和正确写法。每一题只看第一次交：第一次就全对 +10 ⚡；之后可以一直再练，但没有 ⚡。大小写要对，空格不管。",
       "Fill every ____ and submit to see the right answer at once. Only your FIRST try counts: all correct first time = +10 ⚡. You can practise again after that, without ⚡. Case matters, spaces don't.")))
     + '</div><div id="prMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
@@ -115,29 +116,25 @@ async function stuPrac() {
   var first = ws.filter(function (w) { return w.week === want; })[0] || ws.filter(function (w) { return prTodo(w); })[0] || ws[0];
   var rest = ws.filter(function (w) { return w !== first; });
   el.innerHTML = prWeekHTML(first, true)
-    + (rest.length ? foldHTML("prac_old", false, "📚 " + esc(prT("其他周", "Other weeks")) + " <small class=\"muted\">" + rest.length + "</small>", rest.map(function (w) { return prWeekHTML(w, false); }).join("")) : "");
+    + (rest.length ? foldHTML("prac_old", false, "<b>" + esc(prT("其他课", "Other lessons")) + "</b><small>" + rest.length + "</small>", rest.map(function (w) { return prWeekHTML(w, false); }).join(""), "ch-old") : "");
 }
 function prWeekHTML(w, big) {
   var its = w.items || [], firstOk = its.filter(function (it) { return it.first_ok; }).length, todo = prTodo(w);
-  return '<section class="card" id="prW_' + esc(w.week) + '" style="margin-top:10px"><div class="row" style="gap:8px;align-items:center"><span class="pill">' + esc(w.week) + "</span>"
-    + "<b>" + esc(its.map(function (it) { return it.title; }).join("、")) + "</b>"
-    + '<span class="sp" style="flex:1"></span>'
-    + (todo ? '<span class="pill warn">' + esc(prT(todo + " 题没做", todo + " to do")) + "</span>" : '<span class="pill ok">⚡ ' + firstOk + " / " + its.length + "</span>")
+  return '<section class="card" id="prW_' + esc(w.week) + '" style="margin-top:10px"><div class="pr-hd"><span class="pill acc">' + esc(w.week) + "</span><b>" + esc((typeof topicOf === "function" && topicOf(ME.level, w.week)) || "") + "</b>"
+    + (todo ? stuDot("", prT(todo + " 题没做", todo + " to do")) : stuDot("ok", prT(firstOk + " / " + its.length + " 题一次就对", firstOk + " / " + its.length + " first try")))
     + "</div>" + its.map(function (it) { return prItemHTML(w.week, it); }).join("") + "</section>";
 }
 function prItemHTML(week, it) {
   var key = week + "_" + it.no, done = !!it.tries, last = it.last || {};
-  var badge = !done ? '<span class="pill">' + esc(prT("还没交", "Not tried")) + "</span>"
-    : it.first_ok ? '<span class="pill ok">⚡ +10 ' + esc(prT("一次就对", "first try")) + "</span>"
-    : it.ever_ok ? '<span class="pill ok">✓ ' + esc(prT("练对了（没有 ⚡）", "Got it (no ⚡)")) + "</span>"
-    : '<span class="pill warn">✗ ' + esc(prT("再练练", "Keep practising")) + "</span>";
+  var badge = !done ? stuDot("off", prT("还没交", "Not tried")) : it.first_ok ? stuDot("ok", prT("一次就对 +10 ⚡", "First try +10 ⚡")) : it.ever_ok ? stuDot("ok", prT("练对了", "Got it")) : stuDot("", prT("再练练", "Keep practising"));
+  var allOk = !!(last.marks && last.marks.length) && last.marks.every(function (m) { return m === true; });   // 全对：他写的就是正确写法，不用再抄一次
   var h = '<div class="pr-q" id="prQ_' + esc(key) + '"><div class="hd"><b>' + it.no + ". " + esc(it.title || "") + '</b><span class="sp"></span>' + badge + "</div>"
     + '<div class="task">' + esc(it.task || "") + "</div>";
   if (done && !PR["again_" + key]) {
     h += prCodeInputs(it.student_code, key, last.answers, last.marks, true)
-      + '<div class="muted" style="margin-top:10px">' + esc(prT("正确写法", "Correct code")) + "</div>" + prCodeAnswer(it.code)
+      + (allOk ? "" : '<div class="muted" style="margin-top:10px">' + esc(prT("正确写法", "Correct code")) + "</div>" + prCodeAnswer(it.code))
       + (it.why ? '<div class="pr-why">💡 ' + esc(it.why) + "</div>" : "")
-      + '<div class="pr-acts"><button class="btn ghost sm" onclick="prAgain(' + jsq(key) + ')">🔁 ' + esc(prT("再练一次（没有 ⚡）", "Practise again (no ⚡)")) + "</button></div>";
+      + '<div class="pr-acts"><button class="btn ghost sm" onclick="prAgain(' + jsq(key) + ')">' + uiIcon("refresh") + esc(prT("再练一次", "Practise again")) + "</button></div>";
   } else {
     h += prCodeInputs(it.student_code, key, null, null, false)
       + '<div class="pr-acts">' + (done ? '<span class="muted" style="align-self:center">' + esc(prT("练习，不算 ⚡", "Practice — no ⚡")) + "</span>" : "")

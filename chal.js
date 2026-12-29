@@ -44,31 +44,31 @@ function chalWeekParam() { var p = location.hash.split("/")[3] || ""; return /^W
 var CHAL = null;
 async function stuChal() {
   $("app").innerHTML = (ME.role === "student" ? whoHTML() : "") + '<div class="chalpg"><div class="sx-title"><h1>🧩 ' + cT("挑战", "Challenges") + " "
-    + tipI(esc(cT("每天 3 题 + 每周一个代码侦探、一个接线挑战。每题第一次过关有奖励：一次就过 +20 ⚡ +1 经验，其他 +10 ⚡。", "Daily 3 + one code case and one wiring puzzle a week. First clear only: first try +20 ⚡ +1 XP, otherwise +10 ⚡.")))
-    + '</h1></div><div id="saleBanner"></div><section class="sx-panel sx-list"><div class="sx-lh"><b>' + cT("这一课的挑战", "This lesson") + '</b><span id="chalSum"></span></div><div id="dailyBanner"></div><div id="pracBanner"></div><div id="chalMain"><div class="loading"><i></i><i></i><i></i></div></div></section><div id="chalOld"></div></div>';
-  if (ME.role === "student") { refreshDailyBanner(true); if (typeof refreshPracBanner === "function") refreshPracBanner("chal"); }
+    + tipI(esc(cT("每天 3 题 + 每一课一个代码侦探、一个接线挑战。每题第一次过关有奖励：一次就过 +20 ⚡ +1 经验，其他 +10 ⚡。", "Daily 3 + one code case and one wiring puzzle a lesson. First clear only: first try +20 ⚡ +1 XP, otherwise +10 ⚡.")))
+    + '</h1></div><div id="saleBanner"></div><section class="sx-panel sx-list"><div class="sx-lh"><b>' + cT("这一课的挑战", "This lesson") + '</b><span id="chalSum"></span></div><div id="dailyBanner"></div><div id="pracBanner"></div><div id="chalMain"><div class="loading"><i></i><i></i><i></i></div></div><div id="gamesBanner"></div></section><div id="chalOld"></div></div>';
+  if (ME.role === "student") { refreshDailyBanner(true); if (typeof refreshPracBanner === "function") refreshPracBanner("chal"); if (typeof refreshGamesBanner === "function") refreshGamesBanner(); }
   var epoch=SESSION_EPOCH, el=$("chalMain"), r;
   try{r=await sb.rpc("chal_list");}catch(e){r={error:e};}
   if(!sessionAlive(epoch) || $("chalMain")!==el) return;
-  if (r.error || !r.data || !r.data.ok) { el.innerHTML = '<div class="card"><div class="bad">' + esc(r.error ? friendlyDbError(r.error) : ((r.data && r.data.error) || cT("读不到", "Couldn't load"))) + "</div></div>" + chalGamesBtn(); return; }
+  if (r.error || !r.data || !r.data.ok) { el.innerHTML = '<div class="card"><div class="bad">' + esc(r.error ? friendlyDbError(r.error) : ((r.data && r.data.error) || cT("读不到", "Couldn't load"))) + "</div></div>" + (ME.role === "student" ? "" : chalGamesBtn()); return; }
   CHAL = r.data;
   var ws = CHAL.weeks || [], cur = "W" + CHAL.maxw, now = ws.filter(function (w) { return w.week === cur; })[0];
   var tasks=ws.flatMap(function(w){return [w.det,w.wire].filter(Boolean);}), done=tasks.filter(function(x){return x.done;}).length;
   var current=now?[now.det,now.wire].filter(Boolean):[], currentDone=current.filter(function(x){return x.done;}).length;
   var h = '';   // V9.0：大大的「本周学习挑战 0/0」卡拿掉，数字放在面板标题右边
   var sumEl = $("chalSum"); if (sumEl) sumEl.textContent = cT("这一课 ", "This lesson ") + currentDone + "/" + current.length + cT(" · 累计 ", " · total ") + done + "/" + tasks.length;
-  h += '<div id="chalRev"></div>';   // 🔁 没上课的星期：复习案（setup_review.sql）
+  h += '<div id="chalRev"></div>';   // 没上课的星期：复习案（setup_review.sql）
   if (now && now.det) h += chalCard("det", now.week, now.det, true);
   if (now && now.wire) h += chalCard("wire", now.week, now.wire, true);
   if (!now) h += '<div class="sx-lempty">' + cT("这一课没有侦探和接线题，可以去下面补做之前的。", "No puzzles for this lesson. Catch up on earlier ones below.") + "</div>";
-  h += chalGamesBtn();   // 小游戏放在「补做旧周」上面：旧周展开很长，放下面会被挤到看不见
+  if (ME.role !== "student") h += chalGamesBtn();   // 学生的小游戏那一行在 #gamesBanner：老师开了、有档案才出现（games.js）
   var old = ws.filter(function (w) { return w.week !== cur; }).reverse();
   if (old.length) {
     var left = 0; old.forEach(function (w) { if (w.det && !w.det.done) left++; if (w.wire && !w.wire.done) left++; });
-    var oldH = foldHTML("chal_old", left > 0, "📚 " + cT("补做之前的课", "Earlier lessons") + (left ? ' <span class="pill warn">' + cT(left + " 题还没过", left + " to do") + "</span>" : ' <span class="pill ok">✓</span>'),
+    var oldH = foldHTML("chal_old", left > 0, "<b>" + cT("补做之前的课", "Earlier lessons") + "</b><small>" + (left ? cT(left + " 题还没过", left + " to do") : cT("都过了", "All cleared")) + "</small>",
       old.map(function (w) {
-        return '<div class="wk"><b>' + w.week + "</b>" + chalMini("det", w.week, w.det) + chalMini("wire", w.week, w.wire) + "</div>";
-      }).join(""));
+        return '<div class="ch-w"><span class="wk">' + esc(w.week) + '</span><span class="t">' + esc((typeof topicOf === "function" && topicOf(CHAL.level || ME.level, w.week)) || "") + '</span><span class="bs">' + chalMini("det", w.week, w.det) + chalMini("wire", w.week, w.wire) + "</span></div>";
+      }).join(""), "ch-old");
   }
   el.innerHTML = h;
   var oe = $("chalOld"); if (oe) oe.innerHTML = typeof oldH === "string" ? oldH : "";
@@ -82,26 +82,27 @@ async function revFill(epoch) {
   var h = "";
   ["det", "wire"].forEach(function (k) {
     var x = r.data[k]; if (!x) return;
-    var nm = k === "det" ? cT("代码侦探", "Code detective") : cT("接线挑战", "Wiring challenge"), ic = k === "det" ? "🕵️" : "🔌";
-    var sub = x.done ? "✅ " + cT("复习过关", "Review cleared") + (x.bones ? " · +" + x.bones + " ⚡" : "")
-      : (x.started ? (x.bad ? cT("你之前错过这题 · 一次就对 +15 ⚡", "You missed this before · first try +15 ⚡") : cT("答对 +10 ⚡", "Correct: +10 ⚡")) : cT("这个星期没上新课，来复习一题 · 答对 +10～15 ⚡", "No new class this week — review one · +10–15 ⚡"));
-    h += '<div class="card ccard v85-' + k + ' v85-review ' + (x.done ? "ok" : "todo") + '" onclick="go(\'#/s/' + k + '/R\')"><span class="ic">🔁</span><div class="sp"><div class="muted">' + ic + " " + nm + " · " + cT("这一课复习", "This lesson's review") + (x.week ? " · " + esc(x.week) : "") + "</div><b>" + esc(x.title || cT("复习案", "Review case")) + '</b><div class="muted">' + sub + "</div></div><span>›</span></div>";
+    var nm = cT("复习：", "Review: ") + (k === "det" ? cT("代码侦探", "Code detective") : cT("接线挑战", "Wiring challenge"));
+    var sub = x.done ? cT("复习过关", "Review cleared") + (x.bones ? " · +" + x.bones + " ⚡" : "")
+      : (x.started ? (x.bad ? cT("之前错过这题 · 一次就对 +15 ⚡", "You missed this before · first try +15 ⚡") : cT("答对 +10 ⚡", "Correct: +10 ⚡")) : cT("这个星期没上新课 · 答对 +10～15 ⚡", "No new class this week · +10–15 ⚡"));
+    h += chalRow(k, nm, [x.week, x.title].filter(Boolean).join(" · "), x.done ? "ok" : "", sub, "#/s/" + k + "/R");
   });
   box.innerHTML = h;
 }
 function chalRevParam() { return (location.hash.split("/")[3] || "") === "R"; }
-function chalGamesBtn() {
-  return '<div class="card ccard v85-game-card" onclick="go(\'#/s/games\')"><span class="ic">🎮</span><div class="sp"><b>' + cT("语法小游戏", "Syntax games") + '</b><div class="muted">' + cT("老师开给你班的游戏", "Games your teacher opened for your class") + "</div></div><span>›</span></div>";
+// 挑战页的一行：图标一样大、字对齐（每日 3 题、语法练习、小游戏也用这个）
+function chalRow(art, title, sub, dot, text, href) {
+  return '<button type="button" class="ch-r" onclick="go(\'' + href + '\')"><span class="a ch-' + art + '" aria-hidden="true"></span><span class="c"><b>' + esc(title) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + stuDot(dot, text) + '</span><span class="v" aria-hidden="true">›</span></button>';
 }
-function chalCard(kind, week, x, isNow) {
-  var nm = kind === "det" ? cT("代码侦探", "Code detective") : cT("接线挑战", "Wiring challenge");
-  var ic = kind === "det" ? "🕵️" : "🔌";
-  var sub = x.done ? "✅ " + cT("过关了", "Cleared") + (x.bones ? " · +" + x.bones + " ⚡" : "") : (x.started ? cT("做到一半", "In progress") : cT("一次就过 +20 ⚡ +1 经验", "First try: +20 ⚡ +1 XP"));
-  return '<div class="card ccard v85-' + kind + ' ' + (x.done ? "ok" : "todo") + '" onclick="go(\'#/s/' + kind + "/" + week + '\')"><span class="ic">' + (x.badge && kind === "det" ? x.badge : ic) + '</span><div class="sp"><div class="muted">' + ic + " " + nm + " · " + week + (isNow ? cT("（这一课）", " (this lesson)") : "") + "</div><b>" + esc(x.title) + '</b><div class="muted">' + sub + "</div></div><span>›</span></div>";
+function chalGamesBtn() { return chalRow("games", cT("语法小游戏", "Syntax games"), "", "off", cT("老师开给你班的游戏", "Games your teacher opened for your class"), "#/s/games"); }
+function chalCard(kind, week, x) {
+  var nm = kind === "det" ? cT("代码侦探", "Code detective") : cT("接线挑战", "Wiring challenge"), t = String(x.title || "");
+  var sub = x.done ? cT("过关了", "Cleared") + (x.bones ? " · +" + x.bones + " ⚡" : "") : (x.started ? cT("做到一半", "In progress") : cT("还没做 · 一次就过 +20 ⚡", "Not done · first try +20 ⚡"));
+  return chalRow(kind, nm, "代码侦探接线挑战".indexOf(t) >= 0 ? "" : t, x.done ? "ok" : "", sub, "#/s/" + kind + "/" + week);   // 题目跟种类同名就不重复写
 }
 function chalMini(kind, week, x) {
-  if (!x) return '<span class="none">—</span>';
-  return '<button class="' + (x.done ? "done" : "") + '" onclick="go(\'#/s/' + kind + "/" + week + '\')">' + (kind === "det" ? "🕵️ " : "🔌 ") + esc(x.title) + (x.done ? " ✓" : "") + "</button>";
+  if (!x) return "";
+  return '<button type="button" class="' + (x.done ? "done" : "") + '" title="' + esc(x.title || "") + '" onclick="go(\'#/s/' + kind + "/" + week + '\')">' + stuDot(x.done ? "ok" : "", kind === "det" ? cT("侦探", "Case") : cT("接线", "Wiring")) + (x.done ? '<span class="sr">' + cT("过关了", "Cleared") + "</span>" : "") + "</button>";
 }
 
 /* V9：侦探、接线 = 帮宠物除错。宠物资料用只读的 social_home（不会触发任何奖励），每个登入只抓一次 */
