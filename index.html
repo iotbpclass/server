@@ -1279,7 +1279,7 @@ html.dark .s2-warn{background:#3a3000;color:#ffe9a8;border-color:#7a6300}html.da
 @media (max-width:900px){.s2-cal .mc-grid{grid-auto-rows:56px}.s2-grid{grid-template-columns:1fr;gap:10px}.s2-left{display:contents}.s2-day{flex:none;order:1}.s2-cal{order:2}.s2-prog{order:3}.s2-time{order:4}.s2-head{gap:10px}.s2-tools{width:100%;flex-wrap:wrap}}
 #topbar{flex-wrap:nowrap!important}@media (max-width:520px){#topbar .ibtn:not(.v861-logout){width:40px!important;height:40px!important;min-width:40px!important;padding:0!important}#topbar .brand>span{font-size:15px;white-space:nowrap}#topbar .brand small{display:none}#topbar{gap:6px!important}}.chat-top{position:relative}.chat-top .chat-top-dot{display:none;position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--card,#fff)}.chat-top.has .chat-top-dot{display:block}
 </style>
-<link rel="stylesheet" href="ui-refresh.css?v=126">
+<link rel="stylesheet" href="ui-refresh.css?v=127">
 <!-- Version-paired navigation and icons: always load with this HTML, even with old cached base CSS. -->
 <style id="p51-critical">
 /* Phase 5.1: local, theme-aware line icons. Decorative; labels stay textual. */
@@ -1565,24 +1565,13 @@ body[data-p51-role=s] .st-step{padding-top:16px;border-top:1px solid var(--line)
 .p53-growth-chapter h3{font-size:13px;color:var(--ink3);margin:0 0 8px}
 .p53-pagehead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0}
 .p53-pagehead h1{margin:4px 0}
-.p53-resource-filter{border-radius:18px}
-.p53-resource-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
-.p53-resource-controls label{margin:0;min-width:0}
-.p53-resource-controls input,.p53-resource-controls select{margin-top:5px;width:100%}
-.p53-resource-controls>label:first-child{grid-column:1/-1}
-.p53-resource-filter p{margin:10px 0 0;color:var(--ink3);font-size:13px}
-.p53-file-group{margin:18px 0}
-.p53-file-group h2{overflow-wrap:anywhere;min-width:0}
-.p53-file-group .file{border-radius:14px;gap:10px}
-.p53-file-group .file .sp{min-width:0;overflow-wrap:anywhere}
-.p53-file-group .file .fn{white-space:normal;overflow-wrap:anywhere}
 #p53Resources [hidden],#p53FileEmpty[hidden]{display:none!important}
 .p53-code-actions{gap:10px;flex-wrap:wrap;padding:14px;margin:12px 0;background:var(--panel);border:1px solid var(--line);border-radius:16px}
 .p53-more{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .p53-more button{min-width:0;overflow-wrap:anywhere;border-radius:16px}
 .p53-more .ui-glyph{color:var(--accent);margin-right:6px;vertical-align:middle}
-@media(min-width:760px){.p53-growth-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.p53-resource-controls{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto}.p53-resource-controls>label:first-child{grid-column:auto}.p53-more{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:420px){.p53-avatar{width:34px;height:34px}.p53-who{padding:10px}.p53-today-next .sp{min-width:120px}.p53-today-next>.btn{width:100%}.p53-file-group .file .btn{max-width:38%;white-space:normal}}
+@media(min-width:760px){.p53-growth-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.p53-more{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.p53-avatar{width:34px;height:34px}.p53-who{padding:10px}.p53-today-next .sp{min-width:120px}.p53-today-next>.btn{width:100%}}
 /* ---------- 设定页（手机）：一层一层的分组列表 ---------- */
 .set-grp-h{font-size:13px;font-weight:800;color:var(--ink3);letter-spacing:.02em;margin:18px 6px 7px}
 .set-list{background:var(--panel);border:1px solid var(--line2);border-radius:20px;overflow:hidden;box-shadow:var(--shadow)}
@@ -6622,40 +6611,57 @@ function studentResourceMatches(row, q, week) {
 function studentResourceFilter() {
   var root=$("p53Resources"), search=$("p53FileSearch"), week=$("p53FileWeek");
   if(!root||!search||!week)return;
-  var count=0;
+  var count=0, active=!!(search.value.trim()||week.value);
   root.querySelectorAll("[data-p53-file-group]").forEach(function(group){
     var visible=0;
     group.querySelectorAll("[data-p53-file-search]").forEach(function(row){row.hidden=!studentResourceMatches(row,search.value,week.value);if(!row.hidden)visible++;});
     group.hidden=visible===0;count+=visible;
+    // 找东西、选多个的时候全部打开；清掉以后回到原来开着、收着的样子
+    var f=group.querySelector(".fold"),o=active||STU.filePick||foldIsOpen(f.dataset.k,group.dataset.open==="1");
+    f.classList.toggle("open",!!o);f.querySelector(".fh").setAttribute("aria-expanded",!!o);
   });
-  $("p53FileCount").textContent=studentText("显示 ","Showing ")+count+studentText(" 份资料"," files");
+  $("p53FileCount").textContent=studentText("找到 "+count+" 份",count+" found");
+  $("p53FileFound").hidden=!active;
   $("p53FileEmpty").hidden=count!==0;
 }
 function studentResourceReset() {
   if(!$("p53FileSearch")||!$("p53FileWeek"))return;
   $("p53FileSearch").value="";$("p53FileWeek").value="";studentResourceFilter();
 }
+// 一课一张卡：老师 Drive 上的简报、程序，加上老师发的文件（以前分两个地方，同一课出现两次）
 function stuFiles() {
-  var cur=ME.class_week||"", list=(S.files||[]).slice().sort(function(a,b){
-    return Number(!!cur&&b.week===cur)-Number(!!cur&&a.week===cur) || (b.week?weekNum(b.week):0)-(a.week?weekNum(a.week):0) || String(b.created_at).localeCompare(String(a.created_at));
+  var cur=ME.class_week||"", files=S.files||[], links=ME.role==="student"?(S.course||[]):[], pick=!!STU.filePick&&files.length>0;
+  var oldQ=($("p53FileSearch")||{}).value||"", oldW=($("p53FileWeek")||{}).value||"";
+  var weeks=[]; links.concat(files).forEach(function(x){if(x.week&&weeks.indexOf(x.week)<0)weeks.push(x.week);});
+  weeks.sort(function(a,b){return Number(b===cur)-Number(a===cur)||weekNum(b)-weekNum(a);});   // 现在这一课排最前
+  if(files.some(function(f){return !f.week;}))weeks.push("");   // 通用排最后
+  var h=whoHTML()+'<div class="rs-t"><h1>📚 '+studentText("课程资料","Resources")+' '+tipI(studentText("<b>简报、程序</b>：在 Google Drive 打开。上课时老师开到哪里就看得到哪里；上完课隔天，那一课的程序会出现；挑战的程序要老师开才看得到。程序打开后按右上角的下载，再用 Arduino IDE 打开。<br><b>下面有下载键的</b>：老师另外发的文件。","<b>Slides and code</b> open in Google Drive. During class you see what your teacher opens; the day after class, that lesson's code appears; challenge code shows only when your teacher opens it. After opening code, use the download button at the top right, then open it in the Arduino IDE.<br><b>Items with a download button</b> are extra files from your teacher."))+'</h1>'
+    +(files.length?'<button class="btn '+(pick?'':'ghost ')+'sm" type="button" onclick="stuFilePickToggle()">'+uiIcon(pick?"check":"download")+(pick?studentText("完成","Done"):studentText("选多个","Select"))+'</button>':'')
+    +'<button class="btn ghost sm rs-ic" id="stPageRefresh" onclick="studentRefreshPage(\'files\')" aria-label="'+studentText("刷新资料","Refresh files")+'">'+uiIcon("refresh")+'</button></div>';
+  if(!weeks.length){STU.filesWeek="";$("app").innerHTML=h+'<div class="card">'+emptyState("bot2",studentText("还没有资料","Nothing here yet"),studentText("上课以后，老师的简报、程序和文件会出现在这里。","Slides, code and files show up here once class starts."))+'</div>';return;}
+  h+='<div class="rs-f"><input id="p53FileSearch" type="search" value="'+esc(oldQ)+'" aria-label="'+studentText("搜索资料","Search files")+'" placeholder="'+studentText("搜索文件名、主题","Search name or topic")+'" oninput="studentResourceFilter()"><select id="p53FileWeek" aria-label="'+studentText("哪一课","Lesson")+'" onchange="studentResourceFilter()"><option value="">'+studentText("全部课","All")+'</option>'+weeks.map(function(w){return '<option value="'+esc(w||"__general__")+'">'+esc(w?(w+(w===cur?studentText(" · 现在"," · now"):"")):tx("general"))+'</option>';}).join("")+'</select></div>'
+    +'<div class="rs-n" id="p53FileFound" hidden><span id="p53FileCount" role="status"></span><button type="button" class="rs-p" onclick="studentResourceReset()">'+studentText("✕ 显示全部","✕ Show all")+'</button></div>'
+    +(pick?'<div class="rs-n">'+studentText("只能选老师发的文件。简报和程序在 Google Drive 打开。","Only files from your teacher can be selected. Slides and code open in Google Drive.")+'</div>':'')+'<div id="p53Resources" class="rs-l">';
+  weeks.forEach(function(wk,i){
+    var topic=wk?(topicOf(ME.level,wk)||""):"", words=[wk,topic,wk?"":tx("general")].join(" "), key=esc(wk||"__general__");
+    var L=pick||!wk?[]:links.filter(function(l){return l.week===wk;}).map(stuCrsItem).sort(function(a,b){return a.rank-b.rank||a.label.localeCompare(b.label);});
+    var F=files.filter(function(f){return (f.week||"")===wk;}).sort(function(a,b){return String(b.created_at).localeCompare(String(a.created_at));});
+    if(!L.length&&!F.length)return;
+    var body=(L.length?'<div class="rs-g">'+L.map(function(x){return '<a class="rs-a" href="'+esc(x.url)+'" target="_blank" rel="noopener" title="'+esc(x.name)+'" data-p53-file-search="'+esc(words+" "+x.label+" "+x.name)+'" data-p53-file-week="'+key+'">'+uiIcon(x.icon)+'<span>'+esc(x.label)+'</span></a>';}).join("")+'</div>':"")
+      +F.map(function(f){return '<div class="rs-r'+(pick?" pk":"")+'" data-p53-file-search="'+esc([words,f.filename,f.description,f.for_all?tx("for_all"):""].filter(Boolean).join(" "))+'" data-p53-file-week="'+key+'">'+(pick?'<input type="checkbox" class="bk-sfcb" value="'+esc(f.id)+'" aria-label="'+esc(f.filename)+'"'+((STU.filePicks||{})[f.id]?' checked':'')+' onchange="stuFilePick(this.value,this.checked)">':'')+'<span class="fi">'+fileIcon(f.filename)+'</span><div class="sp"><div class="fn">'+esc(f.filename)+'</div><small>'+(f.description?esc(f.description)+" · ":"")+esc(stuWhen(f.created_at).split(" ")[0])+'</small></div><button class="btn ghost sm" type="button" aria-label="'+esc(tx("download")+" "+f.filename)+'" onclick="downloadFile('+jsq(f.id)+',S.files)">'+uiIcon("download")+'<span class="tx">'+esc(tx("download"))+'</span></button></div>';}).join("")
+      +(wk&&!pick&&ME.role==="student"?'<button type="button" class="rs-p" onclick="navStuWeekProgress('+jsq(wk)+')">'+studentText("看这一课的进度","See my progress")+' ›</button>':"");
+    var dflt=i<2||!wk, n=L.length+F.length;
+    h+='<section data-p53-file-group data-open="'+(dflt?1:0)+'">'+foldHTML("rs:"+(wk||"general"),dflt,'<span class="wk">'+(wk?esc(wk):uiIcon("file"))+'</span><b>'+esc(wk?topic||wk:tx("general"))+'</b><span class="rs-c">'+(wk&&wk===cur?stuDot("ok",studentText("现在这一课","Current lesson")):'<small>'+studentText(n+" 份",n+(n>1?" items":" item"))+'</small>')+'</span>',body,"rs-w"+(wk&&wk===cur?" now":""),pick)+'</section>';
   });
-  var weeks=Array.from(new Set(list.map(function(f){return f.week||"";})));
-  var h=whoHTML()+'<div class="sx-title"><h1>📚 '+esc(tx("files"))+'</h1>'+((S.files||[]).length?'':'')+'<button class="btn ghost sm" id="stPageRefresh" onclick="studentRefreshPage(\'files\')" aria-label="'+studentText("刷新资料","Refresh files")+'">↻</button>'+((S.files||[]).length?'<button class="btn '+(STU.filePick?'':'ghost ')+'sm" type="button" onclick="stuFilePickToggle()">'+(STU.filePick?studentText("✓ 完成选择","✓ Done"):studentText("☑ 选多个下载","☑ Select to download"))+'</button>':'')+'</div>';
-  if(typeof stuCourseHTML==="function")h+=stuCourseHTML();   // 📘 每周资料（老师 Drive 上的简报、程序）
-  if(!list.length){STU.filesWeek="";$("app").innerHTML=h+'<div class="card">'+emptyState("bot2",tx("no_files"),studentText("老师发了讲义或范例，就会出现在这里。","Your teacher's slides and examples will show up here."))+'</div>';return;}
-  h+='<section class="card p53-resource-filter"><div class="p53-resource-controls"><label>'+studentText("搜索资料","Search files")+'<input id="p53FileSearch" type="search" placeholder="'+studentText("文件名、主题、说明","Name, topic, description")+'" oninput="studentResourceFilter()"></label><label>'+studentText("课程","Lesson")+'<select id="p53FileWeek" onchange="studentResourceFilter()"><option value="">'+studentText("全部课程","All lessons")+'</option>'+weeks.map(function(w){return '<option value="'+esc(w||"__general__")+'">'+esc(w?(w+(w===cur?studentText(" · 现在这一课"," · Current lesson"):"")):tx("general"))+'</option>';}).join("")+'</select></label><button class="btn ghost sm" onclick="studentResourceReset()">'+studentText("清除筛选","Clear filters")+'</button></div><p id="p53FileCount" role="status">'+studentText("显示 ","Showing ")+list.length+studentText(" 份资料"," files")+'</p></section><div id="p53Resources">';
-  var last=null;
-  list.forEach(function(f){
-    var wk=f.week||"", topic=wk?(topicOf(ME.level,wk)||""):"";
-    if(wk!==last){if(last!==null)h+='</section>';h+='<section class="p53-file-group" data-p53-file-group><div class="p52-sectionhead"><h2>'+esc(wk?wk+(topic?" · "+topic:""):tx("general"))+'</h2>'+(wk&&ME.role==="student"?'<button class="btn ghost sm" onclick="navStuWeekProgress('+jsq(wk)+')">📊 '+studentText("这一课的进度","Lesson progress")+'</button>':"")+(wk&&wk===cur?'<span class="pill acc">'+studentText("现在这一课","Current lesson")+'</span>':"")+'</div>';last=wk;}
-    var searchable=[f.filename,f.description,wk,topic,wk?"":tx("general"),f.for_all?tx("for_all"):""].filter(Boolean).join(" ");
-    h+='<div class="file" data-p53-file-search="'+esc(searchable)+'" data-p53-file-week="'+esc(wk||"__general__")+'">'+(STU.filePick?'<input type="checkbox" class="bk-sfcb" value="'+esc(f.id)+'" aria-label="'+esc(f.filename)+'"'+((STU.filePicks||{})[f.id]?' checked':'')+' onchange="stuFilePick(this.value,this.checked)">':'')+'<span class="fi">'+fileIcon(f.filename)+'</span><div class="sp"><div class="fn">'+esc(f.filename)+'</div><div class="muted">'+(f.description?esc(f.description)+" · ":"")+(f.for_all?esc(tx("for_all"))+" · ":"")+esc(fmtTime(f.created_at).slice(0,10))+'</div></div><button class="btn sm" onclick="downloadFile('+jsq(f.id)+',S.files)"><span class="ui-glyph" data-ui-icon="download" aria-hidden="true"></span> '+esc(tx("download"))+'</button></div>';
-  });
-  h+='</section></div><div class="card" id="p53FileEmpty" hidden>'+emptyState("search",studentText("没有符合筛选的资料","No matching files"),studentText("换个关键字，或清除筛选。","Try another word or clear the filter."),'<button class="btn ghost sm" onclick="studentResourceReset()">'+studentText("清除筛选","Clear filter")+'</button>')+'</div>';
-  if(STU.filePick)h+='<div class="pickbar"><b>'+studentText("已选 ","Selected ")+'<span id="bkSfN">0</span></b><button class="btn ghost sm" type="button" onclick="stuFilePickAll(true)">'+studentText("全选显示中的","Select shown")+'</button><button class="btn ghost sm" type="button" onclick="stuFilePickAll(false)">'+studentText("取消","Clear")+'</button><button class="btn sm" id="bkSfGo" type="button" onclick="stuFileZip()">⬇ '+studentText("下载 ZIP","Download ZIP")+'</button></div>';
+  h+='</div><div class="card" id="p53FileEmpty" hidden>'+emptyState("search",studentText("没有符合筛选的资料","No matching files"),studentText("换个关键字，或清除筛选。","Try another word or clear the filter."),'<button class="btn ghost sm" onclick="studentResourceReset()">'+studentText("清除筛选","Clear filter")+'</button>')+'</div>';
+  if(pick)h+='<div class="pickbar"><b>'+studentText("已选 ","Selected ")+'<span id="bkSfN">0</span></b><button class="btn ghost sm" type="button" onclick="stuFilePickAll(true)">'+studentText("全选","Select all")+'</button><button class="btn ghost sm" type="button" onclick="stuFilePickAll(false)">'+studentText("取消","Clear")+'</button><button class="btn sm" id="bkSfGo" type="button" onclick="stuFileZip()">'+uiIcon("download")+" "+studentText("下载 ZIP","Download ZIP")+'</button></div>';
   $("app").innerHTML=h;
-  if(STU.filePick)stuFileBarPaint();
-  if(STU.filesWeek){var fw=STU.filesWeek,sel=$("p53FileWeek");STU.filesWeek="";if(sel){if(![].some.call(sel.options,function(o){return o.value===fw;})){toast(studentText(fw+" 还没有资料",fw+": no files yet"));}else{sel.value=fw;studentResourceFilter();}}}
+  if(pick)stuFileBarPaint();
+  var sel=$("p53FileWeek"), has=function(w){return [].some.call(sel.options,function(o){return o.value===w;});}, want=STU.filesWeek;
+  STU.filesWeek="";
+  if(want){$("p53FileSearch").value="";if(has(want))sel.value=want;else toast(studentText(want+" 还没有资料",want+": no files yet"));}   // 从「成长」按「看资料」进来
+  else if(oldW&&has(oldW))sel.value=oldW;
+  if(want||oldQ||oldW)studentResourceFilter();
 }
 /* =================================================================
    💾 我的 Code 库（学生）+ mBlock 交作业
