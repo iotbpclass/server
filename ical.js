@@ -77,7 +77,7 @@ async function icalCardFill() {
 /* ---------- 学生：今天页的按钮 + 视窗 ---------- */
 function icalStuBtnHTML() {
   if (!ME || ME.role !== "student") return "";
-  return '<div class="acts" style="margin-top:6px"><button class="btn ghost sm" type="button" onclick="icalStudentSheet()">📅 ' + esc(studentText("订阅日历", "Subscribe to calendar")) + "</button></div>";
+  return '<button class="btn ghost sm" type="button" onclick="icalStudentSheet()">' + esc(studentText("订阅日历", "Add to calendar")) + "</button>";
 }
 async function icalStudentSheet() {
   var epoch = SESSION_EPOCH, r = await sb.rpc("my_ical_token");

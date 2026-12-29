@@ -20,7 +20,7 @@
   --bg:#e9f0fa; --grid:rgba(14,116,144,.07); --panel:#ffffff; --panel2:#f3f7fd; --line:#c9d6ea; --line2:#dfe7f3;
   --ink:#0a1324; --ink2:#2f405c; --ink3:#51627e;
   --accent:#0e7490; --accent-ink:#ffffff; --accent-soft:rgba(8,145,178,.12); --glow:rgba(8,145,178,.25);
-  --blue:#1d4ed8; --ok:#047857; --ok-soft:#d1fae5; --warn:#92400e; --warn-soft:#fef3c7; --bad:#b91c1c; --bad-soft:#fee2e2;
+  --blue:#1d4ed8; --ok:#047857; --ok-soft:#d1fae5; --warn:#92400e; --warn-ink:#fff; --warn-soft:#fef3c7; --bad:#b91c1c; --bad-soft:#fee2e2;
   --input:#ffffff; --shadow:0 6px 24px rgba(15,35,70,.08);
   --mono:ui-monospace,"Cascadia Mono","Consolas","SFMono-Regular",monospace;
 }
@@ -28,7 +28,7 @@ html.dark{
   --bg:#060a14; --grid:rgba(34,211,238,.06); --panel:#0d1527; --panel2:#111c33; --line:#21324f; --line2:#1a2842;
   --ink:#e8f2ff; --ink2:#b4c6e0; --ink3:#8ea3c2;
   --accent:#22d3ee; --accent-ink:#04121c; --accent-soft:rgba(34,211,238,.12); --glow:rgba(34,211,238,.35);
-  --blue:#60a5fa; --ok:#34d399; --ok-soft:rgba(52,211,153,.14); --warn:#fbbf24; --warn-soft:rgba(251,191,36,.14); --bad:#f87171; --bad-soft:rgba(248,113,113,.14);
+  --blue:#60a5fa; --ok:#34d399; --ok-soft:rgba(52,211,153,.14); --warn:#fbbf24; --warn-ink:#1f1300; --warn-soft:rgba(251,191,36,.14); --bad:#f87171; --bad-soft:rgba(248,113,113,.14);
   --input:#0a1222; --shadow:0 8px 30px rgba(0,0,0,.45);
 }
 *{box-sizing:border-box}
@@ -155,7 +155,7 @@ html:not(.dark) .btn.green{color:#fff}
 .att{display:inline-flex;gap:4px;flex-wrap:wrap}
 .att button{border:1px solid var(--line);background:var(--panel2);color:var(--ink2);border-radius:10px;padding:5px 9px;font-weight:800;font-size:13px;cursor:pointer}
 .att button.on.a-ok{background:var(--ok);border-color:var(--ok);color:#03140d}
-.att button.on.a-late{background:var(--warn);border-color:var(--warn);color:#1f1300}
+.att button.on.a-late{background:var(--warn);border-color:var(--warn);color:var(--warn-ink)}
 html:not(.dark) .att button.on.a-late{color:#fff}
 html:not(.dark) .att button.on.a-ok{color:#fff}
 .att button.on.a-make{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -1245,7 +1245,7 @@ html.dark .inv-chk,[data-theme=dark] .inv-chk{background:#3a2f12;border-color:#6
 @media (max-width:620px){.th-row,.th-row:not(.al-row){padding:9px 12px;gap:7px 8px}.th-row:not(.al-row){grid-template-columns:auto minmax(0,1fr) auto auto}.th-row:not(.al-row)>div:first-child{grid-column:1/3}.th-row:not(.al-row)>div:nth-child(2){grid-row:2;grid-column:1}.th-row:not(.al-row)>.th-cards{grid-column:2/-1}.th-sq{width:12px;height:12px;margin-right:2px}
  .th-row.th-hd{display:none}.th-hd+.th-row{border-top:0}.th-row.al-row{grid-template-columns:minmax(0,1fr) auto}.th-row.al-row>.th-cards{grid-column:1/-1;grid-row:2}.th-row.al-row>.th-act{grid-row:1;grid-column:2}.th-row.al-row.none>.th-cards{grid-row:1;grid-column:2}.th-row.al-row.none>.th-act{display:none}
  .th-fs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.th-fs .th-fb{flex-direction:column;align-items:flex-start;gap:1px;padding:7px 9px}.th-fs .th-fb span{font-size:11.5px}.th-fs .th-fb b{font-size:16px!important}.th-fs .th-amt{display:none}}
-.ph-art{display:flex!important;align-items:center;justify-content:center;font-size:30px;background:color-mix(in srgb,#f59e0b 14%,var(--panel))!important}
+.ph-art{display:flex!important;align-items:center;justify-content:center;font-size:30px;background:var(--accent-soft)!important}
 .ph-prev{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.ph-th{position:relative;width:96px;height:96px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}.ph-th img{width:100%;height:100%;object-fit:cover}.ph-th button{all:unset;cursor:pointer;position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:12px;text-align:center;line-height:22px}
 .ph-endbar{position:sticky;top:0;z-index:20;background:#fde68a;color:#3b2f00;font-weight:800;padding:10px 14px;border-radius:12px;margin:0 0 10px;text-align:center}.ph-endbar.done{background:#dcfce7;color:#14532d}
 .s2-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 14px}.s2-head>.sp,.s2-row>.sp{flex:1}.s2-head h1{font-size:24px;margin:0}.s2-tabs{margin:0!important}
@@ -1279,11 +1279,12 @@ html.dark .s2-warn{background:#3a3000;color:#ffe9a8;border-color:#7a6300}html.da
 @media (max-width:900px){.s2-cal .mc-grid{grid-auto-rows:56px}.s2-grid{grid-template-columns:1fr;gap:10px}.s2-left{display:contents}.s2-day{flex:none;order:1}.s2-cal{order:2}.s2-prog{order:3}.s2-time{order:4}.s2-head{gap:10px}.s2-tools{width:100%;flex-wrap:wrap}}
 #topbar{flex-wrap:nowrap!important}@media (max-width:520px){#topbar .ibtn:not(.v861-logout){width:40px!important;height:40px!important;min-width:40px!important;padding:0!important}#topbar .brand>span{font-size:15px;white-space:nowrap}#topbar .brand small{display:none}#topbar{gap:6px!important}}.chat-top{position:relative}.chat-top .chat-top-dot{display:none;position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--card,#fff)}.chat-top.has .chat-top-dot{display:block}
 </style>
-<link rel="stylesheet" href="ui-refresh.css?v=124">
+<link rel="stylesheet" href="ui-refresh.css?v=125">
 <!-- Version-paired navigation and icons: always load with this HTML, even with old cached base CSS. -->
 <style id="p51-critical">
 /* Phase 5.1: local, theme-aware line icons. Decorative; labels stay textual. */
 .ui-glyph{display:inline-block;flex:0 0 auto;width:1.12em;height:1.12em;vertical-align:-.17em;background:currentColor;-webkit-mask:var(--ui-glyph) center/contain no-repeat;mask:var(--ui-glyph) center/contain no-repeat}
+.ui-glyph[data-ui-icon=camera]{--ui-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%207h3l2-3h6l2%203h3a1%201%200%200%201%201%201v11a1%201%200%200%201-1%201H4a1%201%200%200%201-1-1V8a1%201%200%200%201%201-1z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2213%22%20r%3D%224%22%2F%3E%3C%2Fsvg%3E")}
 .ui-glyph[data-ui-icon=home]{--ui-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m3%2010%209-7%209%207v10a1%201%200%200%201-1%201h-5v-7H9v7H4a1%201%200%200%201-1-1Z%22%2F%3E%3C%2Fsvg%3E")}
 .ui-glyph[data-ui-icon=classroom]{--ui-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%2218%22%20height%3D%2213%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M7%2021h10M12%2017v4M7%209h10m-10%204h6%22%2F%3E%3C%2Fsvg%3E")}
 .ui-glyph[data-ui-icon=users]{--ui-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%228%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M3%2020v-2a6%206%200%200%201%2012%200v2m1-15a3%203%200%200%201%200%206m2%203a5%205%200%200%201%203%204v2%22%2F%3E%3C%2Fsvg%3E")}
@@ -2065,10 +2066,10 @@ function wkPickHTML(c, wk, fn) {
   var n = weekNum(wk), cur = c && c.week, prev = n > 1 ? "W" + (n - 1) : "", next = n < 36 ? "W" + (n + 1) : "";
   var go = function (w) { return fn + "(" + jsq(w) + ")"; };
   return '<div class="wkpick" role="group" aria-label="选周次">'
-    + '<button class="btn ghost sm" type="button" title="上一周" aria-label="上一周"' + (prev ? ' onclick="' + go(prev) + '"' : " disabled") + ">‹</button>"
-    + '<select onchange="' + fn + '(this.value)" aria-label="看哪一周">' + weekOptions(c ? c.level : "", wk, false, c) + "</select>"
-    + '<button class="btn ghost sm" type="button" title="下一周" aria-label="下一周"' + (next ? ' onclick="' + go(next) + '"' : " disabled") + ">›</button>"
-    + (cur && cur !== wk ? '<button class="btn ghost sm wk-now" type="button" onclick="' + go(cur) + '" title="回到班上现在教到的周">📍 回到本周 ' + esc(cur) + "</button>" : "")
+    + '<button class="btn ghost sm" type="button" title="上一课" aria-label="上一课"' + (prev ? ' onclick="' + go(prev) + '"' : " disabled") + ">‹</button>"
+    + '<select onchange="' + fn + '(this.value)" aria-label="看哪一课">' + weekOptions(c ? c.level : "", wk, false, c) + "</select>"
+    + '<button class="btn ghost sm" type="button" title="下一课" aria-label="下一课"' + (next ? ' onclick="' + go(next) + '"' : " disabled") + ">›</button>"
+    + (cur && cur !== wk ? '<button class="btn ghost sm wk-now" type="button" onclick="' + go(cur) + '" title="回到班上现在教到的课">📍 回到 ' + esc(cur) + "</button>" : "")
     + "</div>";
 }
 async function loadCourse() { return loadCourseFromCloud(); }
@@ -2994,14 +2995,14 @@ function v822ActionCard(icon, label, html, unavailable) {
 function v822ReleaseCard(c, demo) {
   var html=!demo&&typeof crsRelBtnHTML==="function"?crsRelBtnHTML(c):"";
   var reason=html?"":demo?"体验班不适用":typeof crsRelBtnHTML!=="function"?"程序工具未载入":
-    crsAutoOpen(c,c.week)?"本周程序已自动开放":T.teacherDataStale?"资料可能未更新，请刷新确认":"本周没有可分段开放的程序";
+    crsAutoOpen(c,c.week)?"这一课的程序已自动开放":T.teacherDataStale?"资料可能未更新，请刷新确认":"这一课没有可分段开放的程序";
   return v822ActionCard("file","开放 / 收回程序",html,reason);
 }
 function v821ToolsHTML(c, demo, live) {
   var id = jsq(c.id), h='<div id="v821ToolGrid" class="v821-tile-grid">';
   h += v821Tile("file","全部 Code","teacherCodeFor("+id+",false,false)");   // 投影、发 Code、学生进度已经在课堂操作上
   var practice=!demo&&typeof pracBtnHTML==="function"?pracBtnHTML(c):"";
-  h += v822ActionCard("book","语法练习",practice,demo?"体验班不适用":typeof pracBtnHTML!=="function"?"练习工具未载入":"本周暂无语法练习");
+  h += v822ActionCard("book","语法练习",practice,demo?"体验班不适用":typeof pracBtnHTML!=="function"?"练习工具未载入":"这一课没有语法练习");
   h += !demo && typeof invAllocFor === "function" ? v821Tile("box","发专属零件","invAllocFor("+id+")", ' title="每个学生一份专属零件（UNO、面包板…），只扣可用、实物不变"'):
     v821Tile("box","发专属零件<small>"+(demo?"体验班不适用":"工具未载入")+"</small>","",' disabled');
   h += !demo&&live&&typeof quizRowHTML==="function"?
@@ -3108,7 +3109,7 @@ function teacherCenterHTML(list, archived, tasks, queue) {
   if (demo && !c.open) h += v821Tile("play","开始体验班","openClass("+id+")",' data-attention="true"');
   h += demo ? "" : v821Tile("game", qOpen ? "当堂问答 · 开着" : "当堂问答" + (live ? "<small>开了就是 Boss 等候室</small>" : "<small>要先开始课堂</small>"), qOpen ? "QA.cid="+id+";QA.autoRace=true;go('#/t/quiz')" : "sheetQuizOpen("+id+")", (live || qOpen ? "" : " disabled") + (qOpen ? ' data-attention="true"' : ""));
   var practice = !demo && typeof pracBtnHTML === "function" ? pracBtnHTML(c) : "";
-  h += demo ? "" : v822ActionCard("book","语法练习",practice,typeof pracBtnHTML!=="function"?"练习工具未载入":"本周暂无语法练习");
+  h += demo ? "" : v822ActionCard("book","语法练习",practice,typeof pracBtnHTML!=="function"?"练习工具未载入":"这一课没有语法练习");
   h += v821Tile("monitor","投影","openProjector("+id+")");
   h += v822ReleaseCard(c,demo)+v821Tile("upload","发 Code / 文件","teacherFilesFor("+id+",'code')");
   if(!demo) h += v821Tile("chart","学生进度","teacherTrackerFor("+id+")");
@@ -3128,7 +3129,7 @@ function classCardHTML(c, isNow, v821Detail) {
   if (hw) chips += '<span class="pill bad" title="举手">🙋 ' + hw + "</span>";
   if (needWeek(c)) chips += '<span class="pill warn" title="上次已经上过 ' + esc(c.week) + '">要换周</span>';
   var gdue = typeof gamesDue === "function" ? gamesDue(c) : [];
-  if (gdue.length) chips += '<span class="pill bad" title="本周该开的小游戏还没开">🎮 该开游戏</span>';
+  if (gdue.length) chips += '<span class="pill bad" title="该开的小游戏还没开">🎮 该开游戏</span>';
   var head = '<span class="live' + (c.open ? " on" : "") + '"></span><button type="button" class="nm navlink" onclick="navCenter(' + id + ')" title="设成课堂工作台的班">' + esc(c.name) + '</button><span class="lvl">' + esc(c.level) + "</span>"
     + (demo ? '<span class="mono dcode">' + esc(c.code) + "</span>" : '<span class="wk">' + esc(c.week) + '</span><span class="sch-sess" data-cid="' + esc(c.id) + '"></span>')
     + (isNow && !c.open ? '<span class="pill acc">现在这班</span>' : "") + '<span class="sp"></span>' + chips;
@@ -3759,7 +3760,7 @@ function progressHTML(c) {
     + (list.length ? '<button class="btn ' + (UI.bulk ? "" : "ghost ") + 'sm" type="button" onclick="bkTrkToggle()" title="一次改很多位的出席 / 完成度">' + (UI.bulk ? "✓ 完成批量" : "☑ 批量") + "</button>" : "") + '</div>'
     + (chs.length ? '<div class="muted" style="margin-top:8px">' + chs.map(function (x, i) { return "★ 挑战 " + (i + 1) + "：" + esc(x); }).join(" · ") + "</div>" : "")
     + '<div class="statline"><span class="pill ' + (st.present === list.length && list.length ? "ok" : "") + '">✓ 出席 ' + st.present + "/" + list.length + '</span><span class="pill ' + (st.done === list.length && list.length ? "ok" : "acc") + '">完成 ' + st.done + "/" + list.length + "</span>"
-    + (st.pend ? '<button type="button" class="pill warn" onclick="navPendingWeek(' + jsq(c.id) + "," + jsq(wk) + ')" title="去 Code 检查，只看这周待检查的">🟡 ' + st.pend + " 个待检查 · 去看 ›</button>" : "") + '<span class="sp" style="flex:1"></span></div>'
+    + (st.pend ? '<button type="button" class="pill warn" onclick="navPendingWeek(' + jsq(c.id) + "," + jsq(wk) + ')" title="去 Code 检查，只看这一课待检查的">🟡 ' + st.pend + " 个待检查 · 去看 ›</button>" : "") + '<span class="sp" style="flex:1"></span></div>'
     + '<div class="bar" style="margin-top:8px"><i style="width:' + Math.round(st.done * 100 / n) + '%"></i></div></div>';
   if (!list.length) return h + '<div class="card">' + emptyState("none", "这个班还没有学生", "先去名单加学生，这里才会有出席和完成度。", '<button class="btn ghost" onclick="setTrackerTab(\'students\')">去名单</button>') + "</div>";
   h += '<div style="margin-top:10px">' + foldHTML("trk:heat", true, "<b>🗺 全年热力图</b><span class=\"muted\">点格子改出席、完成度、写总结</span><span class=\"sp\"></span>", heatHTML(c, list, wk), "", false) + "</div>";
@@ -3916,7 +3917,7 @@ function whatsapp(sid) {
   var sumEl = $("dSum"); var summary = (sumEl ? sumEl.value : (p.ai_summary || "")).trim();
   var att = isPresent(p.attend) ? "有出席" : (p.attend === "缺" ? "缺席" : "（未记录）");
   var lines = ["您好，我是自动工程实作课的" + (CFG.TEACHER_NAME || "老师") + "。", s.name + " 在 " + s.level + " " + UI.week + "（" + topicOf(s.level, UI.week) + "）的情况：", "出席：" + att + " · 完成度：" + (p.complete || "未完成")];
-  lines.push(summary ? "总结：" + summary : "总结：这周的总结还没写好，晚点再发给您。");
+  lines.push(summary ? "总结：" + summary : "总结：这一课的总结还没写好，晚点再发给您。");
   lines.push("谢谢！");
   window.open("https://wa.me/" + num + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
 }
@@ -4684,7 +4685,7 @@ async function copyForAI(btn, ids) {
   var topic = topicOf(s.level, s.week), chs = challengesOf(s.level, s.week);
   var lines = [list.length > 1 ? "请帮我检查这位学生这堂课交的代码，并帮我准备这位学生这堂课的总结。" : "请帮我检查这份学生代码，并帮我准备这位学生这堂课的总结。", "",
     "学生：" + s.name + ((s.partners && s.partners.length) ? "（跟 " + s.partners.join("、") + " 共用一台电脑，一起做）" : ""), "班：" + s.class_name, "Level：" + s.level, (s.review ? rvName(s.day_kind) + "：" + rvMD(s.date) + "（上一堂是 " + s.week + (topic ? " " + topic : "") + "）" : "Week：" + s.week + (topic ? "（" + topic + "）" : ""))];
-  if (chs.length) lines.push("这周的挑战：" + chs.map(function (x, i) { return "★挑战" + (i + 1) + " " + x; }).join(" / "));
+  if (chs.length) lines.push("这一课的挑战：" + chs.map(function (x, i) { return "★挑战" + (i + 1) + " " + x; }).join(" / "));
   list.forEach(function (x) {
     var c = codes[x.id] || {};
     if (x.kind === "mblock") { lines.push("", "—— 任务：" + subTaskName(x) + (x.home ? "（在家交）" : "") + " ——", "学生说遇到的问题：" + (x.problem || "（没填）"), "（这份是 mBlock 积木作业，没有文字代码" + (x.photos && x.photos.length ? "，有 " + x.photos.length + " 张照片在老师页" : "") + "）"); return; }
@@ -5458,36 +5459,36 @@ async function loadSubmissionData(demo) {
   }
 }
 var TX2 = {
-  zh: { nav_submit: "交 Code", nav_take: "带回家", submit_h: "把 Code 交给老师", st_in: "✅ 在上课 · 交了算出席", st_home: "现在不是上课时间：照样可以交，老师一样会检查，但不算出席。上课时间到下课后一段时间内（老师设定）交的才算出席。", st_home_s: "不在上课时间 · 不算出席", more_opts: "板子、串口 Log、同组", sent_fx: "已经送到老师那里", help_hint2: "先自己试 10 分钟。还是不行，写一句卡在哪，再按下面的按钮，老师会按顺序过来。", fin_bar: "🛠 今天是成品化周！", fin_bar_d: "去「带回家」挑你要带回家的作品", more_h: "更多", more_files_d: "老师发的范例程序、简报", more_take_d: "作品带回家的名额和纪录",
-    st_noclass: "你还没有分到班，请老师在追踪表帮你选班。", st_arch: "这个班已经结束（归档），现在交不了。", today: "这周交了：", none_yet: "这周还没交 Code",
-    pt_title: "👥 跟同学共用一台电脑？", pt_hint: "一起做的同学在这里点一下，交一次就全部人都算（最多再选 3 位）。自己用一台电脑的，不用理。", pt_none: "班上没有其他同学。", pt_max: "最多再选 3 位同学。",
+  zh: { nav_submit: "交 Code", nav_take: "带回家", submit_h: "把 Code 交给老师", st_in: "在上课，交了算出席", st_home: "现在不是上课时间：照样可以交，老师一样会检查，但不算出席。上课时间到下课后一段时间内（老师设定）交的才算出席。", st_home_s: "不在上课时间，不算出席", more_opts: "板子、串口 Log、同组", sent_fx: "已经送到老师那里", help_hint2: "先自己试 10 分钟。还是不行，写一句卡在哪，再按下面的按钮，老师会按顺序过来。", fin_bar: "🛠 今天是成品化周！", fin_bar_d: "去「带回家」挑你要带回家的作品", more_h: "更多", more_files_d: "老师发的范例程序、简报", more_take_d: "作品带回家的名额和纪录",
+    st_noclass: "你还没有分到班，请老师在追踪表帮你选班。", st_arch: "这个班已经结束（归档），现在交不了。", today: "这一课交了：", none_yet: "这一课还没交 Code",
+    pt_title: "跟同学共用一台电脑？", pt_hint: "一起做的同学在这里点一下，交一次就全部人都算（最多再选 3 位）。自己用一台电脑的，不用理。", pt_none: "班上没有其他同学。", pt_max: "最多再选 3 位同学。",
     task: "这次交的是哪个任务？", task_hint: "基础做完交一次，挑战做完再交一次，分开交。交了以后老师检查过，才算完成。", t_base: "基础", t_c1: "挑战 1", t_c2: "挑战 2",
     board: "板子", problem: "遇到什么问题？（一句话，可以不填）", problem_ph: "例如：LED 不亮", code: "你的代码", code_ph: "把你的 code 全部贴在这里…", log: "串口 Log（可选）", log_ph: "有报错的话，把报错贴在这里…",
-    send: "📤 提交给老师", need_code: "代码是空的，贴了 code 才能提交。", sent: "✅ 交好了！", updated: "✅ 已更新！老师那边是最新这一份。", sent_home: "🏠 在家交（不算出席，老师会检查）", with: "同组：",
-    help_t: "🙋 卡住了？", help_hint: "先自己试 10 分钟。还是不行，在上面「遇到什么问题」写一句，再按这里，老师会按顺序过来。", help_btn: "🙋 我卡住了，请老师来",
+    send: "提交给老师", need_code: "代码是空的，贴了 code 才能提交。", sent: "✅ 交好了！", updated: "✅ 已更新！老师那边是最新这一份。", sent_home: "🏠 在家交（不算出席，老师会检查）", with: "同组：",
+    help_t: "🙋 卡住了？", help_hint: "先自己试 10 分钟。还是不行，在上面「遇到什么问题」写一句，再按这里，老师会按顺序过来。", help_btn: "请老师来",
     help_wait: "✋ 已经举手了，你排第 {N} 位，老师会按顺序过来。", help_cancel: "我自己解决了", help_done: "✅ 老师处理好了。", help_only_class: "举手要在上课的时候。",
     checked: "检查过", waiting: "等检查", at_home: "在家",
     take_h: "📦 作品带回家", take_sub: "每做完一个作品，先决定要不要带回家。", free_left: "🎁 {P}还有 {N} 件免费名额。选你最想带回家的。", used_on: "已经用在：",
     free_used: "{P}的免费名额都用完了：", free_used2: "再带回家的作品要自费（先问过爸妈和老师）。", P_year: "今年", P_sem: "这学期",
     when_year: "成品化周（老师会通知）", when_sem: "学期末「成品化周」", no_now: "这个 Level 作品做完不当场带回家：先拍照、存程序、拆掉。到{W}，可以从之前所有的作品里挑带回家，平常什么都不用按。",
-    this_week: "这周的作品", not_open: "老师还没开始上课，上课时才能选。", now_t: "🏠 现在带回家", now_d: "今天就装壳带回去。会用掉{P}的一个免费名额。", now_paid: "{P}的免费名额用完了，这件要自费。",
+    this_week: "这一课的作品", not_open: "老师还没开始上课，上课时才能选。", now_t: "🏠 现在带回家", now_d: "今天就装壳带回去。会用掉{P}的一个免费名额。", now_paid: "{P}的免费名额用完了，这件要自费。",
     later_t: "📷 先不决定", later_d: "不带回家的话什么都不用按：拍照、存程序，然后拆掉。{W}可以从之前的作品里挑。", chosen: "你选了：", change_later: "先不决定（还可以改成现在带回家）", change_later_y: "先不决定（{W}再挑）",
     decided: "已经决定带回家。要改的话问老师。", finishing: "🛠 成品化周：从{P}之前的作品里挑带回家", pick: "挑这件", no_later: "{P}没有可以挑的作品了。",
     list: "{P}的作品", none: "{P}还没有记录。", free: "免费", paid: "自费", unpaid: "未付", paid_ok: "已付", c_now: "现在带回家", c_later: "先不决定", c_picked: "成品化周挑走",
     confirm_paid: "{P}的免费名额已经用完了，这件要自费。确定吗？（先问过爸妈和老师）" },
-  en: { nav_submit: "Submit", nav_take: "Take Home", submit_h: "Send your code to teacher", st_in: "✅ In class · counts as attendance", st_home: "Not class time: you can still send it and your teacher will check it, but it won't count as attendance. Only work sent during class or within 30 minutes after it counts.", st_home_s: "Outside class time · no attendance", more_opts: "Board, serial log, partners", sent_fx: "Sent to teacher", help_hint2: "Try on your own for 10 minutes first. Still stuck? Write one line about the problem, then press the button below.", fin_bar: "🛠 It's finishing week!", fin_bar_d: "Go to Take Home and pick the projects you want", more_h: "More", more_files_d: "Example code and slides from teacher", more_take_d: "Your take-home quota and records",
-    st_noclass: "You are not in a class yet. Please ask your teacher.", st_arch: "This class has ended (archived). You can't submit now.", today: "This week:", none_yet: "No code submitted this week yet",
-    pt_title: "👥 Sharing a computer?", pt_hint: "Tap the classmates working with you. One submission counts for everyone (up to 3 more). Skip this if you have your own computer.", pt_none: "No other classmates in this class.", pt_max: "You can pick up to 3 classmates.",
+  en: { nav_submit: "Submit", nav_take: "Take Home", submit_h: "Send your code to teacher", st_in: "In class · counts as attendance", st_home: "Not class time: you can still send it and your teacher will check it, but it won't count as attendance. Only work sent during class, or shortly after it (your teacher sets how long), counts.", st_home_s: "Outside class time · no attendance", more_opts: "Board, serial log, partners", sent_fx: "Sent to teacher", help_hint2: "Try on your own for 10 minutes first. Still stuck? Write one line about the problem, then press the button below.", fin_bar: "🛠 It's finishing week!", fin_bar_d: "Go to Take Home and pick the projects you want", more_h: "More", more_files_d: "Example code and slides from teacher", more_take_d: "Your take-home quota and records",
+    st_noclass: "You are not in a class yet. Please ask your teacher.", st_arch: "This class has ended (archived). You can't submit now.", today: "This lesson:", none_yet: "No code submitted for this lesson yet",
+    pt_title: "Sharing a computer?", pt_hint: "Tap the classmates working with you. One submission counts for everyone (up to 3 more). Skip this if you have your own computer.", pt_none: "No other classmates in this class.", pt_max: "You can pick up to 3 classmates.",
     task: "Which task is this?", task_hint: "Submit Basic first, then each challenge separately. It counts as done after teacher checks it.", t_base: "Basic", t_c1: "Challenge 1", t_c2: "Challenge 2",
     board: "Board", problem: "What's the problem? (one sentence, optional)", problem_ph: "e.g. LED not lighting", code: "Your code", code_ph: "Paste all your code here…", log: "Serial log (optional)", log_ph: "Paste any error messages here…",
-    send: "📤 Submit to teacher", need_code: "Your code is empty.", sent: "✅ Submitted!", updated: "✅ Updated! Teacher now has your latest version.", sent_home: "🏠 Submitted at home (no attendance; teacher will check)", with: "Together with: ",
-    help_t: "🙋 Stuck?", help_hint: "Try on your own for 10 minutes first. Still stuck? Write one line in \"What's the problem\" above, then press here. Teacher comes in order.", help_btn: "🙋 I'm stuck, please help",
+    send: "Submit to teacher", need_code: "Your code is empty.", sent: "✅ Submitted!", updated: "✅ Updated! Teacher now has your latest version.", sent_home: "🏠 Submitted at home (no attendance; teacher will check)", with: "Together with: ",
+    help_t: "🙋 Stuck?", help_hint: "Try on your own for 10 minutes first. Still stuck? Write one line in \"What's the problem\" above, then press here. Teacher comes in order.", help_btn: "Call my teacher",
     help_wait: "✋ Hand raised. You are number {N} in the queue.", help_cancel: "I solved it myself", help_done: "✅ Teacher has helped you.", help_only_class: "You can raise your hand only during class.",
     checked: "checked", waiting: "waiting", at_home: "home",
     take_h: "📦 Take your project home", take_sub: "After each project, decide whether to take it home.", free_left: "🎁 {N} free take-home(s) left {P}. Choose the ones you want most.", used_on: "Used on: ",
     free_used: "All free take-homes {P} are used: ", free_used2: "More projects cost extra (ask your parents and teacher first).", P_year: "this year", P_sem: "this semester",
     when_year: "finishing week (teacher will tell you)", when_sem: "the end-of-semester finishing week", no_now: "At this level projects don't go home right away: take photos, save the code, take it apart. At {W} you can pick from all your earlier projects — nothing to press until then.",
-    this_week: "This week's project", not_open: "Class hasn't started. You can choose during class.", now_t: "🏠 Take home now", now_d: "Put it in a box and take it home today. Uses one free take-home {P}.", now_paid: "No free take-homes left {P} — this one costs extra.",
+    this_week: "This lesson's project", not_open: "Class hasn't started. You can choose during class.", now_t: "🏠 Take home now", now_d: "Put it in a box and take it home today. Uses one free take-home {P}.", now_paid: "No free take-homes left {P} — this one costs extra.",
     later_t: "📷 Decide later", later_d: "Not taking it home? No need to press anything: take photos, save the code, take it apart. You can pick from earlier projects at {W}.", chosen: "You chose: ", change_later: "Decide later (you can still change to take home now)", change_later_y: "Decide later (pick at {W})",
     decided: "Already taken home. Ask teacher to change.", finishing: "🛠 Finishing week: pick from your earlier projects {P}", pick: "Pick this", no_later: "No more projects to pick {P}.",
     list: "Projects {P}", none: "No records yet.", free: "Free", paid: "Extra cost", unpaid: "unpaid", paid_ok: "paid", c_now: "Take home now", c_later: "Decide later", c_picked: "Picked at finishing week",
@@ -5521,7 +5522,7 @@ function studentTaskChoice(tasks, states, draft) {
   // Never silently associate retained source code with a different task.
   return (tasks.find(function (t) { return t.id === draft.task; }) || tasks.find(function (t) { return !states[t.id]; }) || tasks[0]).id;
 }
-function studentTaskStateLabel(state) { return state === 2 ? studentText("老师已验收","Checked") : state === 1 ? studentText("已交 · 待检查","Submitted · pending") : studentText("未提交","Not submitted"); }
+function studentTaskStateLabel(state) { return state === 2 ? studentText("老师已验收","Checked") : state === 1 ? studentText("等老师检查","Waiting for review") : studentText("未提交","Not submitted"); }
 // Phase 5.3: informational next step only; do not change task selection or draft.
 function studentNextHTML(demo) {
   var title, detail;
@@ -5533,7 +5534,11 @@ function studentNextHTML(demo) {
     var first=tasks[0], pending=tasks.some(function(t){return states[t.id]===1;});
     var remaining=tasks.filter(function(t){return !states[t.id];});
     if (first && !states[first.id]) { title=first.name; detail=studentText("准备好作品后，选择任务并提交。","When your work is ready, select the task and submit."); }
-    else if (pending) { title=studentText("等待老师检查","Waiting for teacher review"); detail=studentText("已提交的作品正在等待检查，不需要重复提交。","Your submitted work is awaiting review. No need to resend it."); }
+    else if (pending && remaining.length && !demo) {
+      var wait=tasks.filter(function(t){return states[t.id]===1;}).map(function(t){return t.name;});
+      title=studentText("可以试" + remaining[0].name, "You can try " + remaining[0].name); detail=studentText(wait.join("、") + "交了，等老师检查。", wait.join(", ") + (wait.length > 1 ? " are" : " is") + " waiting for review.");
+    }
+    else if (pending) { title=studentText("等待老师检查","Waiting for teacher review"); detail=studentText("交了的作品正在等老师检查，不用再交。","Your work is waiting for review. No need to send it again."); }
     else if (remaining.length && demo) { title=studentText("还有体验任务","Trial tasks remaining"); detail=studentText("按老师的安排完成剩余任务。","Follow your teacher’s instructions for the remaining tasks."); }
     else if (!demo && remaining.length) { title=studentText("基础任务已验收","Basic task checked"); detail=studentText("可以休息，也可以按自己的节奏尝试挑战。","You can take a break or try an optional challenge at your own pace."); }
     else { title=studentText("这一课交的任务全部验收了","All submitted tasks checked"); detail=studentText("可以休息或浏览课程资料。","You can take a break or browse resources."); }
@@ -5560,7 +5565,7 @@ function studentTodayTaskHTML(tasks, states, selected) {
     return '<label class="st-task"><input type="radio" name="task" value="' + esc(t.id) + '"' + (t.id===selected?" checked":"") + ' onchange="studentTaskPicked()"><span class="st-task-body"><span class="v83-task-art v83-art-' + (t.id==="挑战1"?"c1":t.id==="挑战2"?"c2":"basic") + '" aria-hidden="true"></span><span class="st-task-top"><span class="st-task-number">' + (i+1) + '</span><b>' + esc(t.name) + '</b></span><span class="st-task-status s' + st + '" data-task-status="' + esc(t.id) + '">' + esc(studentTaskStateLabel(st)) + '</span>' + (st >= 1 && ME && ME.role === "student" ? '<button type="button" class="st-task-view navlink" onclick="event.preventDefault();event.stopPropagation();navMySub(' + jsq(t.id) + ')">' + studentText("查看 ›","View ›") + '</button>' : "") + (t.desc?'<small>'+esc(t.desc)+'</small>':"") + '</span></label>';
   }).join("") + '</div><div id="stTaskHint" class="st-task-hint" role="status"></div>';
 }
-function studentTaskSummaryHTML(total,checked,pending) { return '<div><b>' + checked + ' / ' + total + '</b> ' + studentText("任务已验收","tasks checked") + ' · ' + pending + ' ' + studentText("待检查","pending") + '</div><div class="st-meter"><i style="width:' + (total?checked/total*100:0) + '%"></i></div>'; }
+function studentTaskSummaryHTML(total,checked,pending) { return '<div><b>' + checked + ' / ' + total + '</b> ' + studentText("任务已验收","tasks checked") + ' · ' + pending + ' ' + studentText("待检查","pending") + '</div><div class="st-meter"><i style="width:' + (total?checked/total*100:0) + '%"></i>' + (total&&pending ? '<i class="p" style="width:' + pending/total*100 + '%"></i>' : "") + '</div>'; }
 // 6.1 修：换任务时，先把框里的 Code 存回原本那个任务，再换成新任务自己的 Code（没有就空白）
 function studentTaskSwapCode() {
   var input = document.querySelector('input[name="task"]:checked'), box = $("sCode");
@@ -5579,7 +5584,9 @@ function studentTaskPicked() { studentTaskSwapCode(); STU.taskChanged=true; if (
 function studentUpdateTaskHint(changed) {
   var el=$("stTaskHint"), input=document.querySelector('input[name="task"]:checked'); if (!el || !input) return;
   var states=studentTaskStates(studentTasks(ME.role==="demo"),STU.week), st=states[input.value] || 0;
-  el.textContent = (st ? studentText("此任务已有作品。再次提交会替换同任务的作品，老师需要重新检查。","This task already has a submission. Resubmitting may replace it and require another check.") : studentText("确认选对任务，再贴代码或选文件。","Confirm the task before pasting code or selecting a file.")) + ((changed || STU.taskChanged) && (($("sLog") || {}).value || "").trim() ? studentText(" 串口 Log 里还有字，看一下是不是这个任务的。"," The serial log still has text; check that it belongs to this task.") : "");
+  var demo=ME.role==="demo", hasLog=(demo || subKind()==="ino") && (changed || STU.taskChanged) && (($("sLog") || {}).value || "").trim();
+  el.textContent = ((st ? studentText("这个任务已经交过。再交会换掉旧的，老师要重新检查。","You already sent this task. Sending again replaces it, and your teacher checks it again.") : demo ? studentText("确认选对任务，再贴代码或选文件。","Confirm the task before pasting code or selecting a file.") : "")
+    + (hasLog ? studentText(" 串口 Log 里还有字，看一下是不是这个任务的。"," The serial log still has text; check that it belongs to this task.") : "")).trim();
 }
 function studentRefreshTaskStatus() {
   if (location.hash !== "#/s/submit" || !ME) return;
@@ -5635,23 +5642,24 @@ async function stuSubmit(force) {
   h += courseMissHTML();
   if (typeof trTodayBanner === "function") h += trTodayBanner();
   if (!ME.class_id || ME.archived) { app.innerHTML = h + '<div class="card"><div class="err">' + esc(t2(ME.archived?"st_arch":"st_noclass")) + "</div></div></div>"; return; }
-  h += '<div id="v861Adopt"></div><div id="v861HelpNotice" role="status" class="v861-helpnotice" hidden></div><div id="v861Notice" role="status"></div><div class="v861-layout">'+v861TaskList(tasks,subd,curTask)+'<aside class="v861-aside">'+v861Activities()+(!ME.in_class&&typeof stuNextFill==="function"?'<div id="stNextClass"></div>':"")+'</aside></div></div>';
+  h += '<div id="v861Adopt"></div><div id="v861HelpNotice" role="status" class="v861-helpnotice" hidden></div><div id="v861Notice" role="status"></div>'+(ME.in_class?"":'<div id="stNextClass"></div>')+'<div class="v861-layout">'+v861TaskList(tasks,subd,curTask)+'<aside class="v861-aside">'+v861Activities()+'</aside></div>'+(ME.in_class?'<div id="stNextClass"></div>':"")+'</div>';   // 下一堂：上课时放最底下，其他时间放任务上面
   var ip=infoPair(esc(t2("st_home")));
   h += '<div class="v861-layer" id="v861-submit-layer" hidden onclick="v861Backdrop(event)"><section class="v861-drawer" role="dialog" aria-modal="true" aria-labelledby="v861-submit-title">' + v861LayerHead("submit",studentText("提交作品","Submit work")) + '<div class="v861-drawerbody">'
-    + '<div class="row" style="gap:8px">' + (ME.in_class ? '<span class="pill ok">' + esc(t2("st_in")) + "</span>" : ME.grace ? '<span class="pill ok">' + esc(studentText("刚下课 · 现在交还算出席", "Just ended · still counts")) + "</span>" : '<span class="pill warn">' + esc(t2("st_home_s")) + "</span>" + ip.btn) + '</div>' + (ME.in_class ? "" : ip.box)
+    + '<div class="sub-now' + (ME.in_class || ME.grace ? "" : " off") + '"><i></i>' + esc(ME.in_class ? t2("st_in") : ME.grace ? studentText("刚下课，现在交还算出席", "Just ended · still counts") : t2("st_home_s")) + (ME.in_class || ME.grace ? "" : ip.btn) + '</div>' + (ME.in_class || ME.grace ? "" : ip.box)
     + '<div id="stTaskHint" class="st-task-hint" role="status"></div><div id="tkDesc" hidden></div><div id="sKindBox">' + subKindHTML(d) + "</div>"
-    + '<label class="keepck"><input type="checkbox" id="sKeep"' + (d.keep ? " checked" : "") + ' onchange="saveDraft()"> ' + esc(t4("keep")) + "</label>" + tipI(esc(t4("keep_tip")));
+    + '<div class="sub-line"><label class="keepck"><input type="checkbox" id="sKeep"' + (d.keep ? " checked" : "") + ' onchange="saveDraft()"> ' + esc(t4("keep")) + "</label>" + tipI(esc(t4("keep_tip"))) + "</div>";
   // 不常用的收起来：板子、串口 Log、同组
   var board = d.board === "ESP32" ? "ESP32" : "Arduino Uno";
-  var head = "<b>⚙ " + esc(t2("more_opts")) + '</b><span class="pill">' + esc(board) + "</span>" + (STU.partners.length ? '<span class="pill acc">👥 ' + STU.partners.length + "</span>" : "") + ((d.log || "").trim() ? '<span class="pill">Log</span>' : "");
-  var body = "<label style=\"margin-top:0\">" + esc(t2("board")) + '</label><select id="sBoard" onchange="saveDraft();stuSubmitHeadRefresh()"><option' + (board === "ESP32" ? "" : " selected") + ">Arduino Uno</option><option" + (board === "ESP32" ? " selected" : "") + ">ESP32</option></select>"
-    + "<label>" + esc(t2("pt_title")) + " " + tipI(esc(t2("pt_hint"))) + '</label><div class="chips" style="margin-top:8px">'
-    + (STU.mates.length ? STU.mates.map(function (n) { var on = STU.partners.indexOf(n) >= 0; return '<button class="chip' + (on ? " on" : "") + '" onclick="togglePartner(' + jsq(n) + ')">' + (on ? "✅ " : "") + esc(n) + "</button>"; }).join("") : '<span class="muted">' + esc(t2("pt_none")) + "</span>") + "</div>"
-    + "<label>" + esc(t2("log")) + '</label><textarea class="code" id="sLog" style="min-height:90px" spellcheck="false" placeholder="' + esc(t2("log_ph")) + '" oninput="saveDraft()">' + esc(d.log || "") + "</textarea>";
+  var ino = subKind() === "ino";   // 串口 Log 只有 .ino 才用得到
+  var head = '<span class="so"><b id="sOptT">' + esc(subOptTitle()) + '</b><span class="pill">' + esc(board) + "</span>" + (STU.partners.length ? '<span class="pill acc">' + studentText("同组 ", "+") + STU.partners.length + "</span>" : "") + (ino && (d.log || "").trim() ? '<span class="pill">Log</span>' : "") + "</span>";
+  var body = '<label style="margin-top:0">' + esc(t2("pt_title")) + " " + tipI(esc(t2("pt_hint"))) + '</label><div class="chips" style="margin-top:8px">'
+    + (STU.mates.length ? STU.mates.map(function (n) { var on = STU.partners.indexOf(n) >= 0; return '<button class="chip' + (on ? " on" : "") + '" onclick="togglePartner(' + jsq(n) + ')">' + (on ? "✓ " : "") + esc(n) + "</button>"; }).join("") : '<span class="muted">' + esc(t2("pt_none")) + "</span>") + "</div>"
+    + "<label>" + esc(t2("board")) + '</label><select id="sBoard" onchange="saveDraft();stuSubmitHeadRefresh()"><option' + (board === "ESP32" ? "" : " selected") + ">Arduino Uno</option><option" + (board === "ESP32" ? " selected" : "") + ">ESP32</option></select>"
+    + '<div id="sLogBox"' + (ino ? "" : " hidden") + "><label>" + esc(t2("log")) + '</label><textarea class="code" id="sLog" style="min-height:90px" spellcheck="false" placeholder="' + esc(t2("log_ph")) + '" oninput="saveDraft()">' + esc(d.log || "") + "</textarea></div>";
   h += '<div style="margin:12px 0">' + foldHTML("sub:opts", false, head, body, "", STU.partners.length > 0) + "</div>";
-  h += '</div><div class="v861-drawerfoot"><div id="sMsg"></div><button class="btn wide" id="sSend" onclick="studentSubmitSelected(false)">' + esc(t2("send")) + '</button></div></section></div>';
+  h += '</div><div class="v861-drawerfoot"><div id="sMsg"></div><button class="btn wide" id="sSend" onclick="studentSubmitSelected(false)">' + subSendHTML() + '</button></div></section></div>';
   // Keep the original problem field mounted for payload/draft and help RPCs.
-  h += '<div class="v861-layer v861-help-layer" id="v861-help-layer" hidden onclick="v861Backdrop(event)"><section class="v861-drawer" role="dialog" aria-modal="true" aria-labelledby="v861-help-title">' + v861LayerHead("help",t2("help_t")) + '<div class="v861-drawerbody" id="stHelp"><div id="v861HelpPet" class="v861-help-pet" aria-hidden="true">'+v861PetHTML(null)+'</div><div class="muted">'+esc(t2("help_hint2"))+'</div><label>' + esc(t2("problem")) + '</label><input id="sProb" value="' + esc(d.problem || "") + '" placeholder="' + esc(t2("problem_ph")) + '" oninput="saveDraft()"><div id="helpBox"></div></div></section></div>';
+  h += '<div class="v861-layer v861-help-layer" id="v861-help-layer" hidden onclick="v861Backdrop(event)"><section class="v861-drawer" role="dialog" aria-modal="true" aria-labelledby="v861-help-title">' + v861LayerHead("help",t2("help_t")) + '<div class="v861-drawerbody" id="stHelp"><div id="v861HelpPet" class="v861-help-pet" aria-hidden="true">'+v861PetHTML(null)+'</div><div class="hp-ask"><div class="muted">'+esc(t2("help_hint2"))+'</div><label for="sProb">' + esc(t2("problem")) + '</label><input id="sProb" value="' + esc(d.problem || "") + '" placeholder="' + esc(t2("problem_ph")) + '" oninput="saveDraft()"></div><div id="helpBox"></div></div></section></div>';
   if(STU.renderContext && STU.renderContext!==submissionContext() && (d.code || STU.mb.file)) STU.taskChanged=true;
   STU.renderContext=submissionContext();
   app.innerHTML = h;
@@ -5659,7 +5667,8 @@ async function stuSubmit(force) {
   if(d.task && d.task!==curTask)STU.taskChanged=true;
   pickTask(true); studentUpdateTaskHint(false); v861DrawerTitle();
   refreshQuizBanner(); refreshDailyBanner(false); if (typeof refreshPracBanner === "function") refreshPracBanner();
-  if (!ME.in_class && typeof stuNextFill === "function") stuNextFill();
+  if (typeof refreshGamesBanner === "function") refreshGamesBanner();
+  if (typeof stuNextFill === "function") stuNextFill();
   paintHelp(); v861LoadPet(); if(restoreLayer)v861RestorePanel(restoreLayer);
   clearInterval(STU.meTimer);
   STU.meTimer = setInterval(async function () {
@@ -5678,6 +5687,8 @@ function pickTask(quiet) {
   if (el) el.textContent = t === "挑战1" ? "★ " + (chs[0] || "") : (t === "挑战2" ? "★ " + (chs[1] || "") : "");
   if (!quiet) saveDraft();
 }
+function subSendHTML() { return uiIcon("upload") + " " + esc(t2("send")); }
+function subOptTitle() { return subKind() === "ino" ? studentText("同组、板子、串口 Log", "Partners, board, serial log") : studentText("同组、板子", "Partners, board"); }
 function stuSubmitHeadRefresh() {
   var f = document.querySelector('.fold[data-k="sub:opts"] .fh .pill'); if (f) f.textContent = $("sBoard").value;
 }
@@ -5725,7 +5736,7 @@ function submissionBusy(on, label) {
   STU.busy = on;
   var btn = $("sSend"); if (!btn) return;
   btn.disabled = on || (ME && ME.role === "demo" && !ME.in_class);
-  btn.textContent = on ? label : t2("send");
+  if (on) btn.textContent = label; else btn.innerHTML = subSendHTML();
   if (on) btn.setAttribute("aria-busy", "true"); else btn.removeAttribute("aria-busy");
   // Freeze the submission fields while the captured payload is being sent.
   document.querySelectorAll("#app input, #app textarea, #app select, #sKindBox button").forEach(function (el) {
@@ -5741,7 +5752,7 @@ async function submitWork(demo) {
   var box = STU.mb, mb = box.file, pictures = box.photos.slice(), keep = !demo && !!($("sKeep") && $("sKeep").checked);
   if (kind === "ino" && !code.trim()) { submissionMessage(t2("need_code"), true); return; }
   if (kind === "mblock" && !mb) { submissionMessage(t4("need_mb"), true); return; }
-  var payload = { p_task: task, p_board: $("sBoard").value, p_problem: $("sProb").value, p_code: code, p_log: ($("sLog") || {}).value || "", p_partners: STU.partners.slice() };
+  var payload = { p_task: task, p_board: $("sBoard").value, p_problem: $("sProb").value, p_code: code, p_log: kind === "ino" ? ($("sLog") || {}).value || "" : "", p_partners: STU.partners.slice() };
   saveDraft();
   submissionBusy(true, LANG === "en" ? "Checking classroom…" : "确认课堂中…");
   var file = "", photos = [], rpcStarted = false, accepted = false, result = null, keepNote = "", retryKey = context + "|" + task;
@@ -5824,19 +5835,21 @@ async function submitWork(demo) {
 function paintHelp() {
   var box = $("helpBox"); if (!box) return;
   v861HelpStatus();
-  var hs = STU.help || { status: "none" };
+  var hs = STU.help || { status: "none" }, waiting = hs.status === "waiting" && !STU.helpStale;
   clearTimeout(STU.helpTimer);
+  if ($("stHelp")) $("stHelp").classList.toggle("hp-on", waiting);   // 举手了：不用再看「先自己试」和输入框
+  if ($("v861-help-title")) $("v861-help-title").textContent = waiting ? studentText("✋ 已经举手了", "✋ Hand raised") : t2("help_t");
   if(STU.helpBusy) { box.innerHTML='<div role="status" class="muted">'+ studentText("正在确认举手状态…","Updating help status…") +'</div>'; return; }
   if (STU.helpStale) { box.innerHTML = '<div class="err">' + esc(LANG === "en" ? "Help status unavailable. Refresh to try again." : "举手状态暂时无法载入，请刷新重试。") + '</div><button class="btn ghost sm" onclick="refreshHelp()">' + esc(LANG === "en" ? "Retry" : "重试") + "</button>"; return; }
   if (hs.status === "waiting") {
     var sig=[LANG,hs.id,hs.position].join("|");
-    if(box.dataset.helpSig!==sig || !box.querySelector(".st-help-wait")) box.innerHTML = '<div class="st-help-wait" role="status" aria-live="polite"><span class="st-help-dot"></span><div><b>' + esc(studentText("等待老师","Waiting for teacher")) + '</b><div>' + esc(t2("help_wait").replace("{N}", hs.position == null ? "—" : hs.position)) + '</div></div></div><button class="btn ghost sm" style="margin-top:8px" onclick="cancelHelp(' + jsq(hs.id) + ')">' + esc(t2("help_cancel")) + "</button>";
+    if(box.dataset.helpSig!==sig || !box.querySelector(".st-help-wait")) box.innerHTML = '<div class="st-help-wait" role="status" aria-live="polite"><b class="n">' + esc(hs.position == null ? "…" : hs.position) + '</b><div><b>' + esc(hs.position == null ? studentText("等待老师","Waiting for teacher") : studentText("你排第 " + hs.position + " 位","You are number " + hs.position)) + '</b><small>' + esc(studentText("老师会按顺序过来","Your teacher comes in order")) + '</small></div></div><button class="btn ghost wide" onclick="cancelHelp(' + jsq(hs.id) + ')">' + esc(t2("help_cancel")) + "</button>";
     box.dataset.helpSig=sig;
     var epoch = SESSION_EPOCH, helpVersion = STU.helpVersion || 0; STU.helpTimer = setTimeout(async function () { if (!sessionAlive(epoch) || STU.helpBusy || (STU.helpVersion || 0) !== helpVersion) return; try { var r = await sb.rpc("my_help"); if (sessionAlive(epoch) && !STU.helpBusy && (STU.helpVersion || 0) === helpVersion) { if(!r.error) {STU.help = r.data; STU.helpStale=false;} else STU.helpStale=true; } } catch (e) { if(sessionAlive(epoch) && !STU.helpBusy && (STU.helpVersion||0)===helpVersion) STU.helpStale=true; } if (sessionAlive(epoch) && !STU.helpBusy && (STU.helpVersion || 0) === helpVersion) paintHelp(); }, 4000);
     return;
   }
   box.innerHTML = (hs.status === "done" ? '<div class="okbox">' + esc(t2("help_done")) + "</div>" : "")
-    + '<button class="btn wide" style="margin-top:10px;background:var(--warn);color:#1f1300"' + (ME.in_class ? "" : " disabled") + ' onclick="askHelp()">' + esc(t2("help_btn")) + "</button>"
+    + '<button class="btn wide hp-go"' + (ME.in_class ? "" : " disabled") + ' onclick="askHelp()">' + esc(t2("help_btn")) + "</button>"
     + (ME.in_class ? "" : '<div class="muted" style="margin-top:6px">' + esc(t2("help_only_class")) + "</div>");
 }
 async function refreshHelp() {
@@ -6012,7 +6025,7 @@ async function demoSubmitPage(force) {
     + "<div><label>" + esc(t2("problem")) + '</label><input id="sProb" value="' + esc(d.problem || "") + '" placeholder="' + esc(t2("problem_ph")) + '" oninput="saveDraft()"></div></div>'
     + "<label>" + esc(t2("code")) + ' *</label><textarea class="code" id="sCode" spellcheck="false" placeholder="' + esc(t2("code_ph")) + '" oninput="saveDraft()">' + esc(d.code || "") + "</textarea>"
     + '<details class="box"><summary>' + esc(t2("log")) + '</summary><div class="in"><textarea class="code" id="sLog" style="min-height:90px" spellcheck="false" placeholder="' + esc(t2("log_ph")) + '" oninput="saveDraft()">' + esc(d.log || "") + "</textarea></div></details>"
-    + '<div class="st-kicker st-step">03 · ' + studentText("检查并提交","CHECK AND SUBMIT") + '</div><button class="btn wide" style="margin-top:12px" id="sSend" onclick="studentSubmitSelected(true)"' + (ME.in_class ? "" : " disabled") + ">" + esc(t2("send")) + '</button><div id="sMsg"></div></div>';
+    + '<div class="st-kicker st-step">03 · ' + studentText("检查并提交","CHECK AND SUBMIT") + '</div><button class="btn wide" style="margin-top:12px" id="sSend" onclick="studentSubmitSelected(true)"' + (ME.in_class ? "" : " disabled") + ">" + subSendHTML() + '</button><div id="sMsg"></div></div>';
   h += '<div id="stHelp" class="card st-help" style="border-style:dashed;border-color:var(--warn)"><h2>' + esc(t2("help_t")) + '</h2><div class="muted">' + esc(t2("help_hint")) + '</div><div id="helpBox"></div></div>';
   if(STU.renderContext && STU.renderContext!==submissionContext() && (d.code || STU.mb.file)) STU.taskChanged=true;
   STU.renderContext=submissionContext();
@@ -6654,10 +6667,10 @@ var TX4 = {
     lib_tip: "回中心换了电脑，先在 Arduino IDE 的 Library Manager 装好这些，才编译得过。", copied: "✅ 已复制", saved: "✅ 存好了", copied_to: "✅ 复制了一份到「我自己存的」，原本交的不会变",
     title: "名字", title_ph: "例如：W12_nightlight_v2", code: "Code", save: "💾 存起来", restore: "退回这个版本", restored: "✅ 退回去了", no_old: "还没有旧版本。",
     now: "现在", photo: "照片", mblock_file: "mBlock 文件", checked: "✓ 老师检查过", pending: "○ 等老师检查", home: "🏠 在家交", group: "👥 同组：",
-    kind_ino: "Arduino (.ino)", kind_mb: "🧩 mBlock", up_ino: "⬆️ 上传 .ino", pick_mb: "选 .mblock 文件", picked_mb: "已选：", add_photo: "📷 拍成品", photo_tip: "拍做好的作品（成品、接线），最多 3 张。拍得清楚的，老师会放进给家长看的月报。",
+    kind_ino: "Arduino (.ino)", kind_mb: "mBlock", up_ino: "上传 .ino", pick_mb: "选 .mblock 文件", picked_mb: "已选：", add_photo: "拍成品", photo_tip: "拍做好的作品（成品、接线），最多 3 张。拍得清楚的，老师会放进给家长看的月报。",
     need_mb: "还没选 .mblock 文件。", bad_mb: "这不是 .mblock 文件（mBlock 里按「文件 → 保存到你的电脑」存出来的那个）。", too_big: "文件太大了（最多 3 MB）。", uploading: "上传中…",
     max3: "照片最多 3 张。", not_ino: "请选 .ino 文件。", unsupported: "只收 .ino、.mblock 和照片。", ver_n: "{N} 个旧版本",
-    keep: "💾 也存一份到「我的 Code」", keep_tip: "会自动取名字，例如 W03_base。同一周同一个任务再交，就存成新版本。", kept: "💾 也存进「我的 Code」了：", keep_fail: "交好了，但存进「我的 Code」失败：",
+    keep: "也存一份到「我的 Code」", keep_tip: "会自动取名字，例如 W03_base。同一课同一个任务再交，就存成新版本。", kept: "💾 也存进「我的 Code」了：", keep_fail: "交好了，但存进「我的 Code」失败：",
     bad_name: "名字只能用英文字母、数字、_ 和 -（Arduino 不收中文名字）", renamed: "名字有中文或符号，自动改成：",
     drop: "或者把文件拖进来（可以一次很多个）", drop_here: "放开就上传", saved_n: "✅ 存好了 {N} 个", failed_n: "这些没存到："
   },
@@ -6670,10 +6683,10 @@ var TX4 = {
     lib_tip: "On a different computer, install these in Arduino IDE's Library Manager first, or it won't compile.", copied: "✅ Copied", saved: "✅ Saved", copied_to: "✅ A copy is now in “Saved by me”. Your submission stays the same.",
     title: "Name", title_ph: "e.g. W12_nightlight_v2", code: "Code", save: "💾 Save", restore: "Go back to this version", restored: "✅ Restored", no_old: "No old versions yet.",
     now: "Now", photo: "Photo", mblock_file: "mBlock file", checked: "✓ Checked by teacher", pending: "○ Waiting for teacher", home: "🏠 Sent from home", group: "👥 Group: ",
-    kind_ino: "Arduino (.ino)", kind_mb: "🧩 mBlock", up_ino: "⬆️ Upload .ino", pick_mb: "Choose .mblock file", picked_mb: "Chosen: ", add_photo: "📷 Photo of your build", photo_tip: "Take a photo of your finished project (and wiring), up to 3. Clear ones may go into the monthly report for your parents.",
+    kind_ino: "Arduino (.ino)", kind_mb: "mBlock", up_ino: "Upload .ino", pick_mb: "Choose .mblock file", picked_mb: "Chosen: ", add_photo: "Photo of your build", photo_tip: "Take a photo of your finished project (and wiring), up to 3. Clear ones may go into the monthly report for your parents.",
     need_mb: "Choose your .mblock file first.", bad_mb: "That's not a .mblock file (in mBlock: File → Save to your computer).", too_big: "File too big (max 3 MB).", uploading: "Uploading…",
     max3: "Up to 3 photos.", not_ino: "Please choose a .ino file.", unsupported: "Only .ino, .mblock and photos.", ver_n: "{N} old versions",
-    keep: "💾 Also save to “My Code”", keep_tip: "Named automatically, e.g. W03_base. Submitting the same week and task again saves a new version.", kept: "💾 Also saved to “My Code”: ", keep_fail: "Submitted, but saving to “My Code” failed: ",
+    keep: "Also save to “My Code”", keep_tip: "Named automatically, e.g. W03_base. Submitting the same lesson and task again saves a new version.", kept: "💾 Also saved to “My Code”: ", keep_fail: "Submitted, but saving to “My Code” failed: ",
     bad_name: "Names can only use English letters, numbers, _ and - (Arduino doesn't accept other characters)", renamed: "Name changed to: ",
     drop: "or drag files here (several at once is fine)", drop_here: "Drop to upload", saved_n: "✅ Saved {N} files", failed_n: "These weren't saved:"
   }
@@ -7142,20 +7155,20 @@ function subPick(accept, fn, multi) { var k = subWhere(); clPickFile(accept, fun
 function subKind() { var d = loadDraft(); return STU.kind || d.kind || (ME && ME.level === "L1" ? "mblock" : "ino"); }
 function subKindHTML(d) {
   var k = subKind();
-  var h = '<div class="seg" style="margin-top:10px" role="tablist"><button type="button" class="' + (k === "ino" ? "on" : "") + '" onclick="setSubKind(\'ino\')">' + esc(t4("kind_ino")) + '</button><button type="button" class="' + (k === "mblock" ? "on" : "") + '" onclick="setSubKind(\'mblock\')">' + esc(t4("kind_mb")) + "</button></div>";
+  var h = '<div class="seg" style="margin-top:10px" role="tablist"><button type="button" class="' + (k === "ino" ? "on" : "") + '" onclick="setSubKind(\'ino\')">' + esc(t4("kind_ino")) + '</button><button type="button" class="' + (k === "mblock" ? "on" : "") + '" onclick="setSubKind(\'mblock\')">' + uiIcon("puzzle") + " " + esc(t4("kind_mb")) + "</button></div>";
   if (k === "ino") return h + '<textarea class="code big" id="sCode" spellcheck="false" style="margin-top:8px" aria-label="' + esc(t2("code")) + '" placeholder="' + esc(t2("code_ph")) + '" oninput="saveDraft()">' + esc(d.code || "") + "</textarea>"
-    + draftBackHTML(d) + '<button type="button" class="btn ghost sm" style="margin-top:6px" onclick="subPick(\'.ino\',subInoFile)">' + esc(t4("up_ino")) + "</button>" + subPhotosHTML();
+    + draftBackHTML(d) + '<button type="button" class="btn ghost sm" style="margin-top:8px" onclick="subPick(\'.ino\',subInoFile)">' + uiIcon("upload") + " " + esc(t4("up_ino")) + "</button>" + subPhotosHTML();
   var f = STU.mb.file;
-  return h + '<button type="button" class="dropz' + (f ? " got" : "") + '" onclick="subPick(\'.mblock\',subMbFile)"><span class="fi">🧩</span><span class="sp"><b>' + esc(f ? t4("picked_mb") + f.name : t4("pick_mb")) + "</b>"
+  return h + '<button type="button" class="dropz' + (f ? " got" : "") + '" onclick="subPick(\'.mblock\',subMbFile)"><span class="fi">' + uiIcon("puzzle") + '</span><span class="sp"><b>' + esc(f ? t4("picked_mb") + f.name : t4("pick_mb")) + "</b>"
     + (f ? '<small class="muted">' + esc(fmtSize(f.size)) + "</small>" : "") + "</span></button>"
     + mbBackHTML() + subPhotosHTML();
 }
 // 拍成品（.ino、mBlock 都可以）：老师检查时可以挑好的放进家长月报
 function subPhotosHTML() {
   return '<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap" id="sPhotos">' + STU.mb.photos.map(function (p, i) { return '<span class="thumb"><img src="' + p.url + '" alt=""><button type="button" onclick="subPhotoDel(' + i + ')" aria-label="✕">✕</button></span>'; }).join("")
-    + (STU.mb.photos.length < 3 ? '<button type="button" class="btn ghost sm" onclick="subPick(\'image/*\',subPhotosAdd,true)">' + esc(t4("add_photo")) + "</button>" + tipI(esc(t4("photo_tip"))) : "") + "</div>";
+    + (STU.mb.photos.length < 3 ? '<button type="button" class="btn ghost sm" onclick="subPick(\'image/*\',subPhotosAdd,true)">' + uiIcon("camera") + " " + esc(t4("add_photo")) + "</button>" + tipI(esc(t4("photo_tip"))) : "") + "</div>";
 }
-function setSubKind(k) { if (STU.busy) return; saveDraft(); STU.kind = k; saveDraft(); var b = $("sKindBox"); if (b) b.innerHTML = subKindHTML(loadDraft()); }
+function setSubKind(k) { if (STU.busy) return; saveDraft(); STU.kind = k; saveDraft(); var b = $("sKindBox"); if (b) b.innerHTML = subKindHTML(loadDraft()); if ($("sLogBox")) $("sLogBox").hidden = k !== "ino"; if ($("sOptT")) $("sOptT").textContent = subOptTitle(); studentUpdateTaskHint(false); }
 async function subInoFile(file) {
   if (STU.busy) return;
   var epoch = SESSION_EPOCH, k = subWhere();

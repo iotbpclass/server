@@ -82,6 +82,20 @@ function hpHearts(p) { var v = Math.max(0, Math.min(100, p.hp || 0)), c = v <= 3
    学生：🎮 小游戏列表
    ===================================================================== */
 var MYGAMES = null;
+// 今日页的「语法小游戏」：老师开了、而且有档案的才出现
+var _gbTimer = null;
+async function refreshGamesBanner() {
+  clearTimeout(_gbTimer);
+  var el = $("gamesBanner"); if (!el || !ME || ME.role !== "student") return;
+  var epoch = SESSION_EPOCH, r;
+  try { r = await sb.rpc("my_games"); } catch (e) { r = { error: e }; }
+  if (!sessionAlive(epoch) || $("gamesBanner") !== el) return;
+  if (!r.error && r.data) {
+    var gs = (r.data.games || []).filter(function (g) { return g.ready; }), todo = gs.filter(function (g) { return !g.stars; }).length;
+    el.innerHTML = v861RowKeep("games", !gs.length ? "" : v861ActivityHTML("games", "games", v861Text("语法小游戏", "Syntax games"), todo ? v861Text("还有 " + todo + " 个没玩", todo + " to play") : v861Text(gs.length + " 个都玩过了 · 可以再玩", "All " + gs.length + " played · play again"), todo ? "open" : "done"));
+  }
+  _gbTimer = setTimeout(function () { if (location.hash === "#/s/submit") refreshGamesBanner(); }, 60000);
+}
 async function stuGames() {
   var app = $("app");
   if (!MYGAMES) app.innerHTML = '<div class="card"><div class="loading"><i></i><i></i><i></i></div></div>';

@@ -62,14 +62,14 @@ function gsRun(raw) {
   var w = gsWeekOf(q);
   if (w) add("📅 " + w, act.filter(function (c) { return !c.archived; }).map(function (c) {
     var d = (c.sessions || {})[w];
-    return { html: "<b>" + esc(w) + " · " + esc(c.name) + '</b><span class="lvl">' + esc(c.level) + '</span><small class="muted">' + esc(topicOf(c.level, w) || "") + (d ? " · " + esc(d) : "") + (c.week === w ? " · 📍 本周" : "") + "</small>", hint: "看完成度", go: function () { gsGoWeek(c.id, w); } };
+    return { html: "<b>" + esc(w) + " · " + esc(c.name) + '</b><span class="lvl">' + esc(c.level) + '</span><small class="muted">' + esc(topicOf(c.level, w) || "") + (d ? " · " + esc(d) : "") + (c.week === w ? " · 📍 这一课" : "") + "</small>", hint: "看完成度", go: function () { gsGoWeek(c.id, w); } };
   }));
   // 课程主题
   if (q.length >= 2 && !w) {
     var tl = [];
     LEVELS.forEach(function (l) { WEEKS.forEach(function (wk) { var t = topicOf(l, wk); if (t && gsNorm(t).indexOf(q) >= 0) tl.push({ l: l, w: wk, t: t }); }); });
     add("📘 课程主题", tl.map(function (x) {
-      return { html: "<b>" + esc(x.l) + " " + esc(x.w) + "</b> " + gsMark(x.t, q), hint: "看这周资料", go: function () { gsGoTopic(x.l, x.w); } };
+      return { html: "<b>" + esc(x.l) + " " + esc(x.w) + "</b> " + gsMark(x.t, q), hint: "看这一课的资料", go: function () { gsGoTopic(x.l, x.w); } };
     }));
   }
   // 文件

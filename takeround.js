@@ -57,6 +57,7 @@ function trStuDot() {
   var n = trNeed(), on = n ? (n.state === "locked" ? "red" : "orange") : false;   // 🟠 快到锁定；🔴 已锁定还没选
   if (STU_DOTS.more !== on || STU_DOTS.take !== on) {
     STU_DOTS.more = on; STU_DOTS.take = on;
+    if ($("v861Take") && typeof v861TakeRow === "function") $("v861Take").outerHTML = v861TakeRow();
     var sp = (location.hash.split("/")[2] || "").split("?")[0];
     if (location.hash.indexOf("#/s/") === 0 && typeof paintNav === "function") paintNav("s", studentNav(), stuNavActive(sp), STU_DOTS);
     if (sp === "more" && typeof stuMore === "function") stuMore();

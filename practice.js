@@ -88,15 +88,16 @@ async function refreshPracBanner(where) {
   var ws = (d && d.weeks) || [], todo = 0, todoW = [];
   ws.forEach(function (w) { var n = prTodo(w); if (n) { todo += n; todoW.push(w.week); } });
   if(el.closest("#v861Page")){
-    var detail=!d?v861Text("暂时无法载入","Status unavailable"):!ws.length?v861Text("老师尚未开放","Not open yet"):todo?v861Text("还有 "+todo+" 题没做",todo+" to do"):v861Text("已完成 · 可以再练","Done · practise again");
-    el.innerHTML=v861ActivityHTML("prac","practice",v861Text("语法练习","Syntax practice"),detail,!d||!ws.length?"idle":todo?"open":"done");
+    if (!d) { if (v861RowLast("prac")) return prTick(where); el.innerHTML = ""; }   // 读不到：留着上次的
+    else el.innerHTML = v861RowKeep("prac", !ws.length ? "" : v861ActivityHTML("prac","practice",v861Text("语法练习","Syntax practice"),todo?v861Text("还有 "+todo+" 题没做",todo+" to do"):v861Text("已完成 · 可以再练","Done · practise again"),todo?"open":"done"));   // 老师开了才出现
   } else if (!ws.length || (where !== "chal" && !todo)) el.innerHTML = "";
   else el.innerHTML = '<div class="card qbanner pr-ban" role="button" tabindex="0" onclick="go(\'#/s/prac\')" onkeydown="if(event.key===\'Enter\')go(\'#/s/prac\')"><span class="ic">✏️</span><div class="sp"><b>'
     + esc(prT("语法练习", "Syntax practice")) + '</b><div class="muted">'
     + esc(todo ? prT(todoW.join("、") + " 还有 " + todo + " 题没做", todo + " to do · " + todoW.join(", ")) : prT("都做过了 ✓ 可以再练", "All done ✓ practise again any time"))
     + "</div></div><span>›</span></div>";
-  if (where !== "chal") PR.timer = setTimeout(function () { if (location.hash === "#/s/submit") refreshPracBanner(); }, 15000);
+  prTick(where);
 }
+function prTick(where) { if (where !== "chal") PR.timer = setTimeout(function () { if (location.hash === "#/s/submit") refreshPracBanner(); }, 15000); }
 
 async function stuPrac() {
   var app = $("app"), epoch = typeof SESSION_EPOCH !== "undefined" ? SESSION_EPOCH : 0;

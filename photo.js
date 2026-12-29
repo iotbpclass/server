@@ -7,8 +7,7 @@ function phRowHTML() {
   if (!ME || ME.role !== "student" || !STU.photo || STU.photo.missing) return "";
   var n = (STU.photo.photos || []).length;
   return '<article class="v861-taskrow ph-row" data-ph-row><span class="v861-task-art ph-art" aria-hidden="true">📷</span><div class="v861-taskcopy"><h3>' + esc(studentText("成品照片", "Project photo")) + "</h3><small>"
-    + esc(studentText("把今天做好的作品拍下来（最多 3 张）", "Take a photo of what you built today (up to 3)")) + '</small></div><div class="v861-taskactions">'
-    + '<span class="v861-taskstate ' + (n ? "ok" : "") + '">' + esc(n ? studentText("已交 " + n + " 张", n + " sent") : studentText("未提交", "Not sent")) + "</span>"
+    + esc(studentText("拍今天做好的作品，最多 3 张", "Up to 3 photos of your build")) + '</small>' + (n ? '<span class="v861-taskstate ok"><i></i>' + esc(studentText("已交 " + n + " 张", n + " sent")) + "</span>" : "") + '</div><div class="v861-taskactions">'
     + '<div class="v861-taskbuttons">' + '<button type="button" class="btn ' + (n ? "ghost " : "") + 'sm" onclick="phOpen()">' + esc(n ? studentText("重新交", "Resend") : studentText("交照片 ›", "Send photo ›")) + "</button>" + "</div></div></article>";
 }
 

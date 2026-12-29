@@ -6,12 +6,20 @@ function v861Text(z,e){return studentText(z,e);}
 function v861ActivityHTML(route,icon,title,sub,state){
   return '<button type="button" class="v861-activity v861-'+esc(state||"idle")+'" onclick="go(\'#/s/'+route+'\')"><span class="v861-activity-art v861-art-'+icon+'" aria-hidden="true"></span><span class="v861-activity-copy"><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></span><span aria-hidden="true">›</span></button>';
 }
+// 带回家：轮到他挑作品时写出来（跟「更多」的点同一个来源）
+function v861TakeRow(){
+  var d=typeof STU_DOTS==="object"&&STU_DOTS.take;
+  return '<button type="button" id="v861Take" class="v861-activity v861-'+(d?"open":"idle")+'" onclick="go(\'#/s/take\')"><span class="v861-activity-art v861-art-box" aria-hidden="true">'+uiIcon("box")+'</span><span class="v861-activity-copy"><b>'+v861Text("带回家","Take home")+'</b><small>'+(d==="red"?v861Text("已经锁定，请老师帮你选","Locked — ask your teacher"):d?v861Text("轮到你挑作品了","Pick your project"):v861Text("看哪些作品可以带回去","See what you can take home"))+'</small></span><span aria-hidden="true">›</span></button>';
+}
+// 语法练习、小游戏：老师开了才出现。先用上次的，免得重画时跳一下
+function v861RowKey(){return SESSION_EPOCH+"|"+(ME&&ME.id)+"|"+(ME&&ME.class_id);}
+function v861RowKeep(k,html){(STU.v861Rows=STU.v861Rows&&STU.v861Rows.key===v861RowKey()?STU.v861Rows:{key:v861RowKey()})[k]=html;return html;}
+function v861RowLast(k){var c=STU.v861Rows;return c&&c.key===v861RowKey()?c[k]||"":"";}
 function v861Activities(){
   return '<section class="v861-panel v861-activities"><div class="v861-panelhead"><h2>'+v861Text("课堂活动","Class activities")+'</h2><span id="v861ActivityPet" class="v861-pet-slot" aria-hidden="true">'+v861PetHTML(null)+'</span></div>'+
     '<div id="dailyBanner">'+v861ActivityHTML("daily","daily",v861Text("每日 3 题","Daily 3"),v861Text("正在载入","Loading"),"idle")+'</div>'+
     '<div id="quizBanner">'+v861ActivityHTML("quiz","quiz",v861Text("当堂问答","Class quiz"),v861Text("正在载入","Loading"),"idle")+'</div>'+
-    '<div id="pracBanner">'+v861ActivityHTML("prac","practice",v861Text("语法练习","Syntax practice"),v861Text("正在载入","Loading"),"idle")+'</div>'+
-    v861ActivityHTML("games","games",v861Text("语法小游戏","Syntax games"),v861Text("查看老师开放的游戏","See games opened by your teacher"),"idle")+'<div class="v861-secondary"><button class="btn ghost sm" onclick="go(\'#/s/progress\')">'+uiIcon("chart")+' '+v861Text("成长地图","Growth map")+'</button><button class="btn ghost sm" onclick="go(\'#/s/take\')">'+uiIcon("box")+' '+v861Text("带回家","Take home")+'</button></div></section>';
+    '<div id="pracBanner">'+v861RowLast("prac")+'</div><div id="gamesBanner">'+v861RowLast("games")+'</div>'+v861TakeRow()+'</section>';
 }
 function v861TodayHead(tasks,states){
   var available=!!ME.class_id&&!ME.archived, mode=!available?v861Text("课堂不可用","Class unavailable"):ME.in_class?v861Text("上课中","In class"):v861Text("在家模式","At home");
@@ -20,14 +28,16 @@ function v861TodayHead(tasks,states){
   return '<div class="v861-greeting"><b>'+esc(v861Text("你好，","Hi, ")+ME.name)+'</b><span>'+esc(ME.level+" · "+(ME.class_name||tx("no_class")))+'</span></div><section class="v861-hero"><div class="v861-herocopy"><div class="v861-coursechips">'+(available&&!ME.in_class?'':'<span class="pill '+(available&&ME.in_class?"ok":!available?"warn":"")+'">'+esc(mode)+'</span>')+(available&&ME.class_week?'<span class="pill">'+esc(ME.class_week)+'</span>':"")+(ME.finishing?'<span class="pill ok">'+v861Text("成品化周","Finishing week")+'</span>':"")+'</div><h1>'+esc(topic)+'</h1><div id="p53TodayNext" class="v861-next" aria-live="polite">'+studentNextHTML(false)+'</div>'+(available?'<div id="stTaskSummary" class="st-task-summary v861-progress" aria-live="polite">'+studentTaskSummaryHTML(tasks.length,count,pending)+'</div>':"")+'</div><div class="v863-hero-side"><div class="v861-refresh"><button class="btn ghost sm" id="stRefresh" onclick="studentRefreshToday()">'+uiIcon("refresh")+' '+v861Text("刷新","Refresh")+'</button></div><span class="v861-hero-art" aria-hidden="true"></span></div><span id="stFresh" role="status" class="v861-fresh">'+(STU.dataStale?v861Text("资料可能不是最新","Data may be out of date"):"")+'</span></section>'+
     (available?'<div class="v861-quick"><button class="btn ghost" onclick="go(\'#/s/files\')">'+uiIcon("book")+' '+v861Text("课程资料","Resources")+'</button><button class="btn ghost" onclick="go(\'#/s/code\')">'+uiIcon("file")+' '+v861Text("我的 Code","My Code")+'</button><button class="btn ghost" id="v861HelpButton" onclick="v861Open(\'help\')">'+uiIcon("help")+' <span id="v861HelpLabel">'+v861Text("举手求助","Get help")+'</span></button></div>':"");
 }
+function v861TaskState(id,status){
+  return '<span class="v861-taskstate '+(status===2?"ok":"")+'" data-task-status="'+esc(id)+'" data-st="'+status+'"'+(status?"":" hidden")+'><i></i>'+esc(status?studentTaskStateLabel(status):"")+'</span>';
+}
 function v861TaskActions(t,status,first){
-  var s=studentTaskStateLabel(status);
-  return '<span class="v861-taskstate '+(status===2?"ok":status===1?"warn":"")+'" data-task-status="'+esc(t.id)+'">'+esc(s)+'</span><div class="v861-taskbuttons">'+(status?'<button type="button" class="btn ghost sm" onclick="navMySub('+jsq(t.id)+')">'+v861Text("查看","View")+'</button><button type="button" class="btn ghost sm" onclick="v861OpenTask('+jsq(t.id)+')">'+v861Text("重新提交","Resubmit")+'</button>':'<button type="button" class="btn '+(first?"":"ghost ")+'sm" onclick="v861OpenTask('+jsq(t.id)+')">'+v861Text("做任务","Start")+' ›</button>')+'</div>';
+  return '<div class="v861-taskbuttons">'+(status?'<button type="button" class="btn ghost sm" onclick="navMySub('+jsq(t.id)+')">'+v861Text("查看","View")+'</button><button type="button" class="btn ghost sm" onclick="v861OpenTask('+jsq(t.id)+')">'+v861Text("重新交","Resend")+'</button>':'<button type="button" class="btn '+(first?"":"ghost ")+'sm" onclick="v861OpenTask('+jsq(t.id)+')">'+v861Text("做任务","Start")+' ›</button>')+'</div>';
 }
 function v861TaskList(tasks,states,selected){
   var first=tasks.find(function(t){return !states[t.id];});
   return '<section id="stTasks" class="v861-panel v861-tasks"><div class="v861-panelhead"><h2>'+v861Text("今天的任务","Today’s tasks")+'</h2></div><div class="v861-tasklist">'+tasks.map(function(t,i){
-    return '<article class="v861-taskrow" data-v861-task="'+esc(t.id)+'"><input type="radio" name="task" value="'+esc(t.id)+'" '+(t.id===selected?"checked":"")+' hidden><span class="v861-task-art v861-art-'+(t.id==='挑战1'?1:t.id==='挑战2'?2:0)+'" aria-hidden="true"></span><div class="v861-taskcopy"><h3>'+esc(t.name)+'</h3><small>'+esc(t.desc||"")+'</small></div><div class="v861-taskactions" data-state="'+String(states[t.id]||0)+'|'+String(!!first&&first.id===t.id)+'">'+v861TaskActions(t,states[t.id]||0,first&&first.id===t.id)+'</div></article>';
+    return '<article class="v861-taskrow" data-v861-task="'+esc(t.id)+'"><input type="radio" name="task" value="'+esc(t.id)+'" '+(t.id===selected?"checked":"")+' hidden><span class="v861-task-art v861-art-'+(t.id==='挑战1'?1:t.id==='挑战2'?2:0)+'" aria-hidden="true"></span><div class="v861-taskcopy"><h3>'+esc(t.name)+'</h3><small>'+esc(t.desc||"")+'</small>'+v861TaskState(t.id,states[t.id]||0)+'</div><div class="v861-taskactions" data-state="'+String(states[t.id]||0)+'|'+String(!!first&&first.id===t.id)+'">'+v861TaskActions(t,states[t.id]||0,first&&first.id===t.id)+'</div></article>';
   }).join("")+(typeof phRowHTML==="function"?phRowHTML():"")+'</div></section>';
 }
 function v861SyncTaskRows(){
@@ -35,11 +45,12 @@ function v861SyncTaskRows(){
   var ts=studentTasks(false), states=studentTaskStates(ts,STU.week), first=ts.find(function(t){return !states[t.id];});
   document.querySelectorAll("[data-v861-task]").forEach(function(row){
     var t=ts.find(function(x){return x.id===row.dataset.v861Task;});
-    if(t){var box=row.querySelector(".v861-taskactions");if(box){var content=v861TaskActions(t,states[t.id]||0,first&&first.id===t.id);var key=String(states[t.id]||0)+"|"+String(!!first&&first.id===t.id)+"|"+String(!!ME.in_class);if(box.dataset.state!==key){box.innerHTML=content;box.dataset.state=key;}}}
+    if(t){var tag=row.querySelector(".v861-taskstate");if(tag&&tag.dataset.st!==String(states[t.id]||0))tag.outerHTML=v861TaskState(t.id,states[t.id]||0);
+      var box=row.querySelector(".v861-taskactions");if(box){var content=v861TaskActions(t,states[t.id]||0,first&&first.id===t.id);var key=String(states[t.id]||0)+"|"+String(!!first&&first.id===t.id)+"|"+String(!!ME.in_class);if(box.dataset.state!==key){box.innerHTML=content;box.dataset.state=key;}}}
   });
 }
 function v861LayerHead(type,title){
-  return '<div class="v861-layerhead"><div><small>'+esc(ME.class_week||"")+' · '+esc(topicOf(ME.level,ME.class_week)||ME.class_name||"")+'</small><h2 id="v861-'+type+'-title">'+esc(title)+'</h2>'+(type==="submit"?'<p id="v861TaskDesc"></p>':"")+'</div><button type="button" class="btn ghost sm v861-close" onclick="v861Close()" aria-label="'+v861Text("关闭","Close")+'">✕</button></div>';
+  return '<div class="v861-layerhead"><div><small>'+esc(ME.class_week||"")+' · '+esc(topicOf(ME.level,ME.class_week)||ME.class_name||"")+'</small><h2 id="v861-'+type+'-title">'+esc(title)+'</h2>'+(type==="submit"?'<p id="v861TaskDesc"></p>':"")+'</div><button type="button" class="btn ghost sm v861-close" onclick="v861Close()" aria-label="'+v861Text("关闭","Close")+'">'+uiIcon("close")+'</button></div>';
 }
 function v861CurrentLayer(){return document.querySelector("#app .v861-layer:not([hidden])");}
 var V861_OPENER=null;

@@ -205,7 +205,7 @@ body.proj {padding-bottom:0}
 .st-step {margin-top:18px}
 .st-task-summary {display:grid;gap:7px;margin:12px 0;color:var(--ink2);font-size:13px}
 .st-task-summary b {color:var(--ink);font-size:19px;font-variant-numeric:tabular-nums}
-.st-meter {height:7px;background:var(--line2);border-radius:10px;overflow:hidden}
+.st-meter {display:flex;height:7px;background:var(--line2);border-radius:10px;overflow:hidden}
 .st-meter i {display:block;height:100%;background:var(--accent);border-radius:inherit;transition:width .24s ease}
 .st-task-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:9px}
 .st-task {position:relative;margin:0;cursor:pointer;min-width:0}
@@ -890,8 +890,6 @@ body:has(.pickbar) #app{padding-bottom:140px}
 .ov-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-top:6px;flex-wrap:wrap}
 @media (max-width:480px){.ov-day{min-height:58px}.ov-chip{font-size:9.5px;padding:0 3px}}
 /* 学生端：下一堂课 */
-.st-next-cls{display:flex;align-items:center;gap:12px;margin:10px 0;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}
-.st-next-cls b{font-size:16px}
 .st-next-ic{font-size:28px}
 .st-skip{margin-top:6px;font-size:13px;font-weight:700;color:#b45309}
 @media (max-width:600px){.ov-cn{display:none}}
@@ -2043,7 +2041,6 @@ body:has(#app .v861-layer:not([hidden])){overflow:hidden}
   #v861Page .v861-layout{align-items:stretch}
   #v861Page .v861-aside{display:contents}
   #v861Page .v861-layout>.v861-panel{min-width:0;height:auto}
-  #v861Page .v861-layout #stNextClass{grid-column:2}
   #v861Page .v861-layout>.v861-panel>.v861-panelhead{min-height:56px}
   #v861Page .v861-activities .v861-pet-slot{width:56px;height:56px}
 }
@@ -2169,3 +2166,27 @@ body:has(#app .v87-login){padding-bottom:env(safe-area-inset-bottom)}
 .cr-a{display:flex;gap:6px;margin-left:auto}
 .cr-a .btn{padding-left:10px;padding-right:10px}
 @media(max-width:620px){.cr-b .att button,.cr-a .btn{min-height:44px}}
+
+/* v235 学生今日、交作品、举手：按钮 40–44px、状态放在任务名字下面、下一堂一行 */
+.st-meter i.p{background:color-mix(in srgb,var(--accent) 34%,transparent)}
+#v861Page .v861-taskrow{padding:12px 0}
+#v861Page .v861-taskstate{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12.5px;text-align:left;max-width:none}#v861Page .v861-taskstate[hidden]{display:none}
+#v861Page .v861-taskstate i{width:9px;height:9px;border-radius:50%;background:#f59e0b;flex:none}#v861Page .v861-taskstate.ok i{background:#22c55e}
+#v861Page .v861-taskbuttons{flex-direction:row;flex-wrap:nowrap;gap:6px}#v861Page .v861-taskbuttons .btn{min-height:40px;padding:0 13px;font-size:13px}
+#v861Page .v861-refresh .btn{min-height:40px}#v861Page .v861-quick .btn{min-height:52px}
+#v861Page .v861-activities .v861-pet-slot{width:46px;height:46px;margin:-6px 0 -4px}
+#v861Page .v861-art-box{display:grid;place-items:center;color:var(--accent)}#v861Page .v861-art-box .ui-glyph{width:24px;height:24px}
+.st-nx{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:11px 14px}
+.st-nx .i{width:40px;height:40px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}.st-nx .i .ui-glyph{width:21px;height:21px}
+.st-nx .sp{flex:1;min-width:0}.st-nx b{display:block;font-size:14.5px}.st-nx small{display:block;font-size:12.5px;color:var(--ink2);line-height:1.45;overflow-wrap:anywhere}.st-nx small.w{color:var(--warn)}.st-nx .btn{min-height:40px;flex:none}
+.v861-layerhead .btn.sm.v861-close{min-width:44px;min-height:44px;padding:0;display:grid;place-items:center}.v861-close .ui-glyph{width:18px;height:18px}
+.sub-now{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ok)}.sub-now>i{width:9px;height:9px;border-radius:50%;background:#22c55e;flex:none}.sub-now.off{color:var(--warn)}.sub-now.off>i{background:#f59e0b}
+#v861-submit-layer .st-task-hint{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#f59e0b 13%,var(--panel));color:var(--ink);font-size:13px}#v861-submit-layer .st-task-hint:empty{display:none}
+#v861-submit-layer :is(.btn,.seg button){display:inline-flex;align-items:center;justify-content:center;gap:7px}#v861-submit-layer .btn.wide{display:flex}#v861-submit-layer :is(.btn,.seg button) .ui-glyph{width:17px;height:17px;flex:none}
+#v861-submit-layer .btn.sm{min-height:44px}#v861-submit-layer .seg button{min-height:42px}
+#v861-submit-layer .dropz{min-height:84px}#v861-submit-layer .dropz .fi{display:grid;place-items:center;color:var(--accent)}#v861-submit-layer .dropz .fi .ui-glyph{width:30px;height:30px}
+.sub-line{display:flex;align-items:center;gap:9px;min-height:44px;margin-top:8px}.sub-line .keepck{margin:0;gap:10px;font-size:14px;font-weight:600;min-height:44px}.sub-line .keepck input{width:20px;height:20px;margin:0;flex:none}
+#v861-submit-layer .fold>.fh{flex-wrap:nowrap}#v861-submit-layer .fh .so{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;flex:1;min-width:0}#v861-submit-layer .fold>.fh .pill{flex:none}#v861-submit-layer .fold>.fh>.fv{margin-left:auto}#v861-submit-layer .chips .chip{min-height:40px}
+#stHelp #helpBox .btn.hp-go{margin-top:12px;min-height:50px;background:var(--warn);color:var(--warn-ink);border-color:transparent}#stHelp.hp-on .hp-ask{display:none}
+#stHelp .st-help-wait{border:0}.st-help-wait b.n{font-size:30px;line-height:1;min-width:22px;text-align:center}.st-help-wait div b{display:block;font-size:15px;color:var(--ink)}.st-help-wait small{font-size:13px;color:var(--ink2)}#helpBox .st-help-wait+.btn{margin-top:12px;min-height:46px}
+@media(max-width:600px){#v861Page .v861-taskrow{gap:10px}#v861Page .v861-taskbuttons .btn{padding:0 11px}}
