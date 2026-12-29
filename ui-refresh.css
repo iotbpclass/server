@@ -747,7 +747,7 @@ body:has(.pickbar) #app{padding-bottom:140px}
 @media (pointer:coarse){.gs-foot>span:not(:last-child){display:none}}
 /* C06 文件筛选 */
 .fl-bar{margin-bottom:10px}
-.fl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.fl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}.fl-grid>div{position:relative;min-width:0}
 .fl-grid>div:first-child{grid-column:1/-1}
 /* C07 月报状态筛选 */
 .rp-filt{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}

@@ -22,6 +22,8 @@ var CRS = { lv: "", rows: null, links: null, bom: null, items: null, cfg: null, 
     + ".crs-sec{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}.crs-sec>small{color:var(--ink3);font-weight:800;min-width:34px}"
     + ".crs-chip{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:2px 9px;color:var(--ink);text-decoration:none;max-width:100%}"
     + ".crs-chip:hover{border-color:var(--accent)}.crs-chip.t{border-style:dashed}.crs-chip.bad{border-color:var(--bad);color:var(--bad)}"
+    + ".crs-msg{display:grid;gap:8px;margin:0 0 12px}.crs-msg>*{margin:0!important}.crs-msg>details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 14px}"
+    + ".crs-chip .ui-glyph{width:12px;height:12px;flex:none}"
     + ".crs-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
     + ".crs-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}"
     + ".crs-um{font-size:12.5px;color:var(--ink3);margin-top:4px;word-break:break-all}";
@@ -88,17 +90,19 @@ async function pageCourse() {
   crsDraw();
 }
 function crsHead() {
-  var ip = infoPair("一课一行：简报、程序链接有没有开好、零件、开给学生到哪里。按 <b>▾</b> 看全部链接和每个班的开放进度。<br>"
-    + "<b>🔒 上过了</b>：有任何一个班上过那一课，内容就锁住不能改（每周「学到什么」还是可以改）。<br>"
-    + "<b>链接</b>：按「🔄 扫描简报链接」，叫 Apps Script 扫 Google Drive，按文件名（L1_W01_…、W02_Task01…）对进每一课。红色 🔒 = 学生的文件还没开「知道链接的人可以查看」。<br>"
+  var ip = infoPair("一课一行：简报、程序链接有没有开好、零件、开给学生到哪里。按最右边的 <b>▾</b> 看全部链接和每个班的开放进度。<br>"
+    + "<b>锁头</b>：有任何一个班上过那一课，内容就锁住不能改（每周「学到什么」还是可以改）。<br>"
+    + "<b>链接</b>：按「扫描简报链接」，叫 Apps Script 扫 Google Drive，按文件名（L1_W01_…、W02_Task01…）对进每一课。红色「没开」= 学生的文件还没开「知道链接的人可以查看」。<br>"
     + "<b>零件</b>跟「零件库存 → 每周零件」是同一份。");
   return resNavHTML("course", ip);
 }
 // V9.0 教学资源导航：每一课 / 发文件（发文件页也用）
 function resNavHTML(tab, ip) {
   return '<div class="t2-head"><h1>📚 教学资源</h1><span class="sp"></span><div class="row t2-tools">' + (ip ? ip.btn : "")
-    + (tab === "course" ? '<button class="btn ghost sm" type="button" onclick="crsCfgSheet()">⚙️ 扫描设定</button><button class="btn sm" id="crsScanBtn" type="button" onclick="crsScan(true)"' + (CRS.busy ? " disabled" : "") + ">🔄 扫描简报链接</button>" : "")
-    + '</div></div><div class="t2-bar"><div class="seg t2-tabs"><button type="button" class="' + (tab === "course" ? "on" : "") + '" onclick="go(\'#/t/course\')">每一课</button><button type="button" class="' + (tab === "files" ? "on" : "") + '" onclick="go(\'#/t/files\')">发文件</button></div></div>' + (ip ? ip.box : "");
+    + (tab === "course" ? '<button class="btn ghost sm" type="button" onclick="crsCfgSheet()">' + uiIcon("settings") + ' 扫描设定</button><button class="btn sm" id="crsScanBtn" type="button" onclick="crsScan(true)"' + (CRS.busy ? " disabled" : "") + ">" + uiIcon("refresh") + " 扫描简报链接</button>" : "")
+    + '</div></div><div class="t2-top"><div class="t2-bar"><div class="seg t2-tabs"><button type="button" class="' + (tab === "course" ? "on" : "") + '" onclick="go(\'#/t/course\')">每一课</button><button type="button" class="' + (tab === "files" ? "on" : "") + '" onclick="go(\'#/t/files\')">发文件</button></div></div>'
+    + (tab === "course" ? '<div class="t2-clsrow"><div class="seg t2-cls">' + LEVELS.map(function (l) { return '<button type="button" class="' + (CRS.lv === l ? "on" : "") + '" onclick="CRS.lv=\'' + l + '\';CRS.open={};pageCourse()">' + l + "</button>"; }).join("") + "</div></div>" : "")
+    + "</div>" + (ip ? ip.box : "");
 }
 
 function crsDraw() {
@@ -118,25 +122,22 @@ function crsDraw() {
   // ---- 链接扫描：有消息才显示 ----
   var L = CRS.links || [], stuClosed = L.filter(function (l) { return l.audience === "student" && !l.link_ok; }).length;
   var teaOpen = L.filter(function (l) { return l.audience === "teacher" && l.link_ok; }).length;
-  var scanMsg = crsScanStHTML() + (teaOpen ? '<div class="err" style="margin-top:8px">🚨 ' + lv + " 有 " + teaOpen + " 个老师的文件，知道链接的人就看得到。去 Drive 把上层文件夹的共享改回「受限制」。</div>" : "")
-    + (stuClosed ? '<div class="err" style="margin-top:8px">' + lv + " 有 " + stuClosed + " 个学生的文件还没开链接（学生点不开）。在 Apps Script 跑 shareStudentFiles。</div>" : "");
-  h += '<div id="crsScanSt">' + (scanMsg ? '<div class="card" style="margin-bottom:10px">' + scanMsg + "</div>" : "") + "</div>";
-
-  // ---- Level ----
-  h += '<div class="t2-clsrow"><div class="seg t2-cls">' + LEVELS.map(function (l) { return '<button type="button" class="' + (lv === l ? "on" : "") + '" onclick="CRS.lv=\'' + l + '\';CRS.open={};pageCourse()">' + l + "</button>"; }).join("") + "</div></div>";
+  var scanMsg = crsScanStHTML() + (teaOpen ? '<div class="err">' + lv + " 有 " + teaOpen + " 个老师的文件，知道链接的人就看得到。去 Drive 把上层文件夹的共享改回「受限制」。</div>" : "")
+    + (stuClosed ? '<div class="err">' + lv + " 有 " + stuClosed + " 个学生的文件还没开链接（学生点不开）。在 Apps Script 跑 shareStudentFiles。</div>" : "");
+  h += '<div id="crsScanSt">' + (scanMsg ? '<div class="crs-msg">' + scanMsg + "</div>" : "") + "</div>";
 
   // ---- 左：数字　右：一课一行 ----
   var offN = WEEKS.filter(function (w) { return crsOff(lv, w); }).length;
   var issueW = WEEKS.filter(function (w) { return !crsOff(lv, w) && crsIssues(w).length; });
   var noBom = WEEKS.filter(function (w) { return !crsOff(lv, w) && !crsBomOf(w).length; });
   var left = '<div class="card t2-m"><small>' + esc(lv) + ' 课程</small><b>' + (WEEKS.length - offN) + ' 课</b>' + (offN ? '<div class="r2-sub">' + esc(WEEKS.filter(function (w) { return crsOff(lv, w); }).join("、")) + " 停用</div>" : "") + "</div>"
-    + '<div class="card t2-m"><small>链接有问题</small><b' + (issueW.length ? ' style="color:#b42318"' : "") + ">" + issueW.length + "</b>" + '<div class="r2-sub">' + (issueW.length ? esc(issueW.slice(0, 6).join("、")) + (issueW.length > 6 ? " …" : "") + " · " : "") + (CRS.lastScan ? "最后扫描 " + esc(fmtTime(CRS.lastScan)) : "还没扫描过") + "</div></div>"
-    + '<div class="card t2-m"><small>没零件清单</small><b' + (noBom.length ? ' style="color:#b45309"' : "") + ">" + noBom.length + "</b></div>"
+    + '<div class="card t2-m"><small>链接有问题</small><b' + (issueW.length ? ' style="color:var(--bad)"' : "") + ">" + issueW.length + "</b>" + '<div class="r2-sub">' + (issueW.length ? esc(issueW.slice(0, 6).join("、")) + (issueW.length > 6 ? " …" : "") + " · " : "") + (CRS.lastScan ? "最后扫描 " + esc(fmtTime(CRS.lastScan)) : "还没扫描过") + "</div></div>"
+    + '<div class="card t2-m"><small>没零件清单</small><b' + (noBom.length ? ' style="color:var(--warn)"' : "") + ">" + noBom.length + "</b></div>"
     + '<div class="card t2-m"><label class="t2-only"><input type="checkbox" ' + (CRS.onlyIssue ? "checked" : "") + ' onchange="CRS.onlyIssue=this.checked;crsDraw()"> 只看有问题的</label></div>';
   var cls = ((T && T.classes) || []).filter(function (c) { return c.level === lv && !c.archived && !c.demo; });
   var rows = WEEKS.filter(function (wk) { return !CRS.onlyIssue || crsIssues(wk).length; }).map(function (wk) { return crsRow2HTML(lv, wk, cls); }).join("");
   if (!rows) rows = '<div class="muted" style="padding:16px">没有问题 👍 每一课都有主题、学生简报，链接也都开好了。</div>';
-  h += '<div class="t2-grid"><div class="t2-left">' + left + '</div><div class="card t2-tbl r2-tbl"><div class="r2-tr r2-th"><span>课</span><span>课程</span><span>简报 / 程序</span><span>零件</span><span>开给学生</span><span></span></div>' + rows + "</div></div>";
+  h += '<div class="t2-grid"><div class="t2-left r2-left">' + left + '</div><div class="card t2-tbl r2-tbl"><div class="r2-tr r2-th"><span>课</span><span>课程</span><span>简报 / 程序</span><span>零件</span><span>开给学生</span><span></span></div>' + rows + "</div></div>";
   el.innerHTML = h;
 }
 
@@ -149,26 +150,27 @@ function crsRow2HTML(lv, wk, cls) {
   var st = function (name, list) {
     if (!scanned) return '<span class="r2-mu">' + name + " —</span>";
     if (!list.length) return '<span class="r2-bad">' + name + " ✗</span>";
-    return list.some(function (l) { return !l.link_ok; }) ? '<span class="r2-bad" title="有学生的文件链接还没开">' + name + " 🔒</span>" : '<span class="r2-ok">' + name + " ✓</span>";
+    return list.some(function (l) { return !l.link_ok; }) ? '<span class="r2-bad" title="有学生的文件链接还没开">' + name + " 没开</span>" : '<span class="r2-ok">' + name + " ✓</span>";
   };
-  var rel = off ? '<span class="pl gr">⛔ 停用</span>' : cls.map(function (c) {
+  var rel = off ? '<span class="pl gr">停用</span>' : cls.map(function (c) {
     var ch = crsChain(lv, wk), txt, k;
     if (crsAutoOpen(c, wk)) { var chs = ch.filter(function (t) { return /^挑战/.test(t); }), on = chs.filter(function (t) { return crsIsRel(c.id, wk, t); }).length; txt = "上过了" + (chs.length ? " · 挑战 " + on + "/" + chs.length : ""); k = "g"; }
     else if (!ch.length) { txt = "没有程序"; k = "gr"; }
     else { var n = crsOpenN(c, wk); txt = n >= ch.length ? "全开了" : n ? "开了 " + n + "/" + ch.length : (((c.sessions || {})[wk]) ? "还没开" : "还没上"); k = n >= ch.length ? "g" : n ? "y" : "gr"; }
     return '<span class="pl ' + k + '" title="' + esc(c.name) + '">' + (cls.length > 1 ? esc(c.name) + " " : "") + esc(txt) + "</span>";
   }).join("");
-  var open = !!CRS.open[wk];
-  var h = '<div class="r2-row' + (off ? " off" : "") + (open ? " open" : "") + '" id="crs-' + wk + '"><div class="r2-tr">'
+  var open = !!CRS.open[wk], nowC = cls.filter(function (c) { return c.week === wk; });   // 现在教到这一课的班
+  // r2-meta / r2-lp：电脑上不占位（里面的东西各占一栏），iPad 和手机才收成一排
+  var h = '<div class="r2-row' + (off ? " off" : "") + (open ? " open" : "") + (nowC.length ? " now" : "") + '" id="crs-' + wk + '"><div class="r2-tr' + (cls.length > 1 ? " multi" : "") + '">'
     + '<span class="r2-w">' + wk + "</span>"
-    + '<div class="r2-t"><b>' + esc(r.topic || "—") + "</b>" + (locked ? ' <span class="r2-tag" title="有班上过，内容锁住">🔒</span>' : "")
+    + '<div class="r2-t"><b>' + esc(r.topic || "—") + "</b>" + nowC.map(function (c) { return ' <span class="r2-now">' + (cls.length > 1 ? esc(c.name) : "这一堂") + "</span>"; }).join("") + (locked ? ' <span class="r2-tag" title="有班上过，内容锁住">' + uiIcon("lock") + "</span>" : "")
     + ((r.ch1 || r.ch2) ? '<div class="r2-ch">' + [r.ch1, r.ch2].filter(Boolean).map(function (x, i) { return "★" + (i + 1) + " " + esc(x); }).join(" · ") + "</div>" : "") + "</div>"
-    + "<span>" + st("简报", decks) + " · " + st("程序", codes) + "</span>"
-    + "<span>" + (b.length ? "🧰 " + b.length + " 项" : '<span class="r2-mu">没设</span>') + "</span>"
-    + '<span class="r2-rel">' + (rel || '<span class="r2-mu">没有班</span>') + "</span>"
-    + '<span class="r2-acts"><button type="button" class="t2-b" title="看全部链接、开放进度" onclick="CRS.open[\'' + wk + '\']=!CRS.open[\'' + wk + '\'];crsDraw()">' + (open ? "▴" : "▾") + "</button>"
-    + '<button type="button" class="t2-b" onclick="crsEdit(\'' + wk + '\')">' + (locked ? "🔒 内容" : "✎ 内容") + "</button>"
-    + '<button type="button" class="t2-b" onclick="crsBom(\'' + wk + '\')">🧰 零件</button></span></div>';
+    + '<div class="r2-meta"><div class="r2-lp"><span>' + st("简报", decks) + " · " + st("程序", codes) + "</span>"
+    + '<span><span class="r2-pl">零件 </span>' + (b.length ? b.length + " 项" : '<span class="r2-mu">没设</span>') + "</span></div>"
+    + '<span class="r2-rel">' + (rel || '<span class="r2-mu">没有班</span>') + "</span></div>"
+    + '<span class="r2-acts"><button type="button" class="t2-b" onclick="crsEdit(\'' + wk + '\')" title="' + (locked ? "看内容（锁住了）" : "改内容") + '">' + uiIcon(locked ? "lock" : "edit") + '<span class="r2-l">内容</span></button>'
+    + '<button type="button" class="t2-b" onclick="crsBom(\'' + wk + '\')" title="零件清单">' + uiIcon("box") + '<span class="r2-l">零件</span></button>'
+    + '<button type="button" class="t2-b r2-x" title="看全部链接、开放进度" aria-label="' + wk + ' 全部链接、开放进度" aria-expanded="' + open + '" onclick="CRS.open[\'' + wk + '\']=!CRS.open[\'' + wk + '\'];crsDraw()">' + (open ? "▴" : "▾") + "</button></span></div>";
   if (open) {
     var allD = L.filter(function (l) { return l.kind === "deck" || l.kind === "pdf"; });
     var allC = L.filter(function (l) { return l.kind === "code"; }).sort(function (a, b) { return crsTaskRank(a.task) - crsTaskRank(b.task) || String(a.task).localeCompare(String(b.task)) || (a.audience === "student" ? -1 : 1); });
@@ -232,11 +234,11 @@ function crsTaskRank(t) {
 }
 function crsChip(l) {
   var label = l.kind === "code" ? (l.task ? crsTaskLabel(l.task) : l.title) : (l.kind === "pdf" ? "PDF" : "简报");
-  var who = l.audience === "teacher" ? "👨‍🏫 " : "";
+  var who = l.audience === "teacher" ? "老师 · " : "";
   var bad = (l.audience === "student" && !l.link_ok) || (l.audience === "teacher" && l.link_ok);
   var tip = l.name + (l.audience === "teacher" ? "（老师）" : "（学生）") + (l.audience === "student" && !l.link_ok ? " · 链接还没开，学生点不开" : "") + (l.audience === "teacher" && l.link_ok ? " · 🚨 老师的文件链接开着" : "");
   return '<a class="crs-chip' + (l.audience === "teacher" ? " t" : "") + (bad ? " bad" : "") + '" href="' + esc(l.url) + '" target="_blank" rel="noopener" title="' + esc(tip) + '">'
-    + (bad ? "🔒 " : "") + "<span>" + esc(who + label) + "</span></a>";
+    + (bad ? uiIcon("lock") : "") + "<span>" + esc(who + label) + "</span></a>";
 }
 
 /* ---------- 改一周 ---------- */
@@ -348,7 +350,7 @@ function crsCfgSheet() {
 
 /* ---------- 🔄 扫描 ---------- */
 function crsScanPaint() {
-  var e = $("crsScanSt"), m = crsScanStHTML(); if (e) e.innerHTML = m ? '<div class="card" style="margin-bottom:10px">' + m + "</div>" : "";
+  var e = $("crsScanSt"), m = crsScanStHTML(); if (e) e.innerHTML = m ? '<div class="crs-msg">' + m + "</div>" : "";
   var btn = $("crsScanBtn"); if (btn) btn.disabled = CRS.busy;
 }
 // restart = true：丢掉旧进度从头扫；false：接着上次的进度（▶ 继续扫）
@@ -469,19 +471,19 @@ function crsRelRowHTML(lv, wk) {
   return cls.map(function (c) {
     if (crsAutoOpen(c, wk)) {   // V9.0：上过了 → 程序自动开，挑战除外（要老师开）
       var chs = ch.filter(function (t) { return /^挑战/.test(t); });
-      return '<div class="crs-sec"><small>' + esc(c.name) + '</small><span class="muted" style="font-size:12.5px">✅ 上过了，程序自动开放' + (chs.length ? "；挑战要另外开：" : "") + "</span>" + chs.map(function (t) {
+      return '<div class="crs-sec"><small>' + esc(c.name) + '</small><span class="muted" style="font-size:12.5px">上过了，程序自动开放' + (chs.length ? "；挑战要另外开：" : "") + "</span>" + chs.map(function (t) {
         var on = crsIsRel(c.id, wk, t), lab = esc(crsTaskLabel(t));
-        return '<button type="button" class="crs-chip' + (on ? "" : " t") + '" onclick="crsRelToggle(' + jsq(c.id) + "," + jsq(wk) + "," + jsq(t) + "," + (!on) + ')" title="' + (on ? "整班开着，按一下收回" : "按一下开给整班") + '"><span>' + (on ? "🔓 " : "🔒 ") + lab + "</span></button>";
+        return '<button type="button" class="crs-chip' + (on ? "" : " t") + '" onclick="crsRelToggle(' + jsq(c.id) + "," + jsq(wk) + "," + jsq(t) + "," + (!on) + ')" title="' + (on ? "整班开着，按一下收回" : "按一下开给整班") + '">' + uiIcon(on ? "unlock" : "lock") + "<span>" + lab + "</span></button>";
       }).join("") + "</div>";
     }
     var n = crsOpenN(c, wk);
     return '<div class="crs-sec"><small title="这个班的程序开放进度">' + esc(c.name) + "</small>" + ch.map(function (t, i) {
       var lab = esc(crsTaskLabel(t));
       if (i < n) return i === n - 1
-        ? '<button type="button" class="crs-chip" onclick="crsRelToggle(' + jsq(c.id) + "," + jsq(wk) + "," + jsq(t) + ',false)" title="开放了，按一下收回"><span>🔓 ' + lab + "</span></button>"
-        : '<span class="crs-chip" title="开放了"><span>🔓 ' + lab + "</span></span>";
-      if (i === n) return '<button type="button" class="crs-chip t" onclick="crsRelToggle(' + jsq(c.id) + "," + jsq(wk) + "," + jsq(t) + ',true)" title="下一样，按一下开放"><span>🔒 ' + lab + " ▸</span></button>";
-      return '<span class="crs-chip t" style="opacity:.5" title="要先开前面的"><span>🔒 ' + lab + "</span></span>";
+        ? '<button type="button" class="crs-chip" onclick="crsRelToggle(' + jsq(c.id) + "," + jsq(wk) + "," + jsq(t) + ',false)" title="开放了，按一下收回">' + uiIcon("unlock") + "<span>" + lab + "</span></button>"
+        : '<span class="crs-chip" title="开放了">' + uiIcon("unlock") + "<span>" + lab + "</span></span>";
+      if (i === n) return '<button type="button" class="crs-chip t" onclick="crsRelToggle(' + jsq(c.id) + "," + jsq(wk) + "," + jsq(t) + ',true)" title="下一样，按一下开放">' + uiIcon("lock") + "<span>" + lab + " ▸</span></button>";
+      return '<span class="crs-chip t" style="opacity:.5" title="要先开前面的">' + uiIcon("lock") + "<span>" + lab + "</span></span>";
     }).join("") + "</div>";
   }).join("");
 }

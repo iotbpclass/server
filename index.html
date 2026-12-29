@@ -1114,16 +1114,26 @@ body[data-p51-role=s] .sx-skipl{background:repeating-linear-gradient(135deg,var(
 .r2-row{border-top:1px solid var(--line)}.r2-th{font-size:12px;color:var(--muted);font-weight:700}.r2-row.off{opacity:.55}.r2-row.open{background:color-mix(in srgb,var(--accent,#1e40af) 4%,transparent)}
 .r2-w{font-family:ui-monospace,monospace;font-weight:800;color:var(--accent,#1e40af)}
 .r2-t{min-width:0}.r2-ch{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.r2-tag{font-size:12px}
-.r2-ok{color:#15803d;font-weight:700}.r2-bad{color:#b42318;font-weight:700}.r2-mu{color:var(--muted)}
+.r2-ok{color:#15803d;font-weight:700}.r2-bad{color:#b42318;font-weight:700}.r2-mu{color:var(--muted)}html.dark .r2-ok{color:#4ade80}html.dark .r2-bad{color:#fca5a5}html.dark .r2-w{color:#a9c1ff}
 .r2-rel{display:flex;flex-direction:column;gap:3px;align-items:flex-start}.r2-rel .pl{display:inline-block;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800;white-space:nowrap}
 .r2-rel .pl.g{background:#dcfce7;color:#166534}.r2-rel .pl.y{background:#fef3c7;color:#92400e}.r2-rel .pl.gr{background:color-mix(in srgb,var(--line) 60%,transparent);color:var(--muted)}
 .r2-acts{display:flex;gap:5px;justify-content:flex-end}.r2-acts .t2-b{font-size:12.5px;white-space:nowrap}
 .r2-more{padding:2px 16px 14px 70px}.r2-sub{font-size:12px;color:var(--muted);margin-top:2px}
-@media (max-width:900px){.r2-th{display:none}.r2-tr{grid-template-columns:40px 1fr;gap:6px 10px;padding:12px 14px}.r2-tr>span:nth-child(n+3){grid-column:2}.r2-acts{justify-content:flex-start}.r2-more{padding:2px 14px 14px}}
+.r2-meta,.r2-lp{display:contents}.r2-pl{display:none}.r2-tag{color:var(--muted)}.r2-tag .ui-glyph{width:13px;height:13px}.r2-acts .t2-b{gap:5px}.r2-acts .r2-x{width:32px;padding:0}
+.r2-row.now{background:color-mix(in srgb,var(--accent) 6%,transparent);box-shadow:3px 0 0 var(--accent) inset}.r2-now{display:inline-block;background:var(--ok-soft);color:var(--ok);border-radius:999px;font-size:11.5px;font-weight:800;padding:1px 8px;margin-left:4px;white-space:nowrap}
+.t2-tools .btn{display:inline-flex;align-items:center;gap:6px}
+/* iPad、窄笔电：一课两三行，三颗按钮固定在右边，不会被切掉 */
+@media (max-width:1260px){.r2-th{display:none}.r2-th+.r2-row{border-top:0}.r2-tr{grid-template-columns:40px minmax(0,1fr) auto;gap:4px 12px;padding:10px 16px}.r2-tr>.r2-w,.r2-tr>.r2-acts{grid-row:1/3}.r2-tr>.r2-t{grid-column:2;grid-row:1}.r2-tr>.r2-meta{grid-column:2;grid-row:2;display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;font-size:12.5px}.r2-lp{display:flex;gap:10px}.r2-pl{display:inline}.r2-rel{flex-direction:row;flex-wrap:wrap}.r2-tr>.r2-acts{grid-column:3}}
+@media (max-width:900px){.r2-left{grid-template-columns:repeat(4,1fr)}.r2-left>.card:nth-child(4){display:flex;align-items:center}}
+@media (max-width:620px){.r2-tr{position:relative;grid-template-columns:36px minmax(0,1fr) auto;gap:3px 8px;padding:10px 12px}.r2-tr>.r2-w{grid-row:1}.r2-tr>.r2-t{grid-column:2/4}.r2-tr>.r2-acts{grid-row:2}.r2-acts .r2-l{display:none}.r2-acts .t2-b,.r2-acts .r2-x{position:relative;width:36px;padding:0}.r2-acts .t2-b::after{content:"";position:absolute;inset:-5px -3px}
+ .r2-tr:not(.multi) .r2-t::before{content:"";float:right;width:62px;height:22px}.r2-tr:not(.multi) .r2-rel{position:absolute;top:10px;right:12px}.r2-rel .pl{padding:2px 8px;font-size:11.5px}.r2-more{padding:2px 12px 14px 56px}
+ .r2-left{grid-template-columns:repeat(3,1fr)}.r2-left>.card{padding:9px 11px!important}.r2-left>.card b{font-size:20px}.r2-left>.card:nth-child(4){grid-column:1/-1}.r2-left .r2-sub{display:none}}
 .fl-grp.card{padding:0!important;margin:0 0 8px!important;overflow:hidden}.fl-sum{display:flex;align-items:center;gap:8px;padding:12px 16px;cursor:pointer;list-style:none;font-size:14px}.fl-sum::-webkit-details-marker{display:none}.fl-sum>.sp{flex:1}
 .fl-car{transition:transform .15s;color:var(--muted)}.fl-grp[open] .fl-car{transform:rotate(180deg)}
-.fl-list .file{margin:0!important;border:none!important;border-top:1px solid var(--line)!important;border-radius:0!important;padding:7px 16px!important;box-shadow:none!important;background:transparent!important}
-.fl-list .file .btn{padding:4px 8px!important;min-height:30px!important}
+.file[hidden]{display:none!important}.fl-list .file{margin:0!important;border:none!important;border-top:1px solid var(--line)!important;border-radius:0!important;padding:7px 16px!important;box-shadow:none!important;background:transparent!important}
+.fl-list .file .btn{padding:4px 8px!important;min-height:30px!important}.fl-list .fl-del{color:var(--bad)}.fl-list .fl-del:hover{border-color:var(--bad)}
+.p52-library .fl-bar{padding:12px 14px}.fl-bar label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.fl-grid select,.fl-grid input{margin:0;height:42px;padding-top:0;padding-bottom:0}@media (min-width:621px){.fl-grid select,.fl-grid input{font-size:13.5px}}
+@media (max-width:620px){.p52-publish .grid2{grid-template-columns:1fr 1fr;gap:8px 10px}.p52-publish .grid2 label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}.p52-publish .grid2 select,.p52-publish .grid2 input{padding-left:10px}.p52-publish #fExtra label{white-space:normal}.p52-publish textarea.code{min-height:120px;height:120px}}
 .qg-nav+.row>h1,.noproj:has(.qg-nav)+.gpg>.row>h1{display:none}.qg-nav+.row{margin-top:0!important;min-height:0}.noproj:has(.qg-nav)+.gpg #pills{display:none}
 .qg-tabs{flex-wrap:wrap}.qg-sep{width:1px;align-self:stretch;margin:6px 4px;background:var(--line)}
 .qg-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.qg-tile{padding:14px 16px!important;margin:0!important;display:flex;flex-direction:column}.qg-wide{grid-column:1/-1}
@@ -1213,7 +1223,7 @@ html.dark .s2-warn{background:#3a3000;color:#ffe9a8;border-color:#7a6300}html.da
 @media (max-width:900px){.s2-cal .mc-grid{grid-auto-rows:56px}.s2-grid{grid-template-columns:1fr;gap:10px}.s2-left{display:contents}.s2-day{flex:none;order:1}.s2-cal{order:2}.s2-prog{order:3}.s2-time{order:4}.s2-head{gap:10px}.s2-tools{width:100%;flex-wrap:wrap}}
 #topbar{flex-wrap:nowrap!important}@media (max-width:520px){#topbar .ibtn:not(.v861-logout){width:40px!important;height:40px!important;min-width:40px!important;padding:0!important}#topbar .brand>span{font-size:15px;white-space:nowrap}#topbar .brand small{display:none}#topbar{gap:6px!important}}.chat-top{position:relative}.chat-top .chat-top-dot{display:none;position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--card,#fff)}.chat-top.has .chat-top-dot{display:block}
 </style>
-<link rel="stylesheet" href="ui-refresh.css?v=123">
+<link rel="stylesheet" href="ui-refresh.css?v=124">
 <!-- Version-paired navigation and icons: always load with this HTML, even with old cached base CSS. -->
 <style id="p51-critical">
 /* Phase 5.1: local, theme-aware line icons. Decorative; labels stay textual. */
@@ -1249,6 +1259,8 @@ html.dark .s2-warn{background:#3a3000;color:#ffe9a8;border-color:#7a6300}html.da
 .ui-glyph[data-ui-icon=moon]{--ui-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2015a8%208%200%200%201-11-11A9%209%200%201%200%2020%2015Z%22%2F%3E%3C%2Fsvg%3E")}
 .ui-glyph[data-ui-icon=help]{--ui-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2011V5a1.5%201.5%200%200%201%203%200v5-7a1.5%201.5%200%200%201%203%200v7-5a1.5%201.5%200%200%201%203%200v6-3a1.5%201.5%200%200%201%203%200v8a6%206%200%200%201-6%206H9c-2%200-3-1-4-3l-2-4a1.5%201.5%200%200%201%203-1l1%202%22%2F%3E%3C%2Fsvg%3E")}
 .ui-glyph[data-ui-icon=play]{--ui-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m7%204%2013%208-13%208Z%22%2F%3E%3C%2Fsvg%3E")}
+.ui-glyph[data-ui-icon=lock]{--ui-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%225%22%20y%3D%2211%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M8%2011V7a4%204%200%200%201%208%200v4%22%2F%3E%3C%2Fsvg%3E")}
+.ui-glyph[data-ui-icon=unlock]{--ui-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%225%22%20y%3D%2211%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M8%2011V7a4%204%200%200%201%207.6-1.8%22%2F%3E%3C%2Fsvg%3E")}
 .ui-glyph[data-ui-icon=clock]{--ui-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22%2F%3E%3Cpath%20d%3D%22M12%207v5l3%202%22%2F%3E%3C%2Fsvg%3E")}
 .ui-glyph[data-ui-icon=stop]{--ui-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%225%22%20y%3D%225%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%222%22%2F%3E%3C%2Fsvg%3E")}
 .ui-glyph[data-ui-icon=message]{--ui-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M21%2011a9%209%200%200%201-9%209H3l2-4a9%209%200%201%201%2016-5Z%22%2F%3E%3Cpath%20d%3D%22M8%2011h8%22%2F%3E%3C%2Fsvg%3E")}
@@ -1982,11 +1994,11 @@ function challengesOf(level, week) {
 // cls（可以不给）：有班的话，标出这个班「本周」和每一周的上课日期（用班的实际安排，不是日历周）
 // short（学生管理的窄格子）：选中的那一课只写「📍 W4 · 01/23」，课名在格子下面已经有；打开下拉时其他课照样有课名
 function weekOptions(level, selected, withGeneral, cls, short) {
-  var h = withGeneral ? '<option value=""' + (!selected ? " selected" : "") + ">通用（不分周）</option>" : "";
+  var h = withGeneral ? '<option value=""' + (!selected ? " selected" : "") + ">通用（不分课）</option>" : "";
   var today = typeof todayMYT === "function" ? todayMYT() : "";
   WEEKS.forEach(function (w) {
     var t = level ? topicOf(level, w) : "", d = cls ? String((cls.sessions || {})[w] || "") : "";
-    var tag = cls && cls.week === w ? (short ? "📍 " : "📍本周 ") : (d && d === today ? "今天 " : "");
+    var tag = cls && cls.week === w ? "📍 " : (d && d === today ? "今天 " : "");
     if (short && w === selected) t = "";
     h += '<option value="' + w + '"' + (w === selected ? " selected" : "") + ">" + tag + w + (d ? " · " + d.slice(5).replace("-", "/") : "") + (t ? " · " + esc(t) : "") + "</option>";
   });
@@ -3970,14 +3982,14 @@ function pageFiles() {
     opts += '<option value="class:' + esc(c.id) + '">' + (c.demo ? "🎪 " : "") + esc(c.name) + "（" + esc(c.level) + "）</option>";
     if (!c.demo && levels.indexOf(c.level) < 0) levels.push(c.level);
   });
-  levels.forEach(function (l) { opts += '<option value="level:' + esc(l) + '">📢 全部 ' + esc(l) + " 班</option>"; });
+  levels.forEach(function (l) { opts += '<option value="level:' + esc(l) + '">全部 ' + esc(l) + " 班</option>"; });
   if (!opts) opts = '<option value="">（先开一个班）</option>';
-  var ip = infoPair("选发给哪个班（或某个 Level 的全部班）、第几周。学生登入后在「文件」看得到他们班<b>整年</b>所有周的文件。<br>同一个班、同一周、同一个文件名再发一次，会换成新的。单个文件最多 30 MB。");
+  var ip = infoPair("选发给哪个班（或某个 Level 的全部班）、哪一课。学生登入后在「文件」看得到他们班<b>整年</b>每一课的文件。<br>同一个班、同一课、同一个文件名再发一次，会换成新的。单个文件最多 30 MB。");
   var h = (typeof resNavHTML === "function" ? resNavHTML("files", ip) : ip.btn + ip.box)
     + '<div class="p52-files-grid"><section class="p52-publish card"><div class="p52-sectionhead"><h2>发布资料</h2><span class="pill">最多 30 MB / 文件</span></div><div class="grid2"><div><label for="fTarget">发给哪个班</label><select id="fTarget" onchange="UI.filesTarget=this.value;fillFileWeeks()">' + opts + '</select><div id="fExtra" class="bk-xcls"></div></div>'
-    + '<div><label for="fWeek">第几周</label><select id="fWeek" onchange="UI.filesWeek=this.value"></select></div>'
+    + '<div><label for="fWeek">哪一课</label><select id="fWeek" onchange="UI.filesWeek=this.value"></select></div>'
     + '<div><label for="fName">文件名（例如 W05_FL.ino）</label><input id="fName"></div><div><label for="fDesc">说明（可选）</label><input id="fDesc" placeholder="例如：今天的范例程序"></div></div>'
-    + '<div class="seg" style="margin-top:12px"><button class="' + (UI.filesMode === "code" ? "on" : "") + '" onclick="UI.filesMode=\'code\';pageFiles()">📋 贴 Code</button><button class="' + (UI.filesMode === "file" ? "on" : "") + '" onclick="UI.filesMode=\'file\';pageFiles()">📎 上传文件</button></div>'
+    + '<div class="seg" style="margin-top:12px"><button class="' + (UI.filesMode === "code" ? "on" : "") + '" onclick="UI.filesMode=\'code\';pageFiles()">' + uiIcon("clipboard") + ' 贴 Code</button><button class="' + (UI.filesMode === "file" ? "on" : "") + '" onclick="UI.filesMode=\'file\';pageFiles()">' + uiIcon("upload") + ' 上传文件</button></div>'
     + (UI.filesMode === "code" ? '<label for="fCode">Code（会存成 .ino）</label><textarea class="code" id="fCode" placeholder="把要给学生的 code 贴在这里"></textarea><button class="btn" style="margin-top:10px" onclick="publishCode()"><span class=ui-glyph data-ui-icon=upload aria-hidden=true></span> 发这份 Code</button>'
       : '<label for="fFile">选文件（PDF / ZIP / 图片 / .ino / PPT…，可以一次选很多个）</label><input type="file" id="fFile" multiple onchange="bkUpPicked(this)"><button class="btn" style="margin-top:10px" onclick="uploadFile()"><span class=ui-glyph data-ui-icon=upload aria-hidden=true></span> 上传</button>')
     + '<div id="fQueue">' + bkUpQueueHTML() + '</div><div id="fMsg"></div></section>'
@@ -3986,13 +3998,13 @@ function pageFiles() {
   var groups = {}, order = [];
   T.files.slice().sort(function (a, b) { var wa = a.week ? weekNum(a.week) : 0, wb = b.week ? weekNum(b.week) : 0; return wb - wa || String(b.created_at).localeCompare(String(a.created_at)); })
     .forEach(function (f) { var k = fileTargetName(f); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(f); });
-  if (!order.length) h += '<div class="card">' + emptyState("none", "还没发过文件", "在上面的「发布资料」选班和周次，上传讲义、范例 Code。") + "</div>";
+  if (!order.length) h += '<div class="card">' + emptyState("none", "还没发过文件", "在「发布资料」选班和哪一课，上传讲义、范例 Code。") + "</div>";
   order.forEach(function (k) {
     UI.flOpen = UI.flOpen || {};
-    h += '<details class="fl-grp card" data-k="' + esc(k) + '"' + (UI.flOpen[k] ? " open" : "") + ' ontoggle="if(!this.dataset.auto){UI.flOpen[this.dataset.k]=this.open}"><summary class="fl-sum"><b>' + esc(k) + '</b><span class="pill fl-n">' + groups[k].length + " 份</span><span class=\"sp\"></span><span class=\"fl-car\">▾</span></summary><div class=\"fl-list\">";
+    h += '<details class="fl-grp card" data-k="' + esc(k) + '"' + (UI.flOpen[k] ? " open" : "") + ' ontoggle="if(!this.dataset.auto){UI.flOpen[this.dataset.k]=this.open}"><summary class="fl-sum"><b>' + esc(k.replace("📢 ", "")) + '</b><span class="pill fl-n">' + groups[k].length + " 份</span><span class=\"sp\"></span><span class=\"fl-car\">▾</span></summary><div class=\"fl-list\">";
     groups[k].forEach(function (f) {
       h += '<div class="file" data-fid="' + esc(f.id) + '"><input type="checkbox" class="bk-fcb" value="' + esc(f.id) + '" aria-label="选 ' + esc(f.filename) + '"' + ((UI.filePicks || {})[f.id] ? " checked" : "") + ' onchange="bkFilePick(this.value,this.checked)"><span class="fi">' + fileIcon(f.filename) + '</span><div class="sp"><div class="fn">' + esc(f.filename) + '</div><div class="muted">' + esc(f.week || "通用") + (f.description ? " · " + esc(f.description) : "") + " · " + esc(fmtTime(f.updated_at || f.created_at)) + " · " + sizeText(f.size) + "</div></div>"
-        + '<button class="btn ghost sm" onclick="downloadFile(' + jsq(f.id) + ')" aria-label="下载"><span class=ui-glyph data-ui-icon=download aria-hidden=true></span></button><button class="btn red sm" onclick="deleteFile(' + jsq(f.id) + ')" aria-label="删除"><span class=ui-glyph data-ui-icon=trash aria-hidden=true></span></button></div>';
+        + '<button class="btn ghost sm" onclick="downloadFile(' + jsq(f.id) + ')" aria-label="下载"><span class=ui-glyph data-ui-icon=download aria-hidden=true></span></button><button class="btn ghost sm fl-del" onclick="deleteFile(' + jsq(f.id) + ')" aria-label="删除"><span class=ui-glyph data-ui-icon=trash aria-hidden=true></span></button></div>';
     });
     h += "</div></details>";
   });
@@ -4021,10 +4033,10 @@ function flBarHTML() {
   var cls = T.classes.filter(function (c) { return !c.archived || T.files.some(function (f) { return f.class_id === c.id; }); });
   var o = function (v, t, cur) { return '<option value="' + esc(v) + '"' + (cur === v ? " selected" : "") + ">" + esc(t) + "</option>"; };
   return '<div class="card fl-bar"><div class="fl-grid">'
-    + '<div><label for="flQ">找文件</label><input id="flQ" type="search" placeholder="文件名或说明" value="' + esc(F.q) + '" oninput="UI.fl.q=this.value;flApply()"></div>'
+    + '<div><label for="flQ">找文件</label><input id="flQ" type="search" placeholder="找文件：文件名或说明" value="' + esc(F.q) + '" oninput="UI.fl.q=this.value;flApply()"></div>'
     + '<div><label for="flCls">班</label><select id="flCls" onchange="UI.fl.cls=this.value;flApply()">' + o("", "全部班", F.cls) + cls.map(function (c) { return o(c.id, c.name + (c.archived ? "（已归档）" : ""), F.cls); }).join("") + "</select></div>"
     + '<div><label for="flLvl">Level</label><select id="flLvl" onchange="UI.fl.lvl=this.value;flApply()">' + o("", "全部 Level", F.lvl) + lvls.sort().map(function (l) { return o(l, l, F.lvl); }).join("") + "</select></div>"
-    + '<div><label for="flWk">周次</label><select id="flWk" onchange="UI.fl.wk=this.value;flApply()">' + o("", "全部周", F.wk) + (wks[""] ? o("__gen__", "通用（不分周）", F.wk) : "") + WEEKS.filter(function (w) { return wks[w] || F.wk === w; }).map(function (w) { return o(w, w, F.wk); }).join("") + "</select></div>"
+    + '<div><label for="flWk">哪一课</label><select id="flWk" onchange="UI.fl.wk=this.value;flApply()">' + o("", "全部课", F.wk) + (wks[""] ? o("__gen__", "通用（不分课）", F.wk) : "") + WEEKS.filter(function (w) { return wks[w] || F.wk === w; }).map(function (w) { return o(w, w, F.wk); }).join("") + "</select></div>"
     + '<div><label for="flType">类型</label><select id="flType" onchange="UI.fl.type=this.value;flApply()">' + o("", "全部类型", F.type) + FL_TYPES.map(function (t) { return o(t[0], t[1], F.type); }).join("") + o("other", "其他", F.type) + "</select></div>"
     + '</div><div class="row" style="margin-top:6px"><span class="muted" id="flCount" role="status"></span><span class="sp"></span><button class="btn ghost sm" type="button" id="flClr" onclick="flReset()" hidden>清除筛选</button></div></div>';
 }
