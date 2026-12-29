@@ -317,7 +317,7 @@ body.dragon::after{content:attr(data-drop);position:fixed;inset:12px;z-index:999
 .heat i{display:block;width:18px;height:18px;border-radius:5px;background:transparent;border:1px solid var(--line2);cursor:pointer}
 .heat i.h-x{background:var(--ink3);opacity:.45;border-color:transparent}
 .heat i.h-a{background:var(--accent-soft);border-color:var(--accent)}
-.heat i.h-p{background:var(--warn);border-color:var(--warn)}
+.heat i.h-p{background:#f59e0b;border-color:#f59e0b}
 .heat i.h-b{background:#86efac;border-color:#86efac}
 .heat i.h-c{background:#059669;border-color:#059669}
 .heat i.h-s{background:repeating-linear-gradient(135deg,var(--line2) 0 3px,transparent 3px 6px);border-color:var(--line2);opacity:.7;cursor:default}.heat th.skip{opacity:.4;text-decoration:line-through}.heat i.h-o{background:var(--line2);border-color:var(--line2);opacity:.35;cursor:default}.heat th.off{opacity:.3}
@@ -1072,13 +1072,13 @@ body[data-p51-role=s] .sx-skipl{background:repeating-linear-gradient(135deg,var(
 .t2-wk{padding:12px!important}.t2-wk .wkpick{display:flex;gap:4px;flex-wrap:wrap}.t2-wk .wkpick select{flex:1;min-width:0;font-size:13px;padding-left:6px;padding-right:20px}.t2-wk .wkpick .btn{padding:4px 8px}.t2-wk .wkpick .wk-now{flex-basis:100%}.t2-topic{text-align:center;font-weight:800;margin-top:8px}.t2-topic small{color:var(--muted);font-weight:600}
 .t2-chs{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
 .t2-m{padding:12px 16px!important}.t2-m small{display:block;font-size:12px;color:var(--muted);font-weight:700}.t2-m b{font-size:26px;font-weight:800}
-.t2-pend{all:unset;cursor:pointer;display:block;margin-top:6px;font-size:12.5px;font-weight:700;color:#b45309}
-.t2-leg{padding:12px 14px!important;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 12px}.t2-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.t2-leg i.h-c{background:#059669}.t2-leg i.h-b{background:#6ee7b7}.t2-leg i.h-p{background:#b45309}.t2-leg i.h-a{background:transparent;border:1.5px solid #3b82f6}.t2-leg i.h-x{background:#cbd5e1}.t2-leg i.h-rv{border:1.5px dashed #60a5fa}.t2-leg i.h-fn{background:#e9d5ff}
+.t2-pend{all:unset;cursor:pointer;display:block;margin-top:6px;font-size:12.5px;font-weight:700;color:#b45309}html.dark .t2-pend{color:#fbbf24}
+.t2-leg{padding:12px 14px!important;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 12px}.t2-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.t2-leg i.h-c{background:#059669}.t2-leg i.h-b{background:#6ee7b7}.t2-leg i.h-p{background:#f59e0b}.t2-leg i.h-a{background:transparent;border:1.5px solid #3b82f6}.t2-leg i.h-x{background:#cbd5e1}.t2-leg i.h-rv{border:1.5px dashed #60a5fa}.t2-leg i.h-fn{background:#e9d5ff}
 .t2-only{display:flex!important;align-items:center;gap:6px;margin:4px 0 0!important;font-weight:700;color:var(--ink,#0f1b33);width:100%}
 .t2-tbl{padding:4px 0!important;overflow:hidden}
-.t2-tr{display:grid;grid-template-columns:128px 76px minmax(250px,1fr) auto;}.t2-th{grid-template-columns:128px 76px auto 1fr!important;}@media (max-width:900px){.t2-th{display:flex!important;flex-wrap:wrap}.t2-th>span:nth-child(-n+2){display:none}.t2-thr{flex-wrap:wrap}}.t2-tr{align-items:center;gap:12px;padding:9px 16px;border-top:1px solid var(--line)}.t2-tr:first-child{border-top:none}
+.t2-tr{display:grid;grid-template-columns:200px 78px minmax(0,1fr) auto}.t2-th{grid-template-columns:200px 78px auto 1fr!important}.t2-tr{align-items:center;gap:12px;padding:9px 16px;border-top:1px solid var(--line)}.t2-tr:first-child{border-top:none}
 .t2-th{font-size:12px;color:var(--muted);font-weight:700;padding-top:8px;padding-bottom:8px}.t2-thr{text-align:right}
-.t2-nm{display:flex;align-items:center;gap:4px 6px;min-width:0;flex-wrap:wrap}.t2-nm .pin,.t2-nm [class*=pin]{font-size:11px}.t2-nm b{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;font-size:15px}
+.t2-nm{display:flex;align-items:center;gap:4px 6px;min-width:0;flex-wrap:wrap}.t2-nm .pin,.t2-nm [class*=pin]{font-size:11px}.t2-nm b{cursor:pointer;font-size:15px;line-height:1.3;text-underline-offset:3px}.t2-nm b:hover{text-decoration:underline}
 .t2-stk{font-size:11px;font-weight:800;background:#fde68a;color:#78350f;border-radius:6px;padding:1px 5px}
 .t2-st{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;border-radius:999px;padding:4px 8px;font-size:12.5px;font-weight:800;white-space:nowrap}
 .t2-st.ab{background:#fde8e8;color:#b42318}.t2-st.ok{background:#dcfce7;color:#166534}.t2-st.ch{background:#065f46;color:#fff}.t2-st.pend{background:#fef3c7;color:#92400e}.t2-st.pr{background:#dbeafe;color:#1e40af}.t2-st.none{background:color-mix(in srgb,var(--line) 60%,transparent);color:var(--muted)}
@@ -1092,17 +1092,23 @@ body[data-p51-role=s] .sx-skipl{background:repeating-linear-gradient(135deg,var(
 .t2-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t2-3 textarea{min-height:84px}
 .t2-wks{display:flex;flex-wrap:wrap;gap:5px}.t2-wks button{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:7px;padding:3px 7px;font-size:12px;font-weight:700;background:var(--panel)}.t2-wks button.has{background:#dcfce7;border-color:#86efac;color:#14532d}.t2-wks button.on{background:var(--accent,#1e40af);color:#fff;border-color:var(--accent,#1e40af)}
 @media (max-width:900px){.t2-now[style*=hidden]{display:none}.t2-chs{height:auto}.t2-chs:empty{display:none}.t2-grid{grid-template-columns:1fr}.t2-left{display:grid;grid-template-columns:1fr 1fr}.t2-wk,.t2-leg{grid-column:1/-1}
- .t2-tr{grid-template-columns:1fr auto;gap:8px 10px;padding:12px 14px}.t2-heat{grid-column:1/-1}.t2-acts{grid-column:1/-1}.t2-3{grid-template-columns:1fr}.t2-head h1{font-size:20px}}
+ .t2-3{grid-template-columns:1fr}.t2-head h1{font-size:20px}}
 .t2-head{flex-wrap:wrap}.t2-cls{margin:0!important;display:inline-flex!important;flex-wrap:wrap}.t2-cls button small{margin-left:5px;opacity:.65;font-weight:600}.t2-cls button.warn{color:#b42318}.t2-cls button.warn.on{background:#b42318;color:#fff}
 .t2-clsrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.t2-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}.t2-bar>.sp{flex:1}.t2-bar .t2-tabs{margin:0!important}
 .t2-wkp{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;gap:6px;align-items:center}.t2-wkp select{width:100%;min-width:0;font-size:13px;padding:6px 22px 6px 8px;margin:0}.t2-wkp .t2-b{min-width:34px;padding:0}
 .t2-now{width:100%;margin-top:6px}
 .t2-chs{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5;height:36px;overflow:hidden}.t2-chs div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.t2-nm{flex-wrap:nowrap!important}.t2-nm2{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}.t2-nm2>*:not(b){margin-left:0!important}
+.t2-nm{flex-wrap:nowrap!important}.t2-nm2{display:flex;align-items:center;gap:7px;min-width:0}.t2-nm2 b{min-width:0}.t2-nm2 .pin-h{flex:none;margin:0!important;font-size:10.5px;line-height:1.5;padding:2px 4px}.t2-sum{display:inline-flex;color:var(--muted);font-size:14px}
+.t2-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.t2-top>.t2-clsrow,.t2-top>.t2-bar{margin:0;min-width:0}
+.p52-roster .lrow>.mono{flex:none;width:20px;text-align:right}
+/* 学生管理的一行：电脑一行放完；笔电窄一点名字栏缩小；iPad 分两行（进度条自己一行，按钮不会被切掉）；手机三行 */
+@media (max-width:1340px){.t2-tr{grid-template-columns:156px 78px minmax(0,1fr) auto}.t2-th{grid-template-columns:156px 78px auto 1fr!important}}
+@media (max-width:1260px){.t2-tr{grid-template-columns:minmax(0,1fr) auto auto;gap:9px 12px;padding:11px 16px}.t2-tr>.t2-st{min-width:78px}.t2-tr>.t2-heat{grid-column:1/-1;grid-row:2}.t2-th{display:flex!important;flex-wrap:wrap}.t2-th>span:nth-child(-n+2){display:none}.t2-th .t2-thr{margin-left:auto}}
+@media (max-width:620px){.t2-tr{grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;padding:10px 14px}.t2-tr>.t2-st{min-width:0}.t2-tr>.t2-heat{grid-row:auto}.t2-tr>.t2-acts{grid-column:1/-1}.t2-th .t2-thr{width:100%;margin:0;justify-content:space-between}.t2-th .t2-thr>.btn[style*=hidden]{display:none}.t2-top{gap:10px}.t2-acts .t2-b{position:relative}.t2-acts .t2-b::after{content:"";position:absolute;inset:-5px -3px}}
 .t2-heat i.h-rv{background:transparent!important;border:1.5px dashed #60a5fa;cursor:default}.t2-heat i.h-fn{background:#e9d5ff!important;cursor:default}.t2-heat i.h-f{opacity:.55}.t2-heat i.h-cx{background:repeating-linear-gradient(45deg,#fecaca 0 2px,transparent 2px 4px)!important;cursor:default}.t2-heat i.h-ov{background:transparent!important;border:1px solid var(--line);cursor:default}
 .t2-thr{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap;white-space:nowrap}.t2-thr .t2-only{width:auto;margin:0!important;font-size:12.5px}
 .t2-yr{display:inline-flex;align-items:center;gap:6px}.t2-legtip{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-bottom:6px}.t2-legtip i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.t2-legtip i.h-c{background:#059669}.t2-legtip i.h-b{background:#6ee7b7}.t2-legtip i.h-p{background:#b45309}.t2-legtip i.h-a{border:1.5px solid #3b82f6}.t2-legtip i.h-x{background:#cbd5e1}.t2-legtip i.h-rv{border:1.5px dashed #60a5fa}.t2-legtip i.h-fn{background:#e9d5ff}.t2-legtip i.h-cx{background:repeating-linear-gradient(45deg,#fecaca 0 2px,transparent 2px 4px)}.t2-legtip i.h-ov{border:1px solid #cbd5e1}
+.t2-legtip i.h-c{background:#059669}.t2-legtip i.h-b{background:#6ee7b7}.t2-legtip i.h-p{background:#f59e0b}.t2-legtip i.h-a{border:1.5px solid #3b82f6}.t2-legtip i.h-x{background:#cbd5e1}.t2-legtip i.h-rv{border:1.5px dashed #60a5fa}.t2-legtip i.h-fn{background:#e9d5ff}.t2-legtip i.h-cx{background:repeating-linear-gradient(45deg,#fecaca 0 2px,transparent 2px 4px)}.t2-legtip i.h-ov{border:1px solid #cbd5e1}
 .r2-tbl{padding:4px 0!important;overflow:hidden;min-width:0}
 .r2-tr{display:grid;grid-template-columns:36px minmax(110px,1fr) 128px 58px minmax(84px,150px) 166px;align-items:center;gap:12px;padding:9px 16px;font-size:13.5px}
 .r2-row{border-top:1px solid var(--line)}.r2-th{font-size:12px;color:var(--muted);font-weight:700}.r2-row.off{opacity:.55}.r2-row.open{background:color-mix(in srgb,var(--accent,#1e40af) 4%,transparent)}
@@ -1205,7 +1211,7 @@ html.dark .s2-warn{background:#3a3000;color:#ffe9a8;border-color:#7a6300}html.da
 @media (max-width:900px){.s2-cal .mc-grid{grid-auto-rows:56px}.s2-grid{grid-template-columns:1fr;gap:10px}.s2-left{display:contents}.s2-day{flex:none;order:1}.s2-cal{order:2}.s2-prog{order:3}.s2-time{order:4}.s2-head{gap:10px}.s2-tools{width:100%;flex-wrap:wrap}}
 #topbar{flex-wrap:nowrap!important}@media (max-width:520px){#topbar .ibtn:not(.v861-logout){width:40px!important;height:40px!important;min-width:40px!important;padding:0!important}#topbar .brand>span{font-size:15px;white-space:nowrap}#topbar .brand small{display:none}#topbar{gap:6px!important}}.chat-top{position:relative}.chat-top .chat-top-dot{display:none;position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--card,#fff)}.chat-top.has .chat-top-dot{display:block}
 </style>
-<link rel="stylesheet" href="ui-refresh.css?v=121">
+<link rel="stylesheet" href="ui-refresh.css?v=122">
 <!-- Version-paired navigation and icons: always load with this HTML, even with old cached base CSS. -->
 <style id="p51-critical">
 /* Phase 5.1: local, theme-aware line icons. Decorative; labels stay textual. */
@@ -1971,12 +1977,14 @@ function challengesOf(level, week) {
   return String(text).split("★").slice(1).map(function (p) { return p.trim().replace(/^\/+|\/+$/g, "").trim(); }).filter(Boolean).slice(0, 2);
 }
 // cls（可以不给）：有班的话，标出这个班「本周」和每一周的上课日期（用班的实际安排，不是日历周）
-function weekOptions(level, selected, withGeneral, cls) {
+// short（学生管理的窄格子）：选中的那一课只写「📍 W4 · 01/23」，课名在格子下面已经有；打开下拉时其他课照样有课名
+function weekOptions(level, selected, withGeneral, cls, short) {
   var h = withGeneral ? '<option value=""' + (!selected ? " selected" : "") + ">通用（不分周）</option>" : "";
   var today = typeof todayMYT === "function" ? todayMYT() : "";
   WEEKS.forEach(function (w) {
     var t = level ? topicOf(level, w) : "", d = cls ? String((cls.sessions || {})[w] || "") : "";
-    var tag = cls && cls.week === w ? "📍本周 " : (d && d === today ? "今天 " : "");
+    var tag = cls && cls.week === w ? (short ? "📍 " : "📍本周 ") : (d && d === today ? "今天 " : "");
+    if (short && w === selected) t = "";
     h += '<option value="' + w + '"' + (w === selected ? " selected" : "") + ">" + tag + w + (d ? " · " + d.slice(5).replace("-", "/") : "") + (t ? " · " + esc(t) : "") + "</option>";
   });
   return h;
@@ -3262,7 +3270,7 @@ function trackerClass() {
 }
 function setTrackerCls(id) { UI.trackerCls = id; UI.week = ""; UI.picks = {}; UI.pickMode = false; UI.bulk = false; UI.ubPicks = {}; UI.rosterQ = ""; try { localStorage.setItem("iot_tracker_cls", id); } catch (e) {} pageTracker(); }
 function attendFix(cid, w) { UI.trackerCls = cid; UI.trackerTab = "progress"; UI.week = w; UI.onlyTodo = false; UI.picks = {}; UI.bulk = false; if (location.hash === "#/t/tracker") pageTracker(); else go("#/t/tracker"); }
-/* V9.0 学生管理的导航：第一行 标题 + 班级；第二行 分页 + 按钮（聊天页也用同一个） */
+/* V9.0 学生管理的导航：第一行 标题 + 按钮；第二行 班级 + 分页（放不下才换行；聊天页也用同一个） */
 function trkNavHTML(c, tab, ip) {
   var act = classesByNow().filter(function (x) { return !x.archived && !x.demo; });
   var arc = classesByNow().filter(function (x) { return x.archived && !x.demo && studentsOf(x).length; });
@@ -3279,7 +3287,7 @@ function trkNavHTML(c, tab, ip) {
   }).join("") + "</div>";
   var tools = '<div class="row t2-tools">' + (ip ? ip.btn : "") + '<button class="btn ghost sm" type="button" onclick="exportExcel()">导出 Excel</button>'
     + (c && inCls ? '<button class="btn sm" type="button" onclick="addStudentSheet(' + jsq(c.id) + ')">＋ 加学生</button>' : "") + "</div>";
-  return '<div class="t2-head"><h1>👥 学生管理</h1><span class="sp"></span>' + tools + '</div><div class="t2-clsrow">' + seg + '</div><div class="t2-bar">' + t + "</div>" + (ip ? ip.box : "");
+  return '<div class="t2-head"><h1>👥 学生管理</h1><span class="sp"></span>' + tools + '</div><div class="t2-top"><div class="t2-clsrow">' + seg + '</div><div class="t2-bar">' + t + "</div></div>" + (ip ? ip.box : "");
 }
 function setTrackerTab(t) { UI.trackerTab = t; UI.picks = {}; UI.pickMode = false; UI.bulk = false; pageTracker(); }
 function pageTracker() {
@@ -3357,7 +3365,7 @@ function studentsHTML(c) {
     h += '<div class="lrow" data-sid="' + esc(s.id) + '"' + (rmatch(s) ? "" : " hidden") + ' data-roster-search="' + esc([s.name,s.grade,s.school].filter(Boolean).join(" ")) + '" style="animation-delay:' + Math.min(i * 20, 300) + 'ms">'
       + (UI.pickMode ? '<input type="checkbox" class="pickbox" aria-label="选 ' + esc(s.name) + '"' + (UI.picks[s.id] ? " checked" : "") + ' onchange="rosterPick(' + jsq(s.id) + ',this.checked)">' : '<span class="muted mono">' + (i + 1) + "</span>")
       + '<div class="sp"><button type="button" class="nm p52-name" onclick="openStudent(' + jsq(s.id) + ')">' + esc(s.name) + '</button><div class="muted" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc([ageText(s), s.school, s.start_date ? "开课 " + s.start_date : ""].filter(Boolean).join(" · ") || "—") + "</div></div>"
-      + pinHTML(s) + "</div>";
+      + pinHTML(s, true) + "</div>";
   });
   return h + '</div><div id="p52RosterEmpty"' + (nShow ? " hidden" : "") + '>' + emptyState("search", "没有符合的学生", "换个名字试试，或清空搜索。", '<button class="btn ghost" type="button" onclick="filterTeacherRoster(\'\');$(\'p52RosterSearch\').value=\'\'">清空搜索</button>') + "</div>";
 }
@@ -3626,15 +3634,15 @@ function trk2HTML(c) {
   var chs = challengesOf(c.level, wk);
   var wn = weekNum(wk), pw = wn > 1 ? "W" + (wn - 1) : "", nw = wn < 36 ? "W" + (wn + 1) : "";
   var pick = '<div class="t2-wkp"><button class="t2-b" type="button"' + (pw ? ' onclick="setWeek(' + jsq(pw).replace(/"/g, "&quot;") + ')"' : " disabled") + ' aria-label="上一课">‹</button>'
-    + '<select onchange="setWeek(this.value)" aria-label="看哪一课">' + weekOptions(c.level, wk, false, c) + "</select>"
+    + '<select onchange="setWeek(this.value)" aria-label="看哪一课">' + weekOptions(c.level, wk, false, c, true) + "</select>"
     + '<button class="t2-b" type="button"' + (nw ? ' onclick="setWeek(' + jsq(nw).replace(/"/g, "&quot;") + ')"' : " disabled") + ' aria-label="下一课">›</button></div>'
 ;
   var left = '<div class="card t2-wk">' + pick + '<div class="t2-topic">' + esc(topicOf(c.level, wk) || "") + (((c.sessions || {})[wk]) ? ' <small>' + esc(String(c.sessions[wk]).slice(5).replace("-", "/")) + "</small>" : "") + "</div>"
     + '<div class="t2-chs" title="' + esc(chs.map(function (x, i) { return "★" + (i + 1) + " " + x; }).join("\n")) + '">' + chs.map(function (x, i) { return "<div>★" + (i + 1) + " " + esc(x) + "</div>"; }).join("") + "</div></div>"
     + '<div class="card t2-m"><small>出席</small><b>' + st.present + " / " + n + "</b></div>"
-    + '<div class="card t2-m"><small>完成</small><b>' + st.done + " / " + n + "</b>" + (st.pend ? '<button type="button" class="t2-pend" onclick="navPendingWeek(' + jsq(c.id) + "," + jsq(wk) + ')">🟡 ' + st.pend + " 个待检查 ›</button>" : "") + "</div>"
+    + '<div class="card t2-m"><small>完成</small><b>' + st.done + " / " + n + "</b>" + (st.pend ? '<button type="button" class="t2-pend" onclick="navPendingWeek(' + jsq(c.id) + "," + jsq(wk) + ')">' + st.pend + " 个待检查 ›</button>" : "") + "</div>"
     ;
-  if (!n) return '<div class="t2-grid"><div class="t2-left">' + left + '</div><div class="card">' + emptyState("none", "这个班还没有学生", "按右上角「＋ 加学生」，或「📋 名单」导入。") + "</div></div>";
+  if (!n) return '<div class="t2-grid"><div class="t2-left">' + left + '</div><div class="card">' + emptyState("none", "这个班还没有学生", "按右上角「＋ 加学生」，或「名单」导入。") + "</div></div>";
   var skipW = Array.isArray(c.skip) ? c.skip : [], offW = typeof schOff === "function" ? schOff(c.level) : [];
   var ses = trk2Sessions(c);
   var rows = list.map(function (x) {
@@ -3647,14 +3655,14 @@ function trk2HTML(c) {
       var cls = rk >= 2 ? "h-c" : rk === 1 ? "h-b" : q.pending ? "h-p" : q.attend === "缺" ? "h-x" : isPresent(q.attend) ? "h-a" : r.fut ? "h-f" : "";
       return '<i class="' + cls + (w === wk ? " cur" : "") + '" data-s="' + esc(x.id) + '" data-w="' + w + '" title="' + esc(r.tip) + '" onclick="heatPick(' + sid + ",'" + w + "')\"></i>";
     }).join("");
-    return '<div class="t2-tr"><div class="t2-nm">' + (UI.bulk ? bkTrkCB(x) : "") + '<div class="t2-nm2"><b onclick="openStudent(' + sid + ')" title="打开学生资料">' + esc(x.name) + "</b>" + pinTag(x) + "</div>"
-      + (p.stuck ? '<span class="t2-stk" title="' + esc(p.stuck) + '">卡</span>' : "") + (p.ai_summary ? '<span title="总结写好了">📝</span>' : "") + "</div>"
+    return '<div class="t2-tr"><div class="t2-nm">' + (UI.bulk ? bkTrkCB(x) : "") + '<div class="t2-nm2"><b onclick="openStudent(' + sid + ')" title="打开学生资料">' + esc(x.name) + "</b>" + pinTag(x, true) + "</div>"
+      + (p.stuck ? '<span class="t2-stk" title="' + esc(p.stuck) + '">卡</span>' : "") + (p.ai_summary ? '<span class="t2-sum" title="总结写好了">' + uiIcon("clipboard") + "</span>" : "") + "</div>"
       + '<button type="button" class="t2-st ' + stt[0] + '" onclick="heatPick(' + sid + ",'" + wk + "')\">" + stt[1] + "</button>"
       + '<div class="heat t2-heat" style="grid-template-columns:repeat(' + Math.max(1, ses.length) + ',minmax(0,1fr))">' + heat + "</div>"
-      + '<div class="t2-acts"><button type="button" class="t2-b" title="写总结" onclick="openCell(' + sid + ')">✎</button><button type="button" class="t2-b" title="聊天" onclick="chatWith(' + sid + ')">💬</button><button type="button" class="t2-b" title="挑战程序" onclick="openStudent(' + sid + ",'mats')\">🧩</button>"
+      + '<div class="t2-acts"><button type="button" class="t2-b" title="写总结" aria-label="写总结" onclick="openCell(' + sid + ')">' + uiIcon("edit") + '</button><button type="button" class="t2-b" title="聊天" aria-label="聊天" onclick="chatWith(' + sid + ')">' + uiIcon("message") + '</button><button type="button" class="t2-b" title="挑战程序" aria-label="挑战程序" onclick="openStudent(' + sid + ",'mats')\">" + uiIcon("puzzle") + "</button>"
       + '<button type="button" class="t2-b t2-code" title="看这一堂的 Code" onclick="viewStudentCode(' + sid + "," + jsq(wk) + ')">看 Code</button></div></div>';
   }).join("");
-  var right = '<div class="card t2-tbl"><div class="t2-tr t2-th"><span>学生</span><span>' + esc(wk) + '</span><span class="t2-yr">' + esc(trk2SesLabel(c, ses)) + ' ' + tipI('<div class="t2-legtip"><span><i class="h-c"></i>挑战</span><span><i class="h-b"></i>基础</span><span><i class="h-p"></i>待检查</span><span><i class="h-a"></i>出席，还没完成</span><span><i class="h-x"></i>缺席</span><span><i class="h-rv"></i>复习课</span><span><i class="h-fn"></i>成品化</span><span><i class="h-cx"></i>停课</span><span><i class="h-ov"></i>空的上课日</span></div>滑到格子上会显示日期、课程、挑战。') + '</span><span class="t2-thr">' + '<button class="btn ghost sm" type="button" onclick="setWeek(' + jsq(c.week || "W1").replace(/"/g, "&quot;") + ')"' + (c.week && c.week !== wk ? "" : ' style="visibility:hidden"') + '>📍 回到 ' + esc(c.week || "") + '</button>' + '<label class="t2-only"><input type="checkbox"' + (UI.onlyTodo ? " checked" : "") + ' onchange="UI.onlyTodo=this.checked;UI.picks={};pageTracker()"> 只看未完成</label><button class="btn ' + (UI.bulk ? "" : "ghost ") + 'sm" type="button" onclick="bkTrkToggle()" title="一次改很多位的出席 / 完成度">' + (UI.bulk ? "✓ 完成批量" : "☑ 批量") + "</button></span></div>" + (rows || '<div class="muted" style="padding:14px 16px">都完成了 👍</div>') + "</div>";
+  var right = '<div class="card t2-tbl"><div class="t2-tr t2-th"><span>学生</span><span>' + esc(wk) + '</span><span class="t2-yr">' + esc(trk2SesLabel(c, ses)) + ' ' + tipI('<div class="t2-legtip"><span><i class="h-c"></i>挑战</span><span><i class="h-b"></i>基础</span><span><i class="h-p"></i>待检查</span><span><i class="h-a"></i>出席，还没完成</span><span><i class="h-x"></i>缺席</span><span><i class="h-rv"></i>复习课</span><span><i class="h-fn"></i>成品化</span><span><i class="h-cx"></i>停课</span><span><i class="h-ov"></i>空的上课日</span></div>滑到格子上会显示日期、课程、挑战。') + '</span><span class="t2-thr">' + '<button class="btn ghost sm" type="button" onclick="setWeek(' + jsq(c.week || "W1").replace(/"/g, "&quot;") + ')"' + (c.week && c.week !== wk ? "" : ' style="visibility:hidden"') + '>📍 回到 ' + esc(c.week || "") + '</button>' + '<label class="t2-only"><input type="checkbox"' + (UI.onlyTodo ? " checked" : "") + ' onchange="UI.onlyTodo=this.checked;UI.picks={};pageTracker()"> 只看未完成</label><button class="btn ' + (UI.bulk ? "" : "ghost ") + 'sm" type="button" onclick="bkTrkToggle()" title="一次改很多位的出席 / 完成度">' + (UI.bulk ? "完成批量" : "批量") + "</button></span></div>" + (rows || '<div class="muted" style="padding:14px 16px">都完成了 👍</div>') + "</div>";
   return '<div class="t2-grid"><div class="t2-left">' + left + "</div>" + right + "</div>" + (UI.bulk ? bkTrkBarHTML(c, wk) : "");
 }
 function trk2More(btn, sid) {
