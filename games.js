@@ -1345,14 +1345,17 @@ async function doDemoTransfer(cid, mid) {
 /* =====================================================================
    course.json：放 Supabase 私人空间（不放公开的 GitHub repo）
    ===================================================================== */
-var COURSE_SRC = "";
+var COURSE_SRC = "", COURSE_MISS = false;   // COURSE_MISS：不是没有课程，是网络 / 资料库出错没载到
 async function loadCourseFromCloud() {
   COURSE = null; COURSE_SRC = "";
+  var miss = false;
   // 新的做法：课程表在数据库（📘 课程编辑页改）。还没导入 / 还没跑 setup_course.sql → 退回 course.json
-  try {
-    var g = await sb.rpc("course_get");
-    if (!g.error && g.data && g.data.curriculum) { COURSE = g.data; COURSE_SRC = "db"; }
-  } catch (e) { COURSE = null; }
+  for (var i = 0; i < 3; i++) {
+    var g; try { g = await sb.rpc("course_get"); } catch (e) { g = { error: e }; }
+    miss = !!g.error && !/PGRST202|42883/.test(g.error.code || "");   // 没装这个功能不算出错
+    if (!miss) { if (!g.error && g.data && g.data.curriculum) { COURSE = g.data; COURSE_SRC = "db"; } break; }
+    if (i < 2) await new Promise(function (r) { setTimeout(r, 500 * (i + 1)); });
+  }
   if (!COURSE) try {
     var d = await sb.storage.from(ASSETS).download("course.json");
     if (!d.error) { COURSE = JSON.parse(await d.data.text()); COURSE_SRC = "cloud"; }
@@ -1363,7 +1366,21 @@ async function loadCourseFromCloud() {
       if (r.ok) { COURSE = await r.json(); COURSE_SRC = "repo"; }
     } catch (e) {}
   }
+  COURSE_MISS = miss && !COURSE;
   CURR = buildCurriculum((COURSE && COURSE.curriculum) || {});
+}
+// 学生「今日」页：没载到就直接讲，不要默默少掉挑战
+function courseMissHTML() {
+  return COURSE_MISS ? '<div class="crs-miss" role="alert"><span>⚠ ' + esc(studentText("课程资料没载到，挑战可能没显示。", "Lesson info didn't load, so challenges may be missing.")) + '</span><button type="button" class="btn sm" id="crsRetry" onclick="courseRetry()">' + esc(studentText("重试", "Retry")) + "</button></div>" : "";
+}
+var COURSE_RT = false;
+async function courseRetry(auto) {
+  if (COURSE_RT || STU.busy) return; COURSE_RT = true;
+  var epoch = SESSION_EPOCH, b = $("crsRetry"); if (b) b.disabled = true;
+  try { await loadCourseFromCloud(); } finally { COURSE_RT = false; if ($("crsRetry")) $("crsRetry").disabled = false; }
+  if (!sessionAlive(epoch)) return;
+  if (COURSE_MISS) { if (!auto) toast(studentText("还是载不到，看一下网络。", "Still not loading. Check the network."), true); return; }
+  if (location.hash === "#/s/submit" && !STU.busy) { saveDraft(); await stuSubmit(); }
 }
 async function repoCourseStillThere() {
   try { var r = await fetch("course.json?check=" + Date.now(), { cache: "no-store" }); return r.ok && /json/i.test(r.headers.get("content-type") || ""); } catch (e) { return false; }

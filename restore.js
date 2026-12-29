@@ -118,8 +118,12 @@ function rstErr(e) {
   if (/statement timeout|canceling statement|lock timeout/i.test(m)) return "资料库太忙，这次没做成，什么都没改。等一下再试。";
   return friendlyDbError(e);
 }
+// 今天正在上课的班（昨天忘了按下课的不算，跟资料库一样）
+function rstLive() { return (T.classes || []).filter(function (c) { return c.open && !c.archived && c.date === todayMYT(); }).map(function (c) { return c.name; }); }
 async function rstMode(k) {
   if (RST.busy || !RST.doc) return;
+  var on = k === "replace" ? rstLive() : [];
+  if (on.length) { RST.mode = k; RST.seq++; RST.pv = { err: on.join("、") + " 正在上课，下课再做。" }; rstPaint(); return; }
   RST.mode = k; RST.pv = null; RST.busy = true; var my = ++RST.seq; rstPaint();
   var r; try { r = await sb.rpc("backup_restore", { p_doc: RST.doc, p_mode: k, p_dry: true }); } catch (e) { r = { error: e }; }
   if (my !== RST.seq) return;
@@ -134,20 +138,21 @@ function rstPvHTML() {
   if (p.err) return '<div class="err">' + esc(p.err) + "</div>";
   var g = rstGroups(p.tables || {}), back = p.students_back || [], gone = p.students_gone || [], h = "";
   if (p.mode === "add") {
-    var add = g.filter(function (x) { return x[1] > 0; }), rel = rstRelinked(p), cf = rstCodeFilled(p);
+    var add = g.filter(function (x) { return x[1] > 0; }), rel = rstRelinked(p), cf = rstCodeFilled(p), blank = Number((p.tables || {})._code_blank) || 0;
     if (!add.length && !cf && !Number((p.tables || {})._relinked)) return '<div class="okbox">没有东西不见，不用还原。</div>';
     h = '<div class="rst-h">会补回</div>' + (back.length ? '<div class="rst-names">👤 ' + rstNames(back) + "</div>" : "")
       + '<div class="rst-chips">' + add.map(function (x) { return "<span>" + x[0] + " <b>＋" + x[1] + "</b></span>"; }).join("") + (rel ? "<span>学生放回原班 <b>" + rel + "</b></span>" : "") + (cf ? "<span>补回 Code／Log <b>" + cf + "</b> 份</span>" : "") + "</div>"
-      + (RST.doc.with_code ? "" : '<div class="muted" style="margin-top:8px">这份是 latest.json：补回的提交没有 Code 内容。之后再用 daily_日期.json 补一次，Code 就会填回来。</div>')
+      + (RST.doc.with_code ? (blank ? '<div class="muted" style="margin-top:8px">补完还有 ' + blank + " 份 .ino 没有 Code，这份备份里也没有。换别天的 daily 再试。</div>" : "")
+        : '<div class="muted" style="margin-top:8px">这份是 latest.json：补回的提交没有 Code 内容。daily_日期.json 里有同一次提交的，再补一次就会填回来；没有的就找不回。</div>')
       + '<div class="acts"><button class="btn" type="button" id="rstGo" onclick="rstGo()">补回这些</button></div>';
     return h;
   }
-  var diff = g.filter(function (x) { return x[2] !== x[3]; }), live = (T.classes || []).filter(function (c) { return c.open && !c.archived; });
+  var diff = g.filter(function (x) { return x[2] !== x[3]; }), live = rstLive();
   return '<div class="rst-h">会变回 ' + esc(fmtTime(p.exported_at)) + " 的样子</div>"
     + (gone.length ? '<div class="rst-names bad">👤 会不见的学生：' + rstNames(gone) + "</div>" : "") + (back.length ? '<div class="rst-names">👤 会回来的学生：' + rstNames(back) + "</div>" : "")
     + (diff.length ? '<div class="rst-chips">' + diff.map(function (x) { return "<span" + (x[3] < x[2] ? ' class="bad"' : "") + ">" + x[0] + " <b>" + x[2] + " → " + x[3] + "</b></span>"; }).join("") + "</div>" : "")
     + '<div class="muted" style="margin-top:8px">笔数一样的，内容也会变回那时候。</div>'
-    + (live.length ? '<div class="err">⚠ ' + live.map(function (c) { return esc(c.name); }).join("、") + " 正在上课，下课再做。</div>" : "")
+    + (live.length ? '<div class="err">⚠ ' + live.map(esc).join("、") + " 正在上课，下课再做。</div>" : "")
     + '<div class="acts"><button class="btn red" type="button" id="rstGo" onclick="rstGo()"' + (live.length ? " disabled" : "") + ">整份换回去</button></div>";
 }
 async function rstGo() {

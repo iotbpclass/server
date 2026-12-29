@@ -205,6 +205,9 @@ input[type=file]{padding:8px 10px;font-size:14px;cursor:pointer}
 .hero h1{font-size:26px;letter-spacing:1px}
 .login{max-width:430px;margin:0 auto}
 .pinbox{font-family:var(--mono);font-size:26px;letter-spacing:10px;text-align:center}
+.pinhide{-webkit-text-security:disc}
+.pinlb{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.pineye{background:none;border:0;padding:8px 2px 5px;margin:0;font:inherit;font-size:13px;font-weight:600;color:var(--accent);cursor:pointer}
 .err{background:var(--bad-soft);color:var(--bad);border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:700;font-size:14px}
 .okbox{background:var(--ok-soft);color:var(--ok);border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:700;font-size:14px}
 .who{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--accent);border-radius:18px;padding:10px 14px;margin:12px 0;box-shadow:0 0 22px var(--glow)}
@@ -1201,7 +1204,7 @@ html.dark .s2-warn{background:#3a3000;color:#ffe9a8;border-color:#7a6300}html.da
 @media (max-width:900px){.s2-cal .mc-grid{grid-auto-rows:56px}.s2-grid{grid-template-columns:1fr;gap:10px}.s2-left{display:contents}.s2-day{flex:none;order:1}.s2-cal{order:2}.s2-prog{order:3}.s2-time{order:4}.s2-head{gap:10px}.s2-tools{width:100%;flex-wrap:wrap}}
 #topbar{flex-wrap:nowrap!important}@media (max-width:520px){#topbar .ibtn:not(.v861-logout){width:40px!important;height:40px!important;min-width:40px!important;padding:0!important}#topbar .brand>span{font-size:15px;white-space:nowrap}#topbar .brand small{display:none}#topbar{gap:6px!important}}.chat-top{position:relative}.chat-top .chat-top-dot{display:none;position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--card,#fff)}.chat-top.has .chat-top-dot{display:block}
 </style>
-<link rel="stylesheet" href="ui-refresh.css?v=117">
+<link rel="stylesheet" href="ui-refresh.css?v=118">
 <!-- Version-paired navigation and icons: always load with this HTML, even with old cached base CSS. -->
 <style id="p51-critical">
 /* Phase 5.1: local, theme-aware line icons. Decorative; labels stay textual. */
@@ -2086,9 +2089,9 @@ function stuMore() {
 function stuPinSheet() {
   var T2 = function (zh, en) { return studentText(zh, en); };
   var b = openSheet("<h2>🔑 " + T2("改登入 PIN", "Change login PIN") + '</h2><div class="muted">' + T2("改了之后，下次登入就要用新的 PIN。老师那边看到的也会变成新的。", "Next time you log in, use the new PIN. Your teacher will see the new one too.") + "</div>"
-    + "<label>" + T2("现在的 PIN", "Current PIN") + '</label><input id="pnOld" class="pinbox" inputmode="numeric" maxlength="6" autocomplete="off">'
-    + "<label>" + T2("新的 PIN（6 位数字）", "New PIN (6 digits)") + '</label><input id="pnNew" class="pinbox" inputmode="numeric" maxlength="6" autocomplete="off">'
-    + "<label>" + T2("再输入一次", "Type it again") + '</label><input id="pnNew2" class="pinbox" inputmode="numeric" maxlength="6" autocomplete="off">'
+    + pinLabel(T2("现在的 PIN", "Current PIN"), ["pnOld", "pnNew", "pnNew2"]) + '<input id="pnOld" class="pinbox pinhide" inputmode="numeric" maxlength="6" autocomplete="off">'
+    + '<label for="pnNew">' + T2("新的 PIN（6 位数字）", "New PIN (6 digits)") + '</label><input id="pnNew" class="pinbox pinhide" inputmode="numeric" maxlength="6" autocomplete="off">'
+    + '<label for="pnNew2">' + T2("再输入一次", "Type it again") + '</label><input id="pnNew2" class="pinbox pinhide" inputmode="numeric" maxlength="6" autocomplete="off">'
     + '<div id="pnErr"></div><div class="acts"><button class="btn" id="pnGo">' + T2("改好了", "Save") + "</button></div>");
   b.querySelector("#pnGo").onclick = async function () {
     var o = b.querySelector("#pnOld").value.trim(), n = b.querySelector("#pnNew").value.trim(), n2 = b.querySelector("#pnNew2").value.trim(), e = b.querySelector("#pnErr");
@@ -2397,6 +2400,15 @@ var V87_IC = {
   teacher: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'
 };
+// PIN 打了变圆点，旁边可以按「显示」。不用 type=password：不然 Chrome 会问要不要记住密码，共用电脑会记到别人的
+function pinLabel(text, ids) {
+  return '<div class="pinlb"><label for="' + ids[0] + '">' + esc(text) + '</label><button type="button" class="pineye" aria-pressed="false" onclick="pinEye(this,\'' + ids.join(",") + '\')">👁 ' + esc(studentText("显示", "Show")) + "</button></div>";
+}
+function pinEye(btn, ids) {
+  var on = btn.getAttribute("aria-pressed") !== "true"; btn.setAttribute("aria-pressed", on);
+  btn.textContent = on ? "🙈 " + studentText("隐藏", "Hide") : "👁 " + studentText("显示", "Show");
+  ids.split(",").forEach(function (id) { if ($(id)) $(id).classList.toggle("pinhide", !on); });
+}
 function loginShell(kind, card) {
   var en = LANG === "en" && kind !== "teacher";
   var hero = kind === "teacher"
@@ -2409,9 +2421,9 @@ function renderStudentLogin() {
   var app = $("app");
   app.innerHTML = loginShell("stu", loginTabs() + '<h2 class="v87-h">' + esc(tx("stu_login")) + '</h2><div class="muted v87-sub">' + esc(tx("stu_sub")) + "</div>"
     + (LOGIN_MSG ? '<div class="okbox">' + esc(LOGIN_MSG) + "</div>" : "")
-    + "<label>" + esc(tx("name")) + '</label><input id="lgName" autocomplete="off" autocapitalize="words" placeholder="' + esc(tx("name_ph")) + '">'
+    + '<label for="lgName">' + esc(tx("name")) + '</label><input id="lgName" autocomplete="off" autocapitalize="words" placeholder="' + esc(tx("name_ph")) + '">'
     + '<div class="v87-hint">' + esc(LANG === "en" ? "If the name is wrong you can't sign in — ask your teacher." : "名字打错会登不进去，可以问老师") + "</div>"
-    + "<label>" + esc(tx("pin")) + '</label><input id="lgPin" class="pinbox" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••">'
+    + pinLabel(tx("pin"), ["lgPin"]) + '<input id="lgPin" class="pinbox pinhide" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••">'
     + '<div id="lgErr"></div><button class="btn wide v87-go" id="lgGo" onclick="studentLogin()">' + esc(tx("go")) + "</button>"
     + v87TeacherLink());
   // 记住这台装置上次登入的名字；换人用的话，点一下名字就会整个选起来直接改
@@ -2454,8 +2466,8 @@ async function studentLogin() {
   } finally { AUTH_BUSY = false; }
 }
 function renderTeacherLogin() {
-  $("app").innerHTML = loginShell("teacher", '<h2 class="v87-h">老师账号</h2><label>Email</label><input id="tEmail" type="email" autocomplete="username">'
-    + '<label>密码</label><input id="tPass" type="password" autocomplete="current-password">'
+  $("app").innerHTML = loginShell("teacher", '<h2 class="v87-h">老师账号</h2><label for="tEmail">Email</label><input id="tEmail" type="email" autocomplete="username">'
+    + '<label for="tPass">密码</label><input id="tPass" type="password" autocomplete="current-password">'
     + '<div id="tErr">' + (LOGIN_MSG ? '<div class="err">' + esc(LOGIN_MSG) + '</div>' : '') + '</div><button class="btn wide v87-go" id="tGo" onclick="teacherLogin()">登入</button>'
     + '<div class="v87-alt"><a href="#/login" onclick="LOGIN_TAB=\'stu\'">' + V87_IC.back + '学生登入</a></div>');
   $("tPass").addEventListener("keydown", function (e) { if (e.key === "Enter") teacherLogin(); });
@@ -2479,8 +2491,8 @@ function clearSessionState() {
   if(window.PetRoom4B)PetRoom4B.stop(true);
   stopRealtime(); if (typeof syncStop === "function") syncStop(); clearTimeout(_rtTimer); clearTimeout(_chkTimer); clearTimeout(window._cq);
   clearTimeout(STU.helpTimer); clearInterval(STU.meTimer);
-  if (STU.mb) STU.mb.photos.forEach(function (p) { URL.revokeObjectURL(p.url); });
-  STU = { mates: null, partners: [], help: null, helpTimer: null, week: [], meTimer: null, mb: { file: null, photos: [] }, th: null };
+  Object.values(STU.mbs || {}).forEach(function (b) { b.photos.forEach(function (p) { URL.revokeObjectURL(p.url); }); });
+  STU = { mates: null, partners: [], help: null, helpTimer: null, week: [], meTimer: null, mb: { file: null, photos: [] }, mbs: {}, th: null };
   CL.uid = null; CL.lib = null; CL_T = null;
   try { var pk = partnerKey(); if (pk) sessionStorage.removeItem(pk); sessionStorage.removeItem("iot_partners"); } catch (e) {}
   ME = null; T = null; S = null;
@@ -2557,6 +2569,7 @@ async function bootSession() {
   ME = w.data;
   restorePartners();
   if (ME.role === "student" || ME.role === "demo" || ME.role === "teacher") await Promise.all([loadCourseFromCloud(), loadPetItems()]);
+  if (ME && ME.role === "teacher" && COURSE_MISS) toast("⚠ 课程资料没载到（网络问题）。重新整理一次。", true);
   if (!sessionAlive(epoch)) return;
   if (ME.role === "student" || ME.role === "demo") {
     if (idleTooLong()) { await logout(tx("idle_out")); return; }
@@ -2578,8 +2591,8 @@ function pinFirstSheet() {
   if (!ME || !ME.pin_new || document.getElementById("pfNew")) return;
   var T2 = function (zh, en) { return studentText(zh, en); };
   var b = openSheet("<h2>🔑 " + T2("先设你自己的 PIN", "Set your own PIN first") + '</h2><div class="muted">' + T2("你现在用的是老师给的预设 PIN。换一个只有你知道的 6 位数字，下次登入就用新的。记好哦（可以告诉爸妈）。", "You're using the default PIN from your teacher. Pick a 6-digit PIN only you know — use it next time you log in.") + "</div>"
-    + "<label>" + T2("新的 PIN（6 位数字）", "New PIN (6 digits)") + '</label><input id="pfNew" class="pinbox" inputmode="numeric" maxlength="6" autocomplete="off">'
-    + "<label>" + T2("再输入一次", "Type it again") + '</label><input id="pfNew2" class="pinbox" inputmode="numeric" maxlength="6" autocomplete="off">'
+    + pinLabel(T2("新的 PIN（6 位数字）", "New PIN (6 digits)"), ["pfNew", "pfNew2"]) + '<input id="pfNew" class="pinbox pinhide" inputmode="numeric" maxlength="6" autocomplete="off">'
+    + '<label for="pfNew2">' + T2("再输入一次", "Type it again") + '</label><input id="pfNew2" class="pinbox pinhide" inputmode="numeric" maxlength="6" autocomplete="off">'
     + '<div class="muted" style="font-size:12.5px;margin-top:6px">' + T2("不能用 111111、123456 这种太容易猜的。", "No easy ones like 111111 or 123456.") + "</div>"
     + '<div id="pfErr"></div><div class="acts"><button class="btn" id="pfGo">' + T2("设好了", "Save") + '</button><button class="btn ghost" id="pfOut">' + T2("不是我，登出", "Not me — log out") + "</button></div>",
     function () { if (ME && ME.pin_new) setTimeout(pinFirstSheet, 60); });
@@ -5189,10 +5202,13 @@ function persistPartners() { try { var k = partnerKey(); if (k) sessionStorage.s
 // 草稿按「学生 + Level + 班 + W」分开存：W1 的 Code 不会跑进 W2 的框（v220）
 function draftPre() { return ME && ME.id ? "iot_draft_" + ME.id + "_" + (ME.level || "") + "_" : ""; }
 function draftKeyNow() { return ME && ME.id ? draftPre() + (ME.class_id || "") + "_" + (ME.class_week || "") : null; }
-// 画面开着时老师换了 W：框里的字还是上一课的 → 存回画面打开时那一格，不能存进新的 W
-function draftKey() { return ME && ME.id && STU.draftK && STU.draftK.indexOf(draftPre()) === 0 ? STU.draftK : draftKeyNow(); }
+// 画面是哪一课画出来的，就一直存回那一课（老师换 W、换班、升 Level 都一样），重画以后才换格子
+function draftKey() { return ME && ME.id && STU.draftK && STU.draftK.indexOf("iot_draft_" + ME.id + "_") === 0 ? STU.draftK : draftKeyNow(); }
+function draftWk(k) { return String(k || "").split("|")[0].split("_").pop(); }   // 格子名字最后一段就是 W
 function draftBind() {
-  STU.draftK = draftKeyNow();
+  var now = draftKeyNow();
+  if (now !== STU.draftK) STU.kind = "";   // 换了一课：.ino / mBlock 看那一课自己存的，不带上一课选的
+  STU.draftK = now;
   try {   // 以前没分课的旧草稿、放超过 60 天的 → 清掉
     if (ME && ME.id) localStorage.removeItem("iot_draft_" + ME.id);
     for (var i = localStorage.length - 1; i >= 0; i--) {
@@ -5201,29 +5217,32 @@ function draftBind() {
     }
   } catch (e) {}
 }
-// 同一个学生、同一个 Level、同一班的其他课，最近存过的那份
-function draftOther() {
-  var best = null, now = draftKey(), pre = draftPre() + ((ME || {}).class_id || "") + "_";
+// 同一个学生、同一个 Level、同一班的其他课存过的草稿
+function draftOthers() {
+  var out = [], now = draftKey(), pre = draftPre() + ((ME || {}).class_id || "") + "_";
   try {
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i); if (!k || k === now || k.indexOf(pre) !== 0) continue;
-      var x = JSON.parse(localStorage.getItem(k) || "{}") || {};
-      if (x.t && (!best || x.t > best.t)) best = x;
+      var x = JSON.parse(localStorage.getItem(k) || "{}") || {}; if (x.t) out.push({ k: k, d: x });
     }
   } catch (e) {}
-  return best;
+  return out;
 }
-// 打到一半老师才换 W（例如开错课）：不会不见，半天内可以一键拿回来
+function draftLast() { return draftOthers().sort(function (a, b) { return b.d.t - a.d.t; }).map(function (o) { return o.d; })[0] || null; }
+// 打到一半老师才换 W（例如开错课）：不会不见，6 小时内可以一键拿回来
+var BACK_MS = 6 * 36e5;
 function draftBackCode(o) { return !o ? "" : (o.code || "").trim() ? o.code : Object.values(o.codes || {}).filter(function (c) { return (c || "").trim(); })[0] || ""; }
+function draftBackFrom() { return draftOthers().filter(function (o) { return o.d.at && Date.now() - o.d.at < BACK_MS && draftBackCode(o.d); }).sort(function (a, b) { return b.d.at - a.d.at; })[0] || null; }
+function backBtn(fn, zh, en) { return '<button type="button" class="btn ghost sm" id="sBack" style="margin-top:6px;margin-right:6px" onclick="' + fn + '()">↩ ' + esc(studentText(zh, en)) + "</button>"; }
 function draftBackHTML(d) {
-  if ((d.code || "").trim()) return "";
-  var o = draftOther();
-  return draftBackCode(o) && o.at && Date.now() - o.at < 6 * 36e5 ? '<button type="button" class="btn ghost sm" id="sBack" style="margin-top:6px;margin-right:6px" onclick="draftTake()">↩ ' + esc(LANG === "en" ? "Get back the code I just typed" : "拿回刚才打的 Code") + "</button>" : "";
+  var o = (d.code || "").trim() ? null : draftBackFrom();
+  return o ? backBtn("draftTake", "拿回刚才打的 " + draftWk(o.k) + " Code", "Get back the " + draftWk(o.k) + " code I just typed") : "";
 }
 function draftTake() {
-  var o = draftOther(), box = $("sCode"); if (STU.busy || !o || !box) return;
-  if (box.value.trim()) { toast(LANG === "en" ? "The box already has code." : "框里已经有 Code 了，先清空再拿。", true); return; }
-  box.value = draftBackCode(o); saveDraft(); if ($("sBack")) $("sBack").remove();
+  var o = draftBackFrom(), box = $("sCode"); if (STU.busy || !box) return;
+  if (box.value.trim()) { toast(studentText("框里已经有 Code 了，先清空再拿。", "The box already has code."), true); return; }
+  if (o) { box.value = draftBackCode(o.d); saveDraft(); }
+  if ($("sBack")) $("sBack").remove();
 }
 function saveDraft() {
   if (!ME || !ME.id || !$("sSend")) return;
@@ -5240,7 +5259,7 @@ function saveDraft() {
 function loadDraft() {
   try {
     var k = draftKey(), raw = k && localStorage.getItem(k); if (raw) return JSON.parse(raw) || {};
-    var o = k && draftOther(); return o ? { kind: o.kind || "", board: o.board || "" } : {};
+    var o = k && draftLast(); return o ? { kind: o.kind || "", board: o.board || "" } : {};
   } catch (e) { return {}; }
 }
 async function refreshMe(strict) {
@@ -5392,13 +5411,13 @@ function studentTaskSwapCode() {
       localStorage.setItem(draftKey(), JSON.stringify(d));
     } catch (e) {}
   }
-  STU.draftTask = newT;
+  mbBind(newT); if ($("sKindBox") && newT !== oldT) $("sKindBox").innerHTML = subKindHTML(loadDraft());
 }
 function studentTaskPicked() { studentTaskSwapCode(); STU.taskChanged=true; if (ME.role === "student") pickTask(); else saveDraft(); studentUpdateTaskHint(true); }
 function studentUpdateTaskHint(changed) {
   var el=$("stTaskHint"), input=document.querySelector('input[name="task"]:checked'); if (!el || !input) return;
   var states=studentTaskStates(studentTasks(ME.role==="demo"),STU.week), st=states[input.value] || 0;
-  el.textContent = (st ? studentText("此任务已有作品。再次提交会替换同任务的作品，老师需要重新检查。","This task already has a submission. Resubmitting may replace it and require another check.") : studentText("确认选对任务，再贴代码或选文件。","Confirm the task before pasting code or selecting a file.")) + ((changed || STU.taskChanged) ? studentText(" 现有草稿内容保留，请核对是否属于新选的任务。"," Your draft is retained; check that it belongs to the selected task.") : "");
+  el.textContent = (st ? studentText("此任务已有作品。再次提交会替换同任务的作品，老师需要重新检查。","This task already has a submission. Resubmitting may replace it and require another check.") : studentText("确认选对任务，再贴代码或选文件。","Confirm the task before pasting code or selecting a file.")) + ((changed || STU.taskChanged) && (($("sLog") || {}).value || "").trim() ? studentText(" 串口 Log 里还有字，看一下是不是这个任务的。"," The serial log still has text; check that it belongs to this task.") : "");
 }
 function studentRefreshTaskStatus() {
   if (location.hash !== "#/s/submit" || !ME) return;
@@ -5448,8 +5467,10 @@ async function stuSubmit(force) {
   if (!sessionAlive(epoch) || location.hash !== "#/s/submit") return;
   draftBind();
   var d = loadDraft(), tasks = studentTasks(false), subd = studentTaskStates(tasks,STU.week), curTask = studentTaskChoice(tasks,subd,d);
+  mbBind(curTask);
   var openLayer=v861CurrentLayer(), restoreLayer=(!force&&!STU.busy&&STU.renderContext===submissionContext()&&openLayer)?openLayer.id:"";
   var h = '<div id="v861Page">' + v861TodayHead(tasks,subd);
+  h += courseMissHTML();
   if (typeof trTodayBanner === "function") h += trTodayBanner();
   if (!ME.class_id || ME.archived) { app.innerHTML = h + '<div class="card"><div class="err">' + esc(t2(ME.archived?"st_arch":"st_noclass")) + "</div></div></div>"; return; }
   h += '<div id="v861Adopt"></div><div id="v861HelpNotice" role="status" class="v861-helpnotice" hidden></div><div id="v861Notice" role="status"></div><div class="v861-layout">'+v861TaskList(tasks,subd,curTask)+'<aside class="v861-aside">'+v861Activities()+(!ME.in_class&&typeof stuNextFill==="function"?'<div id="stNextClass"></div>':"")+'</aside></div></div>';
@@ -5474,7 +5495,6 @@ async function stuSubmit(force) {
   app.innerHTML = h;
   if(openLayer&&!restoreLayer&&!force&&$("v861Notice")) $("v861Notice").textContent=studentText("课堂状态已更新，请重新选择任务并核对草稿。","Classroom status updated. Select your task again and check the draft.");
   if(d.task && d.task!==curTask)STU.taskChanged=true;
-  STU.draftTask = (document.querySelector('input[name="task"]:checked') || {}).value || "";
   pickTask(true); studentUpdateTaskHint(false); v861DrawerTitle();
   refreshQuizBanner(); refreshDailyBanner(false); if (typeof refreshPracBanner === "function") refreshPracBanner();
   if (!ME.in_class && typeof stuNextFill === "function") stuNextFill();
@@ -5482,6 +5502,7 @@ async function stuSubmit(force) {
   clearInterval(STU.meTimer);
   STU.meTimer = setInterval(async function () {
     if (STU.busy || STU.todayBusy || STU.confirmTask || location.hash !== "#/s/submit" || !ME || ME.role !== "student" || document.visibilityState !== "visible") return;
+    if (COURSE_MISS) { courseRetry(true); return; }
     var was = submissionContext() + "|" + ME.finishing;
     var epoch = SESSION_EPOCH;
     try { await refreshMe(); } catch (e) { return; }
@@ -5555,7 +5576,7 @@ async function submitWork(demo) {
   if (!ME || LOGGING_OUT || STU.busy || !$("sSend") || $("sSend").disabled) return;
   var epoch = SESSION_EPOCH, context = submissionContext(), kind = demo ? "ino" : subKind();
   var code = kind === "ino" ? $("sCode").value : "", task = (document.querySelector('input[name="task"]:checked') || {}).value || (demo ? "T1" : "基础");
-  var mb = STU.mb.file, pictures = STU.mb.photos.slice(), keep = !demo && !!($("sKeep") && $("sKeep").checked);
+  var box = STU.mb, mb = box.file, pictures = box.photos.slice(), keep = !demo && !!($("sKeep") && $("sKeep").checked);
   if (kind === "ino" && !code.trim()) { submissionMessage(t2("need_code"), true); return; }
   if (kind === "mblock" && !mb) { submissionMessage(t4("need_mb"), true); return; }
   var payload = { p_task: task, p_board: $("sBoard").value, p_problem: $("sProb").value, p_code: code, p_log: ($("sLog") || {}).value || "", p_partners: STU.partners.slice() };
@@ -5612,7 +5633,7 @@ async function submitWork(demo) {
     submissionUncertain(retryKey, false);
     if (keep) keepNote = await keepCopy(kind, task, code, mb, result.week || ME.class_week, epoch, result.review ? result.date : null, result.day_kind);
     if (!valid()) return;
-    STU.mb.photos.forEach(function (p) { URL.revokeObjectURL(p.url); }); STU.mb = {file: kind === "mblock" ? null : STU.mb.file, photos: []};
+    box.photos.forEach(function (p) { URL.revokeObjectURL(p.url); }); box.photos = []; if (kind === "mblock") box.file = null;
     var text = (result.updated ? t2("updated") : t2("sent")) + "  " + result.class_name + " · " + (demo ? result.task_name : (result.review ? rvName(result.day_kind) + " " + rvMD(result.date) : result.week) + " · " + taskLabelS(result.task));
     if (result.home) text += "\n" + t2("sent_home");
     if (result.partners && result.partners.length) text += "\n👥 " + t2("with") + result.partners.join("、");
@@ -5778,8 +5799,8 @@ function loginTabs() {   // D01：身份卡（学生 / 体验班），下面一�
 function renderDemoLogin() {
   $("app").innerHTML = loginShell("stu", loginTabs() + '<h2 class="v87-h">' + esc(t3("tab_demo").replace(/^\S+\s/, "")) + '</h2><div class="muted v87-sub">' + esc(t3("demo_sub")) + "</div>"
     + (LOGIN_MSG ? '<div class="okbox">' + esc(LOGIN_MSG) + "</div>" : "")
-    + "<label>" + esc(t3("demo_code")) + '</label><input id="dmCode" class="pinbox" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">'
-    + "<label>" + esc(tx("name")) + '</label><input id="dmName" autocomplete="off" autocapitalize="words">'
+    + '<label for="dmCode">' + esc(t3("demo_code")) + '</label><input id="dmCode" class="pinbox" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">'
+    + '<label for="dmName">' + esc(tx("name")) + '</label><input id="dmName" autocomplete="off" autocapitalize="words">'
     + '<div id="dmErr"></div><button class="btn wide v87-go" id="dmGo" onclick="demoLogin()">' + esc(t3("demo_go")) + "</button>"
     + v87TeacherLink());
   $("dmCode").addEventListener("input", function () { this.value = this.value.replace(/\D/g, "").slice(0, 6); });
@@ -5815,7 +5836,7 @@ async function demoSubmitPage(force) {
   if (!sessionAlive(epoch) || location.hash !== "#/s/submit") return;
   draftBind();
   var d = loadDraft(), names = demoTaskNames(ME.demo_tasks), tasks=studentTasks(true), states=studentTaskStates(tasks,STU.week);
-  var curTask = studentTaskChoice(tasks,states,d);
+  var curTask = studentTaskChoice(tasks,states,d); mbBind(curTask);
   var h = whoHTML() + studentTodayHTML(true);
   if (ME.archived) { app.innerHTML = h + '<div class="card"><div class="err">' + esc(t3("d_ended")) + "</div></div>"; return; }
   h += '<div class="card ' + (ME.in_class ? "glow" : "") + '">' + (ME.in_class ? '<div class="okbox" style="margin:0">✅ ' + esc(ME.class_name) + "</div>" : '<div class="err" style="margin:0">' + esc(t3("d_not_open")) + "</div>")
@@ -6909,9 +6930,10 @@ document.addEventListener("drop", function (e) {
   subDropFiles(fs);
 });
 async function subDropFiles(fs) {
-  var epoch = SESSION_EPOCH;
+  var epoch = SESSION_EPOCH, k = subWhere();
   for (var i = 0; i < fs.length; i++) {
     if (!sessionAlive(epoch) || STU.busy || location.hash !== "#/s/submit") return;
+    if (subMoved(k)) return;
     var f = fs[i], e = extOf(f.name);
     if (e === "ino") { if (subKind() !== "ino") setSubKind("ino"); await subInoFile(f); }
     else if (e === "mblock") subMbFile(f);
@@ -6921,48 +6943,73 @@ async function subDropFiles(fs) {
 }
 
 /* ---------- 交 Code 页：Arduino / mBlock ---------- */
-STU.mb = { file: null, photos: [] };
+STU.mb = { file: null, photos: [] }; STU.mbs = {};
+// 选好的 mBlock 文件和照片：每一课、每个任务各放一格。换课或换任务，不会把旧的带过去
+function subWhere() { return (draftKey() || "") + "|" + (STU.draftTask || ""); }
+function mbBind(task) {
+  STU.draftTask = task || ""; var k = subWhere();
+  STU.mbs = STU.mbs || {}; if (!STU.mbs[k]) STU.mbs[k] = { file: null, photos: [], k: k, at: 0 };
+  STU.mb = STU.mbs[k];
+}
+function mbHas(b) { return !!(b && (b.file || b.photos.length)); }
+function mbBackFrom() {
+  if (mbHas(STU.mb)) return null;
+  var here = draftKey(), pre = draftPre() + ((ME || {}).class_id || "") + "_";
+  return Object.values(STU.mbs || {}).filter(function (b) { return mbHas(b) && b.k.indexOf(pre) === 0 && b.k.split("|")[0] !== here && Date.now() - b.at < BACK_MS; }).sort(function (a, b) { return b.at - a.at; })[0] || null;
+}
+function mbBackHTML() {
+  var o = mbBackFrom(), w = o && draftWk(o.k); if (!o) return "";
+  return o.file ? backBtn("mbTake", "拿回刚才选的 " + w + " 文件", "Get back the " + w + " file I just picked") : backBtn("mbTake", "拿回刚才的 " + w + " 照片", "Get back my " + w + " photos");
+}
+function mbTake() {
+  var o = mbBackFrom(); if (STU.busy) return;
+  if (o) { STU.mb.file = o.file; STU.mb.photos = o.photos; STU.mb.at = Date.now(); o.file = null; o.photos = []; }
+  setSubKind(subKind());
+}
+// 选文件的视窗开着时课堂换了 → 不放进新的那一课，请他再选一次
+function subMoved(k) { if (k === subWhere()) return false; toast(studentText("课堂刚刚换了，请再选一次文件。", "The class just changed. Please pick the file again."), true); return true; }
+function subPick(accept, fn, multi) { var k = subWhere(); clPickFile(accept, function (x) { if (!subMoved(k)) fn(x); }, multi); }
 function subKind() { var d = loadDraft(); return STU.kind || d.kind || (ME && ME.level === "L1" ? "mblock" : "ino"); }
 function subKindHTML(d) {
   var k = subKind();
   var h = '<div class="seg" style="margin-top:10px" role="tablist"><button type="button" class="' + (k === "ino" ? "on" : "") + '" onclick="setSubKind(\'ino\')">' + esc(t4("kind_ino")) + '</button><button type="button" class="' + (k === "mblock" ? "on" : "") + '" onclick="setSubKind(\'mblock\')">' + esc(t4("kind_mb")) + "</button></div>";
   if (k === "ino") return h + '<textarea class="code big" id="sCode" spellcheck="false" style="margin-top:8px" aria-label="' + esc(t2("code")) + '" placeholder="' + esc(t2("code_ph")) + '" oninput="saveDraft()">' + esc(d.code || "") + "</textarea>"
-    + draftBackHTML(d) + '<button type="button" class="btn ghost sm" style="margin-top:6px" onclick="clPickFile(\'.ino\',subInoFile)">' + esc(t4("up_ino")) + "</button>" + subPhotosHTML();
+    + draftBackHTML(d) + '<button type="button" class="btn ghost sm" style="margin-top:6px" onclick="subPick(\'.ino\',subInoFile)">' + esc(t4("up_ino")) + "</button>" + subPhotosHTML();
   var f = STU.mb.file;
-  return h + '<button type="button" class="dropz' + (f ? " got" : "") + '" onclick="clPickFile(\'.mblock\',subMbFile)"><span class="fi">🧩</span><span class="sp"><b>' + esc(f ? t4("picked_mb") + f.name : t4("pick_mb")) + "</b>"
+  return h + '<button type="button" class="dropz' + (f ? " got" : "") + '" onclick="subPick(\'.mblock\',subMbFile)"><span class="fi">🧩</span><span class="sp"><b>' + esc(f ? t4("picked_mb") + f.name : t4("pick_mb")) + "</b>"
     + (f ? '<small class="muted">' + esc(fmtSize(f.size)) + "</small>" : "") + "</span></button>"
-    + subPhotosHTML();
+    + mbBackHTML() + subPhotosHTML();
 }
 // 拍成品（.ino、mBlock 都可以）：老师检查时可以挑好的放进家长月报
 function subPhotosHTML() {
   return '<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap" id="sPhotos">' + STU.mb.photos.map(function (p, i) { return '<span class="thumb"><img src="' + p.url + '" alt=""><button type="button" onclick="subPhotoDel(' + i + ')" aria-label="✕">✕</button></span>'; }).join("")
-    + (STU.mb.photos.length < 3 ? '<button type="button" class="btn ghost sm" onclick="clPickFile(\'image/*\',subPhotosAdd,true)">' + esc(t4("add_photo")) + "</button>" + tipI(esc(t4("photo_tip"))) : "") + "</div>";
+    + (STU.mb.photos.length < 3 ? '<button type="button" class="btn ghost sm" onclick="subPick(\'image/*\',subPhotosAdd,true)">' + esc(t4("add_photo")) + "</button>" + tipI(esc(t4("photo_tip"))) : "") + "</div>";
 }
 function setSubKind(k) { if (STU.busy) return; saveDraft(); STU.kind = k; saveDraft(); var b = $("sKindBox"); if (b) b.innerHTML = subKindHTML(loadDraft()); }
 async function subInoFile(file) {
   if (STU.busy) return;
-  var epoch = SESSION_EPOCH;
+  var epoch = SESSION_EPOCH, k = subWhere();
   if (extOf(file.name) !== "ino") { alertBox(t4("not_ino")); return; }
-  try { var code = await readText(file); if (sessionAlive(epoch) && !STU.busy && location.hash === "#/s/submit" && $("sCode")) { $("sCode").value = code; saveDraft(); } }
+  try { var code = await readText(file); if (sessionAlive(epoch) && subMoved(k)) return; if (sessionAlive(epoch) && !STU.busy && location.hash === "#/s/submit" && $("sCode")) { $("sCode").value = code; saveDraft(); } }
   catch (e) { if (sessionAlive(epoch)) alertBox(errText(e)); }
 }
 function subMbFile(file) {
   if (STU.busy) return;
   if (extOf(file.name) !== "mblock") { alertBox(t4("bad_mb")); return; }
   if (file.size > 3 * 1024 * 1024) { alertBox(t4("too_big")); return; }
-  STU.mb.file = file; setSubKind("mblock");
+  STU.mb.file = file; STU.mb.at = Date.now(); setSubKind("mblock");
 }
-async function subPhotoAdd(file) {
+async function subPhotoAdd(file, to) {
   if (STU.busy) return;
-  var epoch = SESSION_EPOCH;
-  if (STU.mb.photos.length >= 3) { alertBox(t4("max3")); return; }
-  try { var b = await clCompress(file); if (!sessionAlive(epoch) || STU.busy || location.hash !== "#/s/submit" || STU.mb.photos.length >= 3) return; STU.mb.photos.push({ blob: b, url: URL.createObjectURL(b) }); setSubKind(subKind()); } catch (e) { alertBox(errText(e)); }
+  var epoch = SESSION_EPOCH, box = to || STU.mb;   // 压缩要一点时间：先记住是放哪一课的
+  if (box.photos.length >= 3) { alertBox(t4("max3")); return; }
+  try { var b = await clCompress(file); if (!sessionAlive(epoch) || STU.busy || location.hash !== "#/s/submit" || box.photos.length >= 3) return; box.photos.push({ blob: b, url: URL.createObjectURL(b) }); box.at = Date.now(); if (box === STU.mb) setSubKind(subKind()); } catch (e) { alertBox(errText(e)); }
 }
 // 6.1 修：一次可以选好几张（最多凑到 3 张，多的不收）
 async function subPhotosAdd(files) {
-  var room = 3 - STU.mb.photos.length;
+  var box = STU.mb, room = 3 - box.photos.length;
   if (files.length > room) toast(t4("max3"), true);
-  for (var i = 0; i < files.length && i < room; i++) await subPhotoAdd(files[i]);
+  for (var i = 0; i < files.length && i < room; i++) await subPhotoAdd(files[i], box);
 }
 function subPhotoDel(i) { if (STU.busy || !STU.mb.photos[i]) return; URL.revokeObjectURL(STU.mb.photos[i].url); STU.mb.photos.splice(i, 1); setSubKind(subKind()); }
 

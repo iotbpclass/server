@@ -676,8 +676,8 @@ body.compact .grid{gap:8px}
 /* D01：登入页 */
 body:not([data-p51-role]):not(.printpage){background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--accent,#0e7490) 16%,transparent) 1px,transparent 0),linear-gradient(180deg,color-mix(in srgb,var(--accent,#0e7490) 7%,var(--bg)) 0,var(--bg) 420px);background-size:22px 22px,100% 100%;background-attachment:fixed}
 .card.login{counter-reset:lgstep}
-.card.login>label{display:flex;align-items:center;gap:8px}
-.card.login>label::before{counter-increment:lgstep;content:counter(lgstep);display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent,#0e7490);color:#fff;font-size:11.5px;font-weight:900;flex:none}
+.card.login>label,.card.login>.pinlb>label{display:flex;align-items:center;gap:8px}
+.card.login>label::before,.card.login>.pinlb>label::before{counter-increment:lgstep;content:counter(lgstep);display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent,#0e7490);color:#fff;font-size:11.5px;font-weight:900;flex:none}
 .lg-roles button{display:flex;flex-direction:column;align-items:center;gap:1px;padding-top:7px;padding-bottom:7px;line-height:1.2}
 .lg-roles button small{font-size:11px;font-weight:600;opacity:.75}
 .card.login .btn.wide:disabled{opacity:.85;cursor:progress}
@@ -2104,8 +2104,8 @@ body:has(#app .v861-layer:not([hidden])){overflow:hidden}
 .v87-login{--accent:var(--v87);--accent-soft:var(--v87-soft)}
 .v87-login .card.login .btn.v87-go{background:var(--v87);border-color:var(--v87);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--v87) 28%,transparent)}
 .dark .v87-login .card.login .btn.v87-go{color:#14111f}
-.v87-login .card.login>label::before{background:var(--v87)}
-.dark .v87-login .card.login>label::before{color:#14111f}
+.v87-login .card.login>label::before,.v87-login .card.login>.pinlb>label::before{background:var(--v87)}
+.dark .v87-login .card.login>label::before,.dark .v87-login .card.login>.pinlb>label::before{color:#14111f}
 
 /* V8.8.8 成品照片：老师挑进月报 + 学生管理 📷 照片 */
 .v888-ph{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
@@ -2119,3 +2119,6 @@ html[data-theme=dark] .v888-star.on{background:#4a3a0e;border-color:#a8822a;colo
 .v888-sub{margin:4px 0 6px}
 .v888-tag{font-size:11px;padding:1px 7px;margin-left:4px;vertical-align:1px}
 @media (max-width:520px){.v888-ph figure{width:calc(50% - 5px)}.v888-ph img{width:100%;height:auto;aspect-ratio:4/3}}
+/* v221：课程资料没载到 */
+.crs-miss{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:11px 14px;border-radius:13px;background:var(--panel);border:1px solid var(--warn);font-size:14px}
+.crs-miss .btn{flex:none}
