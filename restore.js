@@ -139,7 +139,9 @@ function rstPvHTML() {
   var g = rstGroups(p.tables || {}), back = p.students_back || [], gone = p.students_gone || [], h = "";
   if (p.mode === "add") {
     var add = g.filter(function (x) { return x[1] > 0; }), rel = rstRelinked(p), cf = rstCodeFilled(p), blank = Number((p.tables || {})._code_blank) || 0;
-    if (!add.length && !cf && !Number((p.tables || {})._relinked)) return '<div class="okbox">没有东西不见，不用还原。</div>';
+    // 没有整笔不见，但有作品缺 Code：要讲出来，不能说「没有东西不见」
+    if (!add.length && !cf && !Number((p.tables || {})._relinked)) return blank ? '<div class="rst-line"><span>⚠ 没有整笔不见的，但有 <b>' + blank + "</b> 份 .ino 没有 Code，" + (RST.doc.with_code ? "这份备份里也没有。换别天的 daily 再试。" : "latest.json 本来就不带 Code。用 daily_日期.json 再试。") + "</span></div>"
+      : '<div class="okbox">没有东西不见，不用还原。</div>';
     h = '<div class="rst-h">会补回</div>' + (back.length ? '<div class="rst-names">👤 ' + rstNames(back) + "</div>" : "")
       + '<div class="rst-chips">' + add.map(function (x) { return "<span>" + x[0] + " <b>＋" + x[1] + "</b></span>"; }).join("") + (rel ? "<span>学生放回原班 <b>" + rel + "</b></span>" : "") + (cf ? "<span>补回 Code／Log <b>" + cf + "</b> 份</span>" : "") + "</div>"
       + (RST.doc.with_code ? (blank ? '<div class="muted" style="margin-top:8px">补完还有 ' + blank + " 份 .ino 没有 Code，这份备份里也没有。换别天的 daily 再试。</div>" : "")
@@ -172,7 +174,7 @@ async function rstGo() {
     await alertBox(net ? "连线断了，不确定有没有做完。\n重新整理看一下学生名单；没回来就再做一次，重做不会变两份。" : rstErr(r.error), net ? "连线断了" : "没有还原"); if (!net) rstPaint(); else location.reload(); return;
   }
   var add = 0; rstGroups(r.data.tables || {}).forEach(function (x) { add += x[1]; });
-  await rstDone(k === "add" ? "补回了 " + add + " 笔" + (rstCodeFilled(r.data) ? "，Code／Log " + rstCodeFilled(r.data) + " 份" : "") + ((r.data.students_back || []).length ? "，学生：" + r.data.students_back.join("、") : "") + "。" : "已经变回 " + fmtTime(doc.exported_at) + " 的样子。");
+  await rstDone(k === "add" ? "补回了 " + add + " 笔" + (rstCodeFilled(r.data) ? "，Code／Log " + rstCodeFilled(r.data) + " 份" : "") + (Number((r.data.tables || {})._code_blank) ? "，还有 " + r.data.tables._code_blank + " 份没有 Code" : "") + ((r.data.students_back || []).length ? "，学生：" + r.data.students_back.join("、") : "") + "。" : "已经变回 " + fmtTime(doc.exported_at) + " 的样子。");
 }
 // 资料整批换过了 → 整页重开，免得画面还留着旧的
 async function rstDone(t) { await alertBox(t + "\n24 小时内可以在「设定 → Google Drive 备份」按「反悔」。", "✅ 还原好了"); location.hash = "#/t/tracker"; location.reload(); }

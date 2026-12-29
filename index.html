@@ -207,7 +207,8 @@ input[type=file]{padding:8px 10px;font-size:14px;cursor:pointer}
 .pinbox{font-family:var(--mono);font-size:26px;letter-spacing:10px;text-align:center}
 .pinhide{-webkit-text-security:disc}
 .pinlb{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
-.pineye{background:none;border:0;padding:8px 2px 5px;margin:0;font:inherit;font-size:13px;font-weight:600;color:var(--accent);cursor:pointer}
+.pineye{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;min-width:64px;min-height:44px;margin:-9px 0 -6px;padding:0 4px;background:none;border:0;border-radius:10px;font:inherit;font-size:13px;font-weight:600;color:var(--accent);cursor:pointer}
+.pineye svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .err{background:var(--bad-soft);color:var(--bad);border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:700;font-size:14px}
 .okbox{background:var(--ok-soft);color:var(--ok);border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:700;font-size:14px}
 .who{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--accent);border-radius:18px;padding:10px 14px;margin:12px 0;box-shadow:0 0 22px var(--glow)}
@@ -1204,7 +1205,7 @@ html.dark .s2-warn{background:#3a3000;color:#ffe9a8;border-color:#7a6300}html.da
 @media (max-width:900px){.s2-cal .mc-grid{grid-auto-rows:56px}.s2-grid{grid-template-columns:1fr;gap:10px}.s2-left{display:contents}.s2-day{flex:none;order:1}.s2-cal{order:2}.s2-prog{order:3}.s2-time{order:4}.s2-head{gap:10px}.s2-tools{width:100%;flex-wrap:wrap}}
 #topbar{flex-wrap:nowrap!important}@media (max-width:520px){#topbar .ibtn:not(.v861-logout){width:40px!important;height:40px!important;min-width:40px!important;padding:0!important}#topbar .brand>span{font-size:15px;white-space:nowrap}#topbar .brand small{display:none}#topbar{gap:6px!important}}.chat-top{position:relative}.chat-top .chat-top-dot{display:none;position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--card,#fff)}.chat-top.has .chat-top-dot{display:block}
 </style>
-<link rel="stylesheet" href="ui-refresh.css?v=118">
+<link rel="stylesheet" href="ui-refresh.css?v=119">
 <!-- Version-paired navigation and icons: always load with this HTML, even with old cached base CSS. -->
 <style id="p51-critical">
 /* Phase 5.1: local, theme-aware line icons. Decorative; labels stay textual. */
@@ -2398,15 +2399,18 @@ var V87_IC = {
   stu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v4c0 1.5 2.5 3 5 3s5-1.5 5-3v-4"/></svg>',
   demo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10l8-6 8 6v10"/><path d="M9 20v-6h6v6"/></svg>',
   teacher: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
-  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'
+  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 5.8A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.7 3.4M6.3 7.3A16.5 16.5 0 0 0 2.5 12s3.5 6.5 9.5 6.5a9.7 9.7 0 0 0 4.9-1.3"/><path d="M4 4l16 16"/></svg>'
 };
+function pinEyeIn(on) { return (on ? V87_IC.eyeOff : V87_IC.eye) + "<span>" + esc(on ? studentText("隐藏", "Hide") : studentText("显示", "Show")) + "</span>"; }
 // PIN 打了变圆点，旁边可以按「显示」。不用 type=password：不然 Chrome 会问要不要记住密码，共用电脑会记到别人的
 function pinLabel(text, ids) {
-  return '<div class="pinlb"><label for="' + ids[0] + '">' + esc(text) + '</label><button type="button" class="pineye" aria-pressed="false" onclick="pinEye(this,\'' + ids.join(",") + '\')">👁 ' + esc(studentText("显示", "Show")) + "</button></div>";
+  return '<div class="pinlb"><label for="' + ids[0] + '">' + esc(text) + '</label><button type="button" class="pineye" aria-pressed="false" onclick="pinEye(this,\'' + ids.join(",") + '\')">' + pinEyeIn(false) + "</button></div>";
 }
 function pinEye(btn, ids) {
   var on = btn.getAttribute("aria-pressed") !== "true"; btn.setAttribute("aria-pressed", on);
-  btn.textContent = on ? "🙈 " + studentText("隐藏", "Hide") : "👁 " + studentText("显示", "Show");
+  btn.innerHTML = pinEyeIn(on);
   ids.split(",").forEach(function (id) { if ($(id)) $(id).classList.toggle("pinhide", !on); });
 }
 function loginShell(kind, card) {
