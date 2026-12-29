@@ -643,7 +643,7 @@ function petDraw(){
   if(!p.hospital) h+='<div class="p4b-controls"><div class="p4b-tools p4b-main"><button type="button" data-control="pause">'+PetRoom4B.icon('pause')+'<span>'+cT('暂停','Pause')+'</span>'+'</button>'+
     '<button type="button" data-control="rest">'+PetRoom4B.icon('rest')+'<span>'+cT('休息','Rest')+'</span>'+'</button><button type="button" data-control="play">'+PetRoom4B.icon('heart')+'<span>'+cT('互动','Interact')+'</span>'+'</button>'+
     '<button type="button" onclick="petEditRoom()">'+PetRoom4B.icon('decorate')+'<span>'+cT('布置','Decorate')+'</span>'+'</button></div><small data-status role="status">'+(mood==='weak'?cT('休息中','Resting'): '' )+'</small></div>';
-  if(p.hospital) h+='<div class="hospban">🏥 <b>'+esc(p.name)+'</b> '+cT('现在处于休息状态。<br>恢复方式（有空时再做即可）：<b>📝 每日 3 题答对 2 题</b>、<b>🕵️ 侦探 / 🔌 接线过关一题</b>（补做旧周也算）、或小游戏过一个 Boss 关。','is resting in hospital.<br>To bring it home (whenever you have time): <b>get 2 right in 📝 Daily 3</b>, <b>pass one 🕵️ detective / 🔌 wiring challenge</b> (old weeks count), or beat a Boss level in a mini game.')+'</div>';
+  if(p.hospital) h+='<div class="hospban">🏥 <b>'+esc(p.name)+'</b> '+cT('现在处于休息状态。<br>恢复方式（有空时再做即可）：<b>📝 每日 3 题答对 2 题</b>、<b>🕵️ 侦探 / 🔌 接线过关一题</b>（补做以前的课也算）、或小游戏过一个 Boss 关。','is resting in hospital.<br>To bring it home (whenever you have time): <b>get 2 right in 📝 Daily 3</b>, <b>pass one 🕵️ detective / 🔌 wiring challenge</b> (old weeks count), or beat a Boss level in a mini game.')+'</div>';
   else if(mood==='weak') h+='<div class="weakban">😣 '+esc(p.name)+' '+cT('健康值较低。可以喂食或通过 Boss 关恢复。','is low on health. Feed it or beat a Boss level to recover.')+'</div>';
   if(splitLayout) h+='</section><section class="v841-info">';
   h+='<div class="pbar v84-pbar">'+
@@ -990,47 +990,33 @@ function starsTab(t) {
   if (!t) { try { return localStorage.getItem("iot_stars_tab") || "rank"; } catch (e) { return "rank"; } }
   try { localStorage.setItem("iot_stars_tab", t); } catch (e) {}
   var g = $("gpg"); if (g) g.setAttribute("data-tab", t);
-  document.querySelectorAll('.gpg .seg button[data-t], .seg button[data-t]').forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-t") === t); });
+  document.querySelectorAll('.gpg .seg button[data-t]').forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-t") === t); });
   if (t === "rw" && typeof RW_OPEN !== "undefined" && !RW_OPEN) { RW_OPEN = true; if (typeof rwDraw === "function") rwDraw(); }
 }
-function stLayout() {
-  var g = $("gpg"); if (!g) return;
-  var W = document.createElement("div"); W.className = "qa-2 st-2";
-  var L = document.createElement("div"); L.className = "qa-l noproj";
-  var R = document.createElement("div"); R.className = "qa-r";
-  L.appendChild($("sum"));
-  var top = g.querySelector(".row.noproj"), og = top && top.querySelector("button");
-  if (top) og.insertAdjacentHTML("beforebegin", '<button class="btn ghost sm" onclick="starsProj(true)">📽 投影给学生看</button><button class="btn ghost sm" onclick="petWall(true)">🐾 宠物墙</button><button class="btn ghost sm" id="stRwBtn" onclick="starsTab(\'rw\')">⚡ 奖励能量</button>');
-  if (top) top.classList.add("st-top");
-  [g.querySelector(".seg"), $("rewardBox")].concat([].slice.call(g.querySelectorAll(".sbox"))).forEach(function (el) { if (el && el.parentNode === g) R.appendChild(el); });
-  W.appendChild(L); W.appendChild(R); g.appendChild(W);
-}
 function starsShell() {
-  $("app").innerHTML = '<div class="noproj">' + moreSeg("stars") + "</div>" + '<div class="gpg" id="gpg" data-tab="' + starsTab() + '">'
-    + '<div class="row noproj" style="margin-top:6px"><h1>⭐ 星星榜</h1><span class="sp"></span><button class="btn ghost sm" onclick="go(\'#/t/games\')">🎮 开放游戏</button></div>'
-    + '<div class="spills noproj" id="pills"></div>'
-    + '<div class="seg noproj" style="margin:6px 0 10px">' + [["rank", "🏆 排行"], ["games", "📋 每个游戏"], ["season", "🎊 节日"]].map(function (t) { return '<button data-t="' + t[0] + '" class="' + (starsTab() === t[0] ? "on" : "") + '" onclick="starsTab(\'' + t[0] + '\')">' + t[1] + "</button>"; }).join("") + "</div>"
-    + '<button class="btn ghost noproj tsec tab-rw" id="rwBtn" style="display:none;margin:4px 0 10px" onclick="RW_OPEN=!RW_OPEN;rwDraw()">⚡ 奖励能量</button>'
+  if (starsTab() === "rw") RW_OPEN = true;   // 上次停在奖励能量：直接打开，不会只剩下面的记录
+  var ip = infoPair("<b>排行</b>：学生在小游戏拿过最多几颗星（看答案拿到的不算）。每 10 秒自动更新。按一个学生，看他每个游戏几颗星。<br><b>每个游戏</b>：格子 = 拿到 / 总共。绿色 = 满星，黄色 = 还没满，· = 还没玩；灰色的游戏这个班还没开。宠物住院，在这里按「治好」。<br><b>节日</b>：打开了，学生的商店就会出现限定装扮；关掉就买不到（已经买的永远留着）。全部班一起。<br><b>奖励能量</b>：今天表现好？点名字，给多少，按发出去。学生可以拿去买装扮。");
+  var tools = '<button class="btn ghost sm" id="stProjBtn" onclick="starsProj(true)">' + uiIcon("monitor") + '投影</button><button class="btn ghost sm" onclick="petWall(true)">' + uiIcon("paw") + '宠物墙</button><button class="btn sm" id="stRwBtn" onclick="starsTab(\'rw\')">奖励能量</button>';
+  $("app").innerHTML = '<div class="noproj">' + moreSeg("stars", ip, tools) + "</div>" + '<div class="gpg" id="gpg" data-tab="' + starsTab() + '"><div class="qa-2 st-2" id="stGrid"><div class="qa-l noproj" id="sum"></div><div class="qa-r">'
+    + '<div class="seg noproj st-seg">' + [["rank", "排行"], ["games", "每个游戏"], ["season", "节日"]].map(function (t) { return '<button data-t="' + t[0] + '" class="' + (starsTab() === t[0] ? "on" : "") + '" onclick="starsTab(\'' + t[0] + '\')">' + t[1] + "</button>"; }).join("") + "</div>"
     + '<div class="sbox noproj rwbox tsec tab-rw" id="rewardBox" style="display:none">'
-    + '<h3><span>⚡ 奖励能量 <button class="btn ghost sm" onclick="RW_OPEN=false;rwDraw();starsTab(\'rank\')">收起</button></span>' + tipI("今天表现好？点名字，给多少，按发出去。学生可以拿去买装扮。") + '</h3>'
+    + '<h3><span>奖励能量</span><button class="btn ghost sm" onclick="RW_OPEN=false;rwDraw();starsTab(\'rank\')">收起</button></h3>'
     + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="mini" onclick="rwAll(true)">全班都选</button><button class="mini" onclick="rwAll(false)">全部不选</button></div>'
     + '<div id="rwNames" style="display:flex;gap:6px;flex-wrap:wrap"></div>'
     + '<div class="rwline"><b>多少：</b><span id="rwAmt"></span><input id="rwCustom" type="number" min="1" max="500" placeholder="自己打" style="width:90px" oninput="RW.amt=parseInt(this.value,10)||0;rwPaint()"></div>'
-    + '<div class="rwline"><b>🏅 专属装扮：</b><span id="rwItem"></span></div>'
-    + '<div class="rwline"><b>🧩 零件碎片：</b><span id="rwParts"></span>' + tipI("每人随机送几片（只会掉他已经学过的零件），学生下次打开互动会开扭蛋。") + '</div>'
+    + '<div class="rwline"><b>专属装扮：</b><span id="rwItem"></span></div>'
+    + '<div class="rwline"><b>零件碎片：</b><span id="rwParts"></span>' + tipI("每人随机送几片（只会掉他已经学过的零件），学生下次打开互动会开扭蛋。") + '</div>'
     + '<div class="rwline"><b>为什么：</b><span id="rwWhy"></span><input id="rwReason" maxlength="40" placeholder="可以不写（学生的宠物日记会看到）" style="flex:1;min-width:200px" oninput="RW.reason=this.value"></div>'
-    + '<button class="btn" id="rwGo" style="margin-top:12px" onclick="rwSend()">⚡ 发出去</button><div id="rwMsg" class="muted" style="margin-top:8px"></div></div>'
-    + '<div id="petWall" class="petwall" style="display:none"><div class="row"><h2 id="pwTitle" style="margin:0"></h2><span class="sp"></span><button class="btn ghost" onclick="petWall(false)">✕ 关掉</button></div><div id="pwGrid" class="pwgrid"></div></div>'
-    + '<div class="ssum noproj" id="sum"></div>'
-    + '<div class="sbox tsec tab-rank"><h3><span id="rkTitle">🏆 排行榜 ' + '<span class="noproj">' + tipI("学生在语法小游戏拿过最多几颗星（看答案拿到的不算）。每 10 秒自动更新。") + "</span>" + '</span><span class="noproj stools"><label><input type="checkbox" id="onlyOpen" onchange="starsDraw()" checked> 只算已开放的游戏</label></span><button class="mini" id="exitProj" style="display:none" onclick="starsProj(false)">✕ 退出投影（Esc）</button></h3><div class="gt" id="gtabs"></div><div id="rank"></div></div>'
+    + '<button class="btn" id="rwGo" style="margin-top:12px" onclick="rwSend()">发出去</button><div id="rwMsg" class="muted" style="margin-top:8px"></div></div>'
+    + '<div class="card g2-tb tsec tab-rank" id="rkBox"><div class="g2-hd"><h2 id="rkTitle"></h2><span class="sp"></span><label class="noproj st-only"><input type="checkbox" id="onlyOpen" onchange="starsDraw()" checked> 只算开着的</label><button class="mini" id="exitProj" style="display:none" onclick="starsProj(false)">✕ 退出投影（Esc）</button></div><div class="gt chips" id="gtabs"></div><div id="rank"></div></div>'
     + '<div class="sbox noproj tsec tab-rank" id="detBox" style="display:none"><h3><span id="detTitle"></span><button class="mini" onclick="SSEL=null;starsDraw()">关掉</button></h3><div class="det" id="det"></div></div>'
-    + '<div class="sbox noproj tsec tab-games"><h3><span>📋 每个游戏 ' + tipI("格子 = 拿到 / 总共。绿色 = 满星，黄色 = 还没满，· = 还没玩。最下面一行是几个人满星。灰色的游戏这个班还没开。") + '</span></h3><div style="overflow:auto;max-height:70vh" id="grid"></div></div>'
-    + '<div class="sbox noproj seasonbox tsec tab-season"><h3><span>🎊 节日商店 ' + tipI("打开了，学生的商店就会出现限定装扮；关掉就买不到（已经买的永远留着）。全部班一起。") + '</span></h3><div id="seasonPills" style="display:flex;gap:6px;flex-wrap:wrap"></div></div>'
-    + '<div class="sbox noproj tsec tab-rw" id="logBox" style="display:none"><h3><span>📒 奖励记录 ' + tipI("从拿最少的排起。<b>很久没被奖励的学生</b>会排在最上面，用来提醒自己不要老是奖励同一批人。") + '</span><span class="stools"><select id="logPeriod" onchange="logDraw()" style="width:auto"><option value="month">这个月</option><option value="last">上个月</option><option value="all">全部</option></select></span></h3>'
+    + '<div class="card g2-tb noproj tsec tab-games"><div class="g2-hd"><h2 id="grTitle"></h2></div><div style="overflow:auto;max-height:70vh" id="grid"></div></div>'
+    + '<div class="sbox noproj seasonbox tsec tab-season"><h3><span>节日商店</span></h3><div id="seasonPills" style="display:flex;gap:6px;flex-wrap:wrap"></div></div>'
+    + '<div class="sbox noproj tsec tab-rw" id="logBox" style="display:none"><h3><span>奖励记录 ' + tipI("从拿最少的排起。<b>很久没被奖励的学生</b>会排在最上面，用来提醒自己不要老是奖励同一批人。") + '</span><span class="stools"><select id="logPeriod" onchange="logDraw()" style="width:auto"><option value="month">这个月</option><option value="last">上个月</option><option value="all">全部</option></select></span></h3>'
     + '<div id="logTable"></div>'
     + '<details style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-weight:700">最近 20 笔</summary><div id="logRecent"></div></details></div>'
-    + "</div>";
-  stLayout();
+    + "</div></div>"
+    + '<div id="petWall" class="petwall" style="display:none"><div class="row"><h2 id="pwTitle" style="margin:0"></h2><span class="sp"></span><button class="btn ghost" onclick="petWall(false)">✕ 关掉</button></div><div id="pwGrid" class="pwgrid"></div></div></div>';
 }
 async function starsLoad(force) {
   var j;
@@ -1054,15 +1040,15 @@ function petCell(s) {
 function rwStudents() { return SD ? SD.students.filter(function (s) { return s.class_id === SPICK; }) : []; }
 function rwDraw() {
   var cls = SD.classes.filter(function (c) { return c.id === SPICK; })[0];
-  var box = $("rewardBox"), bt = $("rwBtn");
-  if (!cls || cls.demo) { box.style.display = "none"; bt.style.display = "none"; return; }
-  bt.style.display = "none"; box.style.display = RW_OPEN ? "" : "none";
+  var box = $("rewardBox");
+  if (!cls || cls.demo) { box.style.display = "none"; return; }
+  box.style.display = RW_OPEN ? "" : "none";
   if (RW.cls !== SPICK) { RW.pick = {}; RW.cls = SPICK; }
   var list = rwStudents();
   $("rwNames").innerHTML = list.length ? list.map(function (s) {
     var on = !!RW.pick[s.id], p = s.pet;
     var sub = p ? ("⚡" + p.bones) : ("还没领养" + (s.pending_bones ? " · 先存 ⚡" + s.pending_bones : ""));
-    return '<span class="spill' + (on ? " on" : "") + '" onclick="rwToggle(' + jsq(s.id) + ')">' + (on ? "✅ " : "") + esc(s.name) + pinTag(s.id) + "<small>" + esc(sub) + "</small></span>";
+    return '<span class="spill' + (on ? " on" : "") + '" role="checkbox" aria-checked="' + on + '" onclick="rwToggle(' + jsq(s.id) + ')">' + esc(s.name) + "<small>" + esc(sub) + "</small></span>";
   }).join("") : '<span class="muted">这个班还没有学生。</span>';
   rwPaint();
 }
@@ -1074,7 +1060,7 @@ function rwPaint() {
   $("rwWhy").innerHTML = RW_WHY.map(function (w) { var on = RW.reason === w; return '<span class="spill' + (on ? " on" : "") + '" onclick="rwReason(' + jsq(w) + ')">' + esc(w) + "</span>"; }).join("");
   var n = Object.keys(RW.pick).filter(function (k) { return RW.pick[k]; }).length;
   var itn = RW.item ? ((IOTPET.ITEMS.filter(function (x) { return x.id === RW.item; })[0] || {}).nm || "") : "";
-  $("rwGo").textContent = "⚡ 发出去" + (n ? "：" + n + " 位 × " + (RW.amt ? RW.amt + " 点" : "") + (RW.amt && itn ? " ＋ " : "") + (itn ? "「" + itn + "」" : "") + (RW.parts ? ((RW.amt || itn) ? " ＋ " : "") + "🧩" + RW.parts + " 片" : "") : "");
+  $("rwGo").textContent = "发出去" + (n ? "：" + n + " 位 × " + (RW.amt ? RW.amt + " 点" : "") + (RW.amt && itn ? " ＋ " : "") + (itn ? "「" + itn + "」" : "") + (RW.parts ? ((RW.amt || itn) ? " ＋ " : "") + "🧩" + RW.parts + " 片" : "") : "");
 }
 function rwReason(w) { RW.reason = (RW.reason === w ? "" : w); $("rwReason").value = RW.reason; rwPaint(); }
 function rwToggle(id) { RW.pick[id] = !RW.pick[id]; rwDraw(); }
@@ -1107,7 +1093,7 @@ function seasonDraw() {
   $("seasonPills").innerHTML = (SD.seasons || []).map(function (x) {
     var o = on.indexOf(x[0]) >= 0;
     var items = (IOTPET.ITEMS || []).filter(function (it) { return it.season === x[0]; }).map(function (it) { return it.ic; }).join("");
-    return '<span class="spill' + (o ? " on hot" : "") + '" onclick="seasonSet(' + jsq(x[0]) + "," + (!o) + ')">' + (o ? "✅ " : "") + esc(x[1]) + "<small>" + items + (o ? " · 开着" : "") + "</small></span>";
+    return '<span class="spill' + (o ? " on hot" : "") + '" onclick="seasonSet(' + jsq(x[0]) + "," + (!o) + ')">' + esc(x[1]) + "<small>" + items + (o ? " · 开着" : "") + "</small></span>";
   }).join("");
 }
 async function seasonSet(k, on) {
@@ -1128,10 +1114,10 @@ function logDraw() {
   var rows = ids.map(function (i) { return by[i]; }).sort(function (a, b) { return (a.bones - b.bones) || (a.times - b.times) || a.n.localeCompare(b.n); });
   var mx = Math.max.apply(null, [1].concat(rows.map(function (r) { return r.bones; })));
   var IC = {}; (IOTPET.ITEMS || []).forEach(function (it) { IC[it.id] = it.ic; });
-  var h = '<div class="scroll"><table class="st"><tr><th class="l">学生</th><th>⚡ 合计</th><th style="min-width:160px"></th><th>次数</th><th>🏅</th><th class="l">最后一次</th></tr>';
+  var h = '<div class="scroll"><table class="st"><tr><th class="l">学生</th><th>能量</th><th style="min-width:160px"></th><th>次数</th><th>装扮</th><th class="l">最后一次</th></tr>';
   rows.forEach(function (r) {
     var none = !r.times;
-    h += "<tr" + (none ? ' class="none"' : "") + '><td class="nm">' + esc(r.n) + pinTag(r.id) + (none ? ' <span class="muted" style="color:var(--warn)">⚠ 还没奖励过</span>' : "") + "</td><td><b>" + r.bones + "</b></td>"
+    h += "<tr" + (none ? ' class="none"' : "") + '><td class="nm">' + esc(r.n) + pinTag(r.id, true) + (none ? ' <span class="muted" style="color:var(--warn)">还没奖励过</span>' : "") + "</td><td><b>" + r.bones + "</b></td>"
       + '<td><span class="sbar"><i style="width:' + (r.bones / mx * 100) + '%"></i></span></td><td>' + r.times + "</td><td>" + r.items.map(function (i) { return IC[i] || "🏅"; }).join("") + "</td>"
       + '<td class="l muted">' + (r.last ? esc(agoText(r.last.iso)) + (r.last.reason ? " · " + esc(r.last.reason) : "") : "—") + "</td></tr>";
   });
@@ -1142,7 +1128,7 @@ function logDraw() {
 function petWall(on) {
   var w = $("petWall");
   if (!w) return;
-  if (!on) { w.style.display = "none"; w.dataset.on = ""; if (document.fullscreenElement) document.exitFullscreen(); return; }
+  if (!on) { w.style.display = "none"; w.dataset.on = ""; document.body.classList.remove("pw-on"); if (document.fullscreenElement) document.exitFullscreen(); return; }
   var cls = SD.classes.filter(function (c) { return c.id === SPICK; })[0]; if (!cls) return;
   $("pwTitle").textContent = "🐾 " + cls.name + " 的宠物们";
   $("pwGrid").innerHTML = rwStudents().slice().sort(function (a, b) { return ((b.pet && b.pet.xp) || -1) - ((a.pet && a.pet.xp) || -1); }).map(function (s) {
@@ -1151,7 +1137,7 @@ function petWall(on) {
     return '<div class="pwc">' + IOTPET.svg(p, { size: 170 }) + "<b>" + esc(p.name) + '</b><div class="muted">' + esc(s.name) + " · " + esc(IOTPET.stageName(p, p.stage)) + "</div></div>";
   }).join("") || '<div class="muted">这个班还没有学生。</div>';
   if (w.dataset.on !== "1" && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
-  w.style.display = "block"; w.dataset.on = "1";
+  w.style.display = "block"; w.dataset.on = "1"; document.body.classList.add("pw-on");   // 上面和左边的导航收起来，不然会盖住「关掉」和第一排宠物
 }
 async function starsHeal(pid, name) {
   if (!await ask({ title: "治好宠物？", text: "把 " + name + " 的宠物治好（❤️ 满）？", yes: "治好" })) return;
@@ -1166,6 +1152,7 @@ function starsProj(on) {
   if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
   if (!on && document.fullscreenElement) document.exitFullscreen();
 }
+window.addEventListener("hashchange", function () { if (location.hash !== "#/t/stars") document.body.classList.remove("pw-on"); });   // 按返回离开时，导航要回来
 document.addEventListener("keydown", function (e) {
   if (e.key !== "Escape") return;
   if (document.body.classList.contains("proj")) starsProj(false);
@@ -1179,7 +1166,6 @@ document.addEventListener("fullscreenchange", function () {
 function starsDraw() {
   rwDraw(); seasonDraw(); logDraw();
   var cls = SD.classes.filter(function (c) { return c.id === SPICK; })[0];
-  $("pills").innerHTML = SD.classes.map(function (c) { var n = SD.students.filter(function (s) { return s.class_id === c.id; }).length; return '<span class="spill' + (c.id === SPICK ? " on" : "") + '" onclick="SPICK=' + jsq(c.id) + ";SSEL=null;SRG='';starsDraw()\">" + esc(c.name) + "<small>" + esc(c.level) + " · " + n + " 人</small></span>"; }).join("") || '<span class="muted">还没有班。</span>';
   if (!cls) { ["sum", "rank", "grid"].forEach(function (id) { $(id).innerHTML = ""; }); return; }
   var only = $("onlyOpen").checked;
   var all = sGamesOf(cls.level), open = all.filter(function (g) { return cls.enabled.indexOf(g.id) >= 0; });
@@ -1193,27 +1179,33 @@ function starsDraw() {
   }).sort(function (a, b) { return b.sum - a.sum || b.full - a.full || a.s.name.localeCompare(b.s.name); });
   var n = rows.length, none = rows.filter(function (r) { return !r.played; }).length, allStars = rows.reduce(function (a, r) { return a + r.sum; }, 0);
   var noneN = rows.filter(function (r) { return !r.played; }).map(function (r) { return esc(r.s.name); });
-  $("sum").innerHTML = '<div class="card t2-m"><small>全班星星（' + n + ' 个学生）</small><b>⭐ ' + allStars + '</b></div><div class="card t2-m"><small>开放的游戏</small><b>' + open.length + " / " + all.length + '</b></div><div class="card t2-m"><small>还没玩过</small><b>' + none + " 人</b>" + (noneN.length ? '<p class="muted">' + noneN.join("、") + "</p>" : "") + "</div>";
+  // 这个 Level 没有小游戏：不排一整页 0 分
+  var nog = !all.length, lvn = cls.demo ? "体验班" : cls.level;
+  $("stGrid").classList.toggle("solo", nog); $("gtabs").style.display = nog ? "none" : ""; $("onlyOpen").parentNode.style.display = nog ? "none" : ""; $("rkBox").firstChild.style.display = nog ? "none" : "";
+  $("stProjBtn").style.display = nog ? "none" : ""; $("stRwBtn").style.display = cls.demo ? "none" : "";
+  if (cls.demo && starsTab() === "rw") starsTab("rank");
+  $("sum").innerHTML = nog ? "" : '<div class="card qa-nums"><div><small>全班星星</small><b>' + allStars + '</b></div><div><small>开着的游戏</small><b>' + open.length + " / " + all.length + "</b></div></div>"
+    + (noneN.length ? '<div class="card st-none"><small>还没玩过 ' + none + " 人</small><p>" + noneN.join("、") + "</p></div>" : "");
   if (SRG && !cols.some(function (g) { return g.id === SRG; })) SRG = "";
-  $("gtabs").innerHTML = '<span class="' + (SRG ? "" : "on") + '" onclick="SRG=\'\';starsDraw()">⭐ 全部合计</span>' + cols.map(function (g) { var k = all.indexOf(g) + 1; return '<span class="' + (SRG === g.id ? "on" : "") + '" onclick="SRG=' + jsq(g.id) + ';starsDraw()">' + k + ". " + esc(g.title) + "</span>"; }).join("");
+  $("gtabs").innerHTML = '<button type="button" class="chip' + (SRG ? "" : " on") + '" onclick="SRG=\'\';starsDraw()">全部</button>' + cols.map(function (g) { return '<button type="button" class="chip' + (SRG === g.id ? " on" : "") + '" onclick="SRG=' + jsq(g.id) + ';starsDraw()">' + esc(g.title) + "</button>"; }).join("");
   var rg = SRG ? cols.filter(function (g) { return g.id === SRG; })[0] : null;
   var list = rows.map(function (r) {
     if (!rg) return { r: r, v: r.sum, max: possible, sub: (r.full ? r.full + " 个满星 · " : "") + agoText(r.last) };
     var x = r.s.stars[rg.id] || {}, t = x.total || tot[rg.id];
     return { r: r, v: x.stars || 0, max: t, sub: x.stars ? (t && x.stars >= t ? "满星 · " : "") + agoText(x.time) : "还没玩" };
   }).sort(function (a, b) { return b.v - a.v || (rg ? 0 : b.r.full - a.r.full) || a.r.s.name.localeCompare(b.r.s.name); });
-  $("rkTitle").textContent = "🏆 " + cls.name + " · " + (rg ? rg.title : "全部游戏合计");
+  $("rkTitle").innerHTML = '<span class="pj">🏆 ' + esc(cls.name) + " · </span>" + esc(rg ? rg.title : "全部游戏合计");   // 班名只有投影时才写
   var h = "", prev = null, place = 0;
   list.forEach(function (it, i) {
     var r = it.r; if (it.v !== prev) { place = i + 1; prev = it.v; }
     var medal = it.v ? (place === 1 ? "🥇" : place === 2 ? "🥈" : place === 3 ? "🥉" : place) : "—";
-    h += '<div class="rk' + (SSEL === r.s.id ? " sel" : "") + '" onclick="if(!document.body.classList.contains(\'proj\')){SSEL=' + jsq(r.s.id) + ";starsDraw();$('detBox').scrollIntoView({behavior:'smooth',block:'nearest'})}\"><span class=\"no\">" + medal + '</span><span class="nm">' + esc(r.s.name) + pinTag(r.s.kind === "student" ? r.s.id : null) + '</span><span class="sbar"><i style="width:' + (it.max ? Math.min(100, it.v / it.max * 100) : 0) + '%"></i></span><span class="st">⭐ ' + it.v + (it.max ? '<small> / ' + it.max + "</small>" : "") + '</span><span class="t">' + esc(it.sub) + "</span></div>";
+    h += '<div class="rk' + (SSEL === r.s.id ? " sel" : "") + '" onclick="if(!document.body.classList.contains(\'proj\')){SSEL=' + jsq(r.s.id) + ";starsDraw();$('detBox').scrollIntoView({behavior:'smooth',block:'nearest'})}\"><span class=\"no\">" + medal + '</span><span class="nm">' + "<b>" + esc(r.s.name) + "</b>" + pinTag(r.s.kind === "student" ? r.s.id : null, true) + '</span><span class="sbar"><i style="width:' + (it.max ? Math.min(100, it.v / it.max * 100) : 0) + '%"></i></span><span class="st"><i class="pj">⭐ </i>' + it.v + (it.max ? '<small> / ' + it.max + "</small>" : "") + '</span><span class="t">' + esc(it.sub) + "</span></div>";
   });
-  $("rank").innerHTML = h || '<div class="muted">这个班还没有学生。</div>';
+  $("rank").innerHTML = nog ? '<div class="empty">' + esc(lvn) + (cls.demo ? "" : " ") + "没有小游戏，所以没有星星。<br>奖励能量、宠物墙照样可以用；宠物住院要治好，按「每个游戏」。</div>" : h || '<div class="empty">这个班还没有学生。</div>';
   var sr = rows.filter(function (r) { return r.s.id === SSEL; })[0];
   $("detBox").style.display = sr ? "" : "none";
   if (sr) {
-    $("detTitle").textContent = "👤 " + sr.s.name + "：⭐ " + sr.sum + (possible ? " / " + possible : "") + "，" + sr.played + " 个游戏玩过";
+    $("detTitle").textContent = sr.s.name + "：" + sr.sum + (possible ? " / " + possible : "") + " 颗星，玩过 " + sr.played + " 个游戏";
     $("det").innerHTML = all.map(function (g, k) {
       var r = sr.s.stars[g.id], t = tot[g.id] || (r && r.total) || 0, got = r ? r.stars : 0;
       var c = !got ? "none" : (t && got >= t ? "full" : "");
@@ -1221,23 +1213,24 @@ function starsDraw() {
       return '<div class="' + c + '"><b>' + (k + 1) + ". " + esc(g.title) + (cls.enabled.indexOf(g.id) < 0 ? ' <span class="muted">（没开）</span>' : "") + "</b>" + stars + '<div class="muted">' + (got ? got + (t ? " / " + t : "") + " 颗 · " + esc(agoText(r.time)) : "还没玩") + "</div></div>";
     }).join("");
   }
-  var t = '<table class="st"><tr><th class="l">学生</th><th>🐾 宠物</th>';
+  var t = '<table class="st"><tr><th class="l">学生</th><th class="l">宠物</th>';
   all.forEach(function (g, k) { var off = cls.enabled.indexOf(g.id) < 0; t += '<th class="' + (off ? "off" : "") + '" title="' + esc(g.title + "：" + g.syntax) + '">' + (k + 1) + '<br><span style="font-weight:400;font-size:11px">' + esc(g.title.slice(0, 6)) + '</span><a class="try" href="#/t/play/' + encodeURIComponent(g.id) + '" title="老师试玩">▶</a></th>'; });
-  t += "<th>合计</th></tr>";
+  t += nog ? "</tr>" : "<th>合计</th></tr>";
   rows.forEach(function (r) {
-    var sum = 0; t += '<tr><td class="nm">' + esc(r.s.name) + pinTag(r.s.kind === "student" ? r.s.id : null) + '</td><td class="petc">' + petCell(r.s) + "</td>";
+    var sum = 0; t += '<tr><td class="nm">' + esc(r.s.name) + pinTag(r.s.kind === "student" ? r.s.id : null, true) + '</td><td class="petc">' + petCell(r.s) + "</td>";
     all.forEach(function (g) {
       var x = r.s.stars[g.id]; if (!x || !x.stars) { t += '<td class="s0">·</td>'; return; }
       sum += x.stars; var tt = x.total || tot[g.id];
       t += '<td class="' + (tt && x.stars >= tt ? "sfull" : "spart") + '" title="' + esc(fmtTime(x.time)) + '">' + x.stars + (tt ? " / " + tt : "") + "</td>";
     });
-    t += "<td><b>" + sum + "</b></td></tr>";
+    t += nog ? "</tr>" : "<td><b>" + sum + "</b></td></tr>";
   });
-  if (rows.length) {
+  if (rows.length && !nog) {
     t += '<tr class="foot"><td class="nm">满星人数</td><td></td>';
     all.forEach(function (g) { var c = rows.filter(function (r) { var x = r.s.stars[g.id]; var tt = x && (x.total || tot[g.id]); return x && tt && x.stars >= tt; }).length; t += "<td>" + (c ? c + " / " + rows.length : "·") + "</td>"; });
     t += "<td></td></tr>";
   }
+  $("grTitle").textContent = nog ? "学生的宠物" : "每个游戏";
   var gb = $("grid"), sl = gb.scrollLeft, stp = gb.scrollTop;
   gb.innerHTML = t + "</table>"; gb.scrollLeft = sl; gb.scrollTop = stp;
 }
@@ -1402,11 +1395,9 @@ async function uploadCourse() {
 var PSHOP = { rows: null, fam: "pet" };
 var PSLOT = { food: "🍖 吃的（加健康）", hat: "🎩 头部", neck: "🎀 脖子 / 胸口", face: "👓 脸", back: "🦸 背后", toy: "⚽ 玩具 / 工具", paper: "🧱 墙纸", wall: "🖼️ 墙上", furn: "🪴 家具", bed: "🛏️ 小窝", rug: "🟫 地毯" };
 async function pagePetShop() {
-  var ip = infoPair("<b>健康（0–100%）</b>：每天自然饿 −3%；吃东西加回来；小游戏过 Boss +10%、没过 −10%；当堂 Boss 战自己答错一题 −3%（重来的不扣），大爆炸全班 −10%（一场只扣一次）；作品挑战过关 +10%。<br>健康到 0 就住院（饿到、或 Boss 战被打到）。出院（回到 30%）：每日 3 题答对 2 题以上、侦探 / 接线过关一题（补做旧周也算）、小游戏 Boss 过关，或你在「⭐ 星星榜」按「治好」（回到 100%）。<br><b>价钱</b>：建议价是照「一星期 + 每日题才买得起一件装饰」算的。你可以每一样自己改，改了马上生效；清空 = 用回建议价。买过的东西不会因为改价被收回。");
+  var ip = infoPair("<b>健康（0–100%）</b>：每天自然饿 −3%；吃东西加回来；小游戏过 Boss +10%、没过 −10%；当堂 Boss 战自己答错一题 −3%（重来的不扣），大爆炸全班 −10%（一场只扣一次）；作品挑战过关 +10%。<br>健康到 0 就住院（饿到、或 Boss 战被打到）。出院（回到 30%）：每日 3 题答对 2 题以上、侦探 / 接线过关一题（补做以前的课也算）、小游戏 Boss 过关，或你在「星星榜 → 每个游戏」按「治好」（回到 100%）。<br><b>价钱</b>：建议价是照「一星期 + 每日题才买得起一件装饰」算的。你可以每一样自己改，改了马上生效；格子里灰色的数字 = 建议价，清空就用回它。买过的东西不会因为改价被收回。<br><b>全场打折</b>：20 = 便宜 20%（8 折）。全部可以买的东西一起打折（你改过价的，照你的价再打折）。日期可以不填；填了，过了那天自动恢复原价。食物预设不打折，免得大家囤吃的。<br>测试工具在「设定 → 功能测试」。");
   var h = moreSeg("pets", ip);
-  h += '<div class="card" id="psSale"><div class="loading"><i></i><i></i><i></i></div></div>';
-  h += '<div class="muted" style="margin:4px 2px 0">🧪 测试宠物规则搬到「⚙️ 设定 → 🧪 功能测试」了</div>';
-  h += '<div class="seg" style="margin:8px 0"><button class="' + (PSHOP.fam === "pet" ? "on" : "") + '" onclick="PSHOP.fam=\'pet\';psDraw()">🐾 动物</button><button class="' + (PSHOP.fam === "bot" ? "on" : "") + '" onclick="PSHOP.fam=\'bot\';psDraw()">🤖 机器人</button></div><div id="psMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
+  h += '<div class="card ps-sale" id="psSale"><div class="loading"><i></i><i></i><i></i></div></div><div class="seg ps-fam" id="psFam"></div><div id="psMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
   $("app").innerHTML = h;
   var r = await sb.from("pet_items").select("*").order("sort");
   if (r.error) { $("psMain").innerHTML = '<div class="card"><div class="err">' + esc(friendlyDbError(r.error)) + "</div></div>"; return; }
@@ -1416,47 +1407,48 @@ async function pagePetShop() {
   if (!("price_set" in (PSHOP.rows[0] || {}))) { $("psMain").innerHTML = '<div class="card"><div class="err">还没跑 setup3j.sql，不能改价钱。</div></div>'; return; }
   psDraw();
 }
+function psItemHTML(x) {   // 一样东西一行：名字 + 价钱格子（灰色 = 建议价）；改过的才写建议价和 ↺
+  var nosell = x.earn || (x.stage != null && !x.price), set = x.price_set != null;
+  return '<div class="ps-i" data-id="' + esc(x.id) + '"><b title="' + esc(x.nm) + '">' + esc(x.ic) + " " + esc(x.nm) + "</b>"
+    + (nosell ? '<span class="pill">' + (x.earn ? "赚的" : "长大送的") + "，不卖</span>" : x.season ? '<span class="pill warn">节日</span>' : "") + (x.slot === "food" && x.hp ? '<span class="mu">+' + x.hp + "%</span>" : "") + '<span class="sp"></span>'
+    + (nosell ? "" : (set ? '<span class="mu">建议 ' + x.price + '</span><button type="button" class="t2-b" onclick="psSet(' + jsq(x.id) + ',\'\')" title="用回建议价" aria-label="' + esc(x.nm) + ' 用回建议价">↺</button>' : "")
+      + '<input type="number" min="0" max="99999" inputmode="numeric" aria-label="' + esc(x.nm) + ' 卖多少" class="' + (set ? "set" : "") + '" value="' + (set ? x.price_set : "") + '" placeholder="' + x.price + '" onchange="psSet(' + jsq(x.id) + ',this.value)">') + "</div>";
+}
 function psDraw() {
   var el = $("psMain"); if (!el || !PSHOP.rows) return;
-  document.querySelectorAll(".seg button").forEach(function (b) { if (b.textContent.indexOf("动物") >= 0) b.classList.toggle("on", PSHOP.fam === "pet"); if (b.textContent.indexOf("机器人") >= 0) b.classList.toggle("on", PSHOP.fam === "bot"); });
+  $("psFam").innerHTML = [["pet", "动物"], ["bot", "机器人"]].map(function (f) { return '<button type="button" class="' + (PSHOP.fam === f[0] ? "on" : "") + '" onclick="PSHOP.fam=\'' + f[0] + '\';psDraw()">' + f[1] + "</button>"; }).join("");
   var rows = PSHOP.rows.filter(function (x) { return !x.fam || x.fam === PSHOP.fam; }), h = "";
   Object.keys(PSLOT).forEach(function (sl) {
     var list = rows.filter(function (x) { return x.slot === sl; }); if (!list.length) return;
-    h += '<div class="card"><h3 style="margin-top:0">' + PSLOT[sl] + '</h3><div style="overflow:auto"><table class="tbl" style="width:100%;font-size:14px;table-layout:fixed;min-width:520px"><colgroup><col style="width:46%"><col style="width:14%"><col style="width:18%"><col style="width:22%"></colgroup><tr><th style="text-align:left">东西</th><th style="text-align:center">建议价</th><th style="text-align:center">现在卖</th><th></th></tr>'
-      + list.map(function (x) {
-        var nosell = x.earn || (x.stage != null && !x.price);
-        var tag = nosell ? '<span class="pill">' + (x.earn ? "赚的" : "长大送的") + "，不卖</span>" : (x.season ? '<span class="pill warn">节日限定</span>' : "");
-        var cur = x.price_set != null ? x.price_set : x.price;
-        return '<tr><td style="text-align:left;overflow:hidden;text-overflow:ellipsis">' + esc(x.ic) + " " + esc(x.nm) + " " + tag + (x.slot === "food" && x.hp ? ' <span class="muted">+' + x.hp + "% 健康</span>" : "") + "</td><td class=\"mono\" style=\"text-align:center\">" + x.price + "</td>"
-          + "<td style=\"text-align:center\">" + (nosell ? "—" : '<input type="number" min="0" max="99999" style="width:90px;text-align:center" value="' + (x.price_set != null ? x.price_set : "") + '" placeholder="' + x.price + '" onchange="psSet(' + jsq(x.id) + ',this.value)">') + "</td>"
-          + "<td>" + (x.price_set != null ? '<button class="btn ghost sm" onclick="psSet(' + jsq(x.id) + ',\'\')" title="用回建议价">↺</button>' : "") + (x.price_set != null && !nosell ? ' <span class="pill acc">改过：' + cur + " ⚡</span>" : "") + "</td></tr>";
-      }).join("") + "</table></div></div>";
+    h += '<div class="ps-h">' + esc(PSLOT[sl].replace(/^\S+\s/, "")) + '</div><div class="ps-g">' + list.map(psItemHTML).join("") + "</div>";
   });
-  el.innerHTML = h;
+  el.innerHTML = '<div class="card g2-tb">' + (h || '<div class="empty">还没有东西</div>') + "</div>";
 }
 async function psSet(id, v) {
   var n = String(v).trim() === "" ? null : Math.max(0, Math.min(99999, parseInt(v, 10) || 0));
   var r = await sb.rpc("pet_item_price_set", { p_id: id, p_price: n });
   if (r.error || !r.data.ok) { toast(r.error ? friendlyDbError(r.error) : r.data.error, true); return; }
-  PSHOP.rows.forEach(function (x) { if (x.id === id) x.price_set = n; });
-  toast(n == null ? "↺ 用回建议价" : "✅ 改好了：" + n + " ⚡"); psDraw();
+  var it = null; PSHOP.rows.forEach(function (x) { if (x.id === id) { x.price_set = n; it = x; } });
+  toast(n == null ? "用回建议价了" : "改好了：" + n + " ⚡");
+  var row = it && document.querySelector('.ps-i[data-id="' + id + '"]'); if (row) row.outerHTML = psItemHTML(it); else psDraw();   // 只换那一行：连着改几样，正在打的那格不会跳掉
 }
 
 function psSaleDraw() {
   var el = $("psSale"); if (!el) return;
   var s = PSHOP.sale || { pct: 0, until: null, food: false }, on = s.pct > 0 && (!s.until || s.until >= todayMYT());
-  el.innerHTML = '<h3 style="margin-top:0">🏷️ 全场打折 ' + (on ? '<span class="pill ok">打折中：便宜 ' + s.pct + '%' + (s.until ? "，到 " + esc(s.until) : "") + "</span>" : '<span class="pill">没有打折</span>') + " " + tipI("填「便宜几 %」：例如 20 = 打 8 折。全部可以买的东西一起打折（你改过价的，照你的价再打折）。可以设结束日期，过了自动恢复原价。食物预设不打折，免得大家囤吃的。") + "</h3>"
-    + '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><div><label>便宜几 %</label><input type="number" id="psPct" min="0" max="90" style="width:90px" value="' + (s.pct || "") + '" placeholder="例如 20"></div>'
-    + '<div><label>到哪一天（可以空白）</label><input type="date" id="psUntil" value="' + (s.until || "") + '"></div>'
-    + '<label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="psFood"' + (s.food ? " checked" : "") + "> 食物也打折</label>"
-    + '<button class="btn sm" onclick="psSaleSave()">💾 开始打折</button>' + (on ? '<button class="btn ghost sm" onclick="psSaleSave(true)">停止打折</button>' : "") + "</div>";
+  el.innerHTML = "<b>全场打折</b>" + (on ? '<span class="pill ok">便宜 ' + s.pct + "%" + (s.until ? "，到 " + esc(String(s.until).slice(5).replace("-", "/")) : "") + "</span>" : '<span class="pill">没有打折</span>') + '<span class="sp"></span>'
+    + '<label>便宜 <input type="number" id="psPct" min="0" max="90" inputmode="numeric" value="' + (s.pct || "") + '" placeholder="20"> %</label><label title="可以不填">到 <input type="date" id="psUntil" value="' + (s.until || "") + '"></label>'
+    + '<label><input type="checkbox" id="psFood"' + (s.food ? " checked" : "") + "> 食物也打折</label>"
+    + (on ? '<button class="btn ghost sm b-stop" onclick="psSaleSave(true)">停止打折</button>' : "") + '<button class="btn sm" onclick="psSaleSave()">' + (on ? "改" : "开始打折") + "</button>";
 }
 async function psSaleSave(stop) {
   var pct = stop ? 0 : Math.max(0, Math.min(90, parseInt($("psPct").value, 10) || 0));
   var r = await sb.rpc("pet_sale_set", { p_pct: pct, p_until: stop ? null : ($("psUntil").value || null), p_food: stop ? false : $("psFood").checked });
   if (r.error) { alertBox(friendlyDbError(r.error)); return; }
-  PSHOP.sale = { pct: pct, until: stop ? null : ($("psUntil").value || null), food: stop ? false : $("psFood").checked };
-  toast(pct ? "🎉 全场便宜 " + pct + "% 开始了" : "已经停止打折"); psSaleDraw();
+  var rs = await sb.from("pet_sale").select("*").eq("id", 1).maybeSingle();   // 再读一次，存进去的才算数
+  if (rs.error || !rs.data || rs.data.pct !== pct) { alertBox("打折没有存到，再试一次。"); return; }
+  PSHOP.sale = rs.data;
+  toast(pct ? "全场便宜 " + pct + "% 开始了" : stop ? "已经停止打折" : "便宜几 % 还没填"); psSaleDraw();
 }
 
 async function ptDo(a) {
@@ -1479,7 +1471,7 @@ async function pagePetSkills() {
     var live = list.filter(function (c) { return typeof inClassToday === "function" && inClassToday(c); })[0];
     PSK.cid = live ? live.id : (list.length ? list[0].id : "");
   }
-  var ip = infoPair("学生每学会一周（每日 3 题、当堂问答答对，或侦探、接线过关），宠物就学会那一周的技能。<br>复习间隔 1 → 3 → 7 → 14 → 30 天：🟢 记得、🟡 快忘了（到期了）、⚪ 忘了（过期 3 天）、空白 = 还没学会。<br>看哪一周很多人🟡⚪，上课就可以先复习那一周。这一页只能看，不会改任何资料。");
+  var ip = infoPair("学生每学会一课（每日 3 题、当堂问答答对，或侦探、接线过关），宠物就学会那一课的技能。「学会」= 一共学会几个（各 Level 加起来）。<br>复习间隔 1 → 3 → 7 → 14 → 30 天：🟢 记得、🟡 快忘了（到期了）、⚪ 忘了（过期 3 天）、空白 = 还没学会。<br>看哪一周很多人🟡⚪，上课就可以先复习那一周。这一页只能看，不会改任何资料。");
   var h = moreSeg("petskills", ip);
   h += '<div id="pskMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
   $("app").innerHTML = h;
@@ -1489,6 +1481,7 @@ async function pagePetSkills() {
   if (!sessionAlive(epoch) || PSK.cid !== cid || !$("pskMain")) return;
   if (r.error || !r.data || !r.data.ok) { $("pskMain").innerHTML = '<div class="card"><div class="err">' + esc(r.error ? friendlyDbError(r.error) : (r.data && r.data.error) || "读不到") + '</div><div class="muted" style="margin-top:6px">如果是「找不到函数」，要先在 Supabase 跑 setup_v92_teacher_skills.sql。</div></div>'; return; }
   $("pskMain").innerHTML = pskDraw(r.data);
+  var wr = document.querySelector("#pskMain .psk-wrap"); if (wr) wr.scrollLeft = wr.scrollWidth;   // 课很多的时候，先看最近的几课
 }
 function pskWorst(d) {   // 最多人快忘 / 忘了的三课
   return (d.weeks || []).map(function (w) { return { w: w, need: w.soon + w.gone }; }).filter(function (x) { return x.need > 0; }).sort(function (a, b) { return b.need - a.need; }).slice(0, 3);
@@ -1497,22 +1490,19 @@ function pskNeedText(w) { return (w.soon ? w.soon + " 人快忘" : "") + (w.soon
 function pskDraw(d) {
   var W = d.weeks || [], S = d.students || [], n = S.length;
   if (!n) return '<div class="card"><div class="empty">这个班还没有学生。</div></div>';
-  var dot = { ok: "🟢", soon: "🟡", gone: "⚪" };
-  // 1) 每周全班：记得几个人，最需要复习的排前面
+  // 1) 最多人快忘的几课
   var worst = pskWorst(d);
-  var h = '<div class="qa-2"><div class="qa-l"><div class="card t2-m"><small>' + esc(d.class) + " · " + esc(d.level) + '</small><b>上到 ' + esc(d.week) + '</b></div><div class="card"><h3 style="margin-top:0">📌 建议先复习</h3>';
-  h += worst.length ? worst.map(function (x) { return '<div class="psk-rv"><span><b>' + esc(x.w.week) + "</b> " + esc(x.w.topic) + '</span><span class="muted">' + pskNeedText(x.w) + "</span></div>"; }).join("")
-    : '<div class="muted">全班的宠物都还记得，没有要复习的周。</div>';
-  h += '</div><div class="card psk-lg"><span><i class="psk-ok"></i>记得</span><span><i class="psk-soon"></i>快忘了</span><span><i class="psk-gone"></i>忘了</span><span><i class="psk-none"></i>还没学会</span><p class="muted">🧠 = 一共学会几个技能（各 Level 加起来）</p></div></div><div class="qa-r">';
-  // 2) 表格：学生 × 周
-  h += '<div class="card"><h3 style="margin-top:0">每个学生的宠物记得哪几课</h3><div class="psk-wrap"><table class="psk"><tr><th class="l">学生</th><th>🧠</th>'
+  var h = '<div class="qa-2"><div class="qa-l"><div class="card psk-top"><h3>先复习这几课</h3>'
+    + (worst.length ? worst.map(function (x) { return '<div class="psk-rv"><span><b>' + esc(x.w.week) + "</b> " + (x.w.topic !== x.w.week ? esc(x.w.topic) : "") + '</span><span class="muted">' + pskNeedText(x.w) + "</span></div>"; }).join("")
+      : '<div class="muted">全班的宠物都还记得，没有要复习的课。</div>') + '</div></div><div class="qa-r">';
+  // 2) 表格：学生 × 课
+  h += '<div class="card g2-tb"><div class="g2-hd"><h2>每个学生记得哪几课</h2><span class="sp"></span><span class="psk-lg"><span><i class="psk-ok"></i>记得</span><span><i class="psk-soon"></i>快忘了</span><span><i class="psk-gone"></i>忘了</span><span><i class="psk-none"></i>没学会</span></span></div><div class="psk-wrap"><table class="psk"><tr><th class="l">学生</th><th title="一共学会几个技能（各 Level 加起来）">学会</th>'
     + W.map(function (w) { return '<th title="' + esc(w.topic) + '">' + esc(w.week) + "</th>"; }).join("") + "</tr>";
   S.forEach(function (s) {
-    var pet = s.pet ? esc(s.pet.name) + ' <small class="muted">' + esc(IOTPET.spName(s.pet.species)) + "</small>" : '<small class="muted">（还没领养）</small>';
-    h += '<tr><td class="l"><b>' + esc(s.name) + "</b><br>" + pet + "</td><td>" + (s.learned || 0) + "</td>"
+    var pet = s.pet ? esc(s.pet.name) + " · " + esc(IOTPET.spName(s.pet.species)) : "还没领养";
+    h += '<tr><td class="l" title="' + esc(s.name) + '"><b>' + esc(s.name) + "</b><small>" + pet + "</small></td><td>" + (s.learned || 0) + "</td>"
       + W.map(function (w) { var st = (s.cells || {})[w.week]; return '<td class="psk-' + (st || "none") + '"><i></i></td>'; }).join("") + "</tr>";
   });
-  h += '<tr class="psk-sum"><td class="l">记得的人</td><td></td>' + W.map(function (w) { return "<td>" + w.ok + "/" + n + "</td>"; }).join("") + "</tr></table></div>";
-  h += "</div></div></div>";
+  h += '<tr class="psk-sum"><td class="l">记得的人</td><td></td>' + W.map(function (w) { return "<td>" + w.ok + "/" + n + "</td>"; }).join("") + "</tr></table></div></div></div></div>";
   return h;
 }

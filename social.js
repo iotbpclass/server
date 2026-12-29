@@ -552,14 +552,13 @@ var FA_LEVELS = ["L1", "L2", "L3", "L4", "L5", "快车道"];
 async function pageFriends() {
   if (typeof qgSync === "function") qgSync();
   if (!FA.lv) { var lv = (T && T.classes || []).filter(function (c) { return !c.archived && !c.demo; }).map(function (c) { return c.level; }); FA.lv = FA_LEVELS.filter(function (x) { return lv.indexOf(x) >= 0; })[0] || "L1"; }
-  var ip = infoPair("<b>❤️ 亲密度</b>（学生 ↔ 自己的宠物）：一天最多 +6；3 天没来每天 −1，不会掉级；10 级，Lv10 有金色光环。<br>"
-    + "<b>🤝 好友</b>：同 Level 才能加（快车道自己一组），用好友码（2 个字母 + 4 个数字，跟 PIN 不一样）或同班同学列表申请，对方同意才算。不能打字，只有固定表情和短句。<br>"
+  var ip = infoPair("<b>亲密度</b>（学生 ↔ 自己的宠物）：一天最多 +6；3 天没来每天 −1，不会掉级；10 级，Lv10 有金色光环。<br>"
+    + "<b>好友</b>：同 Level 才能加（快车道自己一组），用好友码（2 个字母 + 4 个数字，跟 PIN 不一样）或同班同学列表申请，对方同意才算。不能打字，只有固定表情和短句。<br>"
     + "送礼 / 帮喂用学生自己的 ⚡；每人每天最多送 3 次礼，同一个人 1 次；帮喂同一个人每天 1 次；住院的不能帮喂。友情值同一对每天最多 +5，不会掉。<br>"
     + "称呼（兄弟、闺蜜…）要友情值够、对方同意；任何一方都可以解除。<br>"
     + "<b>关掉某个 Level</b>：好友还在，但不能加、送、喂、说、改称呼。<br>"
-    + "看「🏅 学生」的 🎁 送 / 收：送很多、几乎没收到的，留意是不是被要求进贡。");
+    + "看「学生」的送 / 收：送很多、几乎没收到的（黄色），留意是不是被要求进贡。<br>这一页跟着上面选的班的 Level。同 Level 不同班也能做朋友，别班的会写班名。<br>测试工具在「设定 → 功能测试」。");
   var h = moreSeg("friends", ip)
-    + '<div class="seg" style="margin:4px 0 8px">' + FA_LEVELS.map(function (l) { return '<button class="' + (FA.lv === l ? "on" : "") + '" onclick="FA.lv=\'' + l + '\';pageFriends()">' + l + "</button>"; }).join("") + "</div>"
     + '<div id="faMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
   $("app").innerHTML = h;
   if (typeof partsDefs === "function") await partsDefs();
@@ -570,41 +569,41 @@ async function pageFriends() {
 function faDraw() {
   var el = $("faMain"), d = FA.d; if (!el || !d) return;
   var off = (d.off || []).indexOf(FA.lv) >= 0, ok = d.pairs.filter(function (p) { return p.status === "ok"; }), pend = d.pairs.length - ok.length;
-  var h = '<div class="nextbar ' + (off ? "t-warn" : "t-ok") + '"><div class="sp"><b>' + FA.lv + " 好友功能：" + (off ? "⏸ 关着" : "✅ 开着") + '</b><div class="muted">' + ok.length + " 对好友" + (pend ? " · " + pend + " 个申请还在等" : "") + "</div></div>"
-    + '<button class="btn ' + (off ? "" : "ghost ") + 'sm" onclick="faToggle(' + (off ? "true" : "false") + ')">' + (off ? "▶ 打开" : "⏸ 关掉") + "</button></div>";
-  h += '<div class="seg" style="margin:4px 0 8px">' + [["pairs", "🤝 好友关系"], ["log", "🎁 纪录"], ["stu", "🏅 学生"]].map(function (t) { return '<button class="' + (FA.tab === t[0] ? "on" : "") + '" onclick="FA.tab=\'' + t[0] + '\';faDraw()">' + t[1] + "</button>"; }).join("") + "</div>";
+  var me = typeof qgCid === "function" ? (findClass(qgCid()) || {}).name : "", cls = function (n) { return n && n !== me ? ' <small class="muted">' + esc(n) + "</small>" : ""; };   // 别班的才写班名
+  if (!FA.tab) FA.tab = "pairs";
+  var h = '<div class="fa-bar"><div class="seg">' + [["pairs", "好友关系"], ["log", "纪录"], ["stu", "学生"]].map(function (t) { return '<button type="button" class="' + (FA.tab === t[0] ? "on" : "") + '" onclick="FA.tab=\'' + t[0] + '\';faDraw()">' + t[1] + "</button>"; }).join("") + '</div><span class="sp"></span><span class="fa-sw">' + esc(FA.lv) + ' 好友功能<button type="button" class="g2-sw" role="switch" aria-checked="' + !off + '" aria-label="' + esc(FA.lv) + ' 好友功能" onclick="faToggle(' + off + ')"></button></span></div>';
+  if (off) h += '<div class="muted fa-off">关着：好友还在，但不能加、送、喂、说、改称呼。</div>';
   if (FA.tab === "pairs") {
-    h += '<div class="card">' + (d.pairs.length ? '<div style="overflow:auto"><table class="tbl" style="width:100%;font-size:14px;min-width:560px"><tr><th style="text-align:left">好友</th><th>🤝</th><th>称呼</th><th>状态</th><th></th></tr>'
-      + d.pairs.map(function (p, i) {
-        return '<tr><td style="text-align:left"><b>' + esc(p.a) + '</b> <span class="muted">' + esc(p.a_cls) + "</span> ⇄ <b>" + esc(p.b) + '</b> <span class="muted">' + esc(p.b_cls) + "</span></td>"
-          + '<td class="mono" style="text-align:center">Lv' + p.lv + " · " + p.pts + "</td><td style=\"text-align:center\">" + (p.title ? '<span class="pill acc">' + esc(frTitleZh(d.titles, p.title)) + "</span>" : "") + (p.title_req ? ' <span class="pill warn">申请：' + esc(frTitleZh(d.titles, p.title_req)) + "</span>" : "") + "</td>"
-          + '<td style="text-align:center">' + (p.status === "ok" ? '<span class="pill ok">好友</span>' : '<span class="pill warn">等同意</span>') + '</td><td style="text-align:right"><button class="btn ghost sm" onclick="faRemove(' + i + ')">拆掉</button></td></tr>';
-      }).join("") + "</table></div>" : '<div class="empty">这个 Level 还没有人加好友</div>') + "</div>";
+    h += '<div class="card g2-tb"><div class="g2-hd"><h2>' + ok.length + " 对好友</h2>" + (pend ? '<span class="pill warn">' + pend + " 个申请还在等</span>" : "") + "</div>"
+      + (d.pairs.length ? d.pairs.map(function (p, i) {
+        return '<div class="fa-r"><span><b>' + esc(p.a) + "</b>" + cls(p.a_cls) + " ⇄ <b>" + esc(p.b) + "</b>" + cls(p.b_cls) + '</span><span class="lv">' + (p.status === "ok" ? "Lv" + p.lv + " <small>" + p.pts + " 分</small>" : '<span class="pill warn">等同意</span>') + '</span><span class="ti">'
+          + (p.title ? '<span class="pill acc">' + esc(frTitleZh(d.titles, p.title)) + "</span>" : p.title_req ? "" : '<span class="muted">' + (p.status === "ok" ? "还没有称呼" : "") + "</span>") + (p.title_req ? '<span class="pill warn">申请：' + esc(frTitleZh(d.titles, p.title_req)) + "</span>" : "")
+          + '</span><button class="btn ghost sm b-stop" onclick="faRemove(' + i + ')">拆掉</button></div>';
+      }).join("") : '<div class="empty">' + esc(FA.lv) + " 还没有人加好友</div>") + "</div>";
   } else if (FA.tab === "log") {
-    var nm = function (id) { if (id && id.indexOf("p:") === 0) { var pd = typeof PARTS !== "undefined" && PARTS.by[id.slice(2)]; return "🧩 " + (pd ? pd.ic + " " + pd.nm : id.slice(2)) + " 碎片"; } var it = typeof itemOf === "function" ? itemOf(id) : null; return it ? it.ic + " " + it.nm : (id || ""); };
-    h += '<div class="card">' + (d.events.length ? '<div class="evlist">' + d.events.map(function (e) {
-      var t = e.kind === "gift" ? "🎁 送 " + esc(nm(e.item)) + '（' + e.n + " ⚡）" : e.kind === "feed" ? "🍖 帮喂 " + esc(nm(e.item)) + '（' + e.n + " ⚡）" : e.kind === "title" ? "🏷️ 同意变成「" + esc(frTitleZh(d.titles, e.item)) + "」" : e.kind === "title_drop" ? "🏷️ 解除「" + esc(frTitleZh(d.titles, e.item)) + "」" : "🤝 同意成为好友";
+    var nm = function (id) { if (id && id.indexOf("p:") === 0) { var pd = typeof PARTS !== "undefined" && PARTS.by[id.slice(2)]; return (pd ? pd.ic + " " + pd.nm : id.slice(2)) + " 碎片"; } var it = typeof itemOf === "function" ? itemOf(id) : null; return it ? it.ic + " " + it.nm : (id || ""); };
+    h += '<div class="card g2-tb"><div class="g2-hd"><h2>最近的纪录</h2></div>' + (d.events.length ? '<div class="evlist fa-ev">' + d.events.map(function (e) {
+      var t = e.kind === "gift" ? "送 " + esc(nm(e.item)) + '（' + e.n + " ⚡）" : e.kind === "feed" ? "帮喂 " + esc(nm(e.item)) + '（' + e.n + " ⚡）" : e.kind === "title" ? "同意变成「" + esc(frTitleZh(d.titles, e.item)) + "」" : e.kind === "title_drop" ? "解除「" + esc(frTitleZh(d.titles, e.item)) + "」" : "同意成为好友";
       return '<div class="ev"><span><b>' + esc(e.from || "?") + "</b> → <b>" + esc(e.to || "?") + "</b>　" + t + "</span><small>" + esc(socAgo(e.at)) + "</small></div>";
     }).join("") + "</div>" : '<div class="empty">还没有纪录</div>') + "</div>";
   } else {
     var defs = d.defs, by = {}; defs.forEach(function (x) { by[x.id] = x; });
-    h += '<div class="card"><div style="overflow:auto"><table class="tbl" style="width:100%;font-size:14px;min-width:640px"><tr><th style="text-align:left">学生</th><th>好友码</th><th>❤️ 亲密度</th><th style="text-align:left">🏅 徽章</th><th>🤝</th><th>🎁 送 / 收</th></tr>'
+    h += '<div class="card g2-tb"><div class="g2-hd"><h2>' + esc(FA.lv) + " 的学生</h2></div>" + (d.students.length ? '<div class="fa-s h"><span>学生</span><span>好友码</span><span>亲密度</span><span>徽章</span><span>好友</span><span>送 / 收</span></div>'
       + d.students.map(function (s) {
-        var warn = s.gifts >= 10 && s.gifts_got <= 1;
-        return '<tr><td style="text-align:left"><b>' + esc(s.name) + '</b> <span class="muted">' + esc(s.cls) + '</span></td><td class="mono" style="text-align:center">' + esc(s.code || "") + "</td>"
-          + '<td style="text-align:center">' + (s.has_pet ? "Lv" + s.bond_lv + ' <span class="muted">' + s.bond + "</span>" : '<span class="muted">没宠物</span>') + "</td>"
-          + '<td style="text-align:left" title="' + esc(s.badges.map(function (b) { return by[b] ? by[b].nm : b; }).join("、")) + '">' + s.badges.length + " " + s.badges.slice(-10).map(function (b) { return by[b] ? by[b].ic : ""; }).join("") + "</td>"
-          + '<td style="text-align:center">' + s.friends + '</td><td style="text-align:center">' + (warn ? '<span class="pill warn">' + s.gifts + " / " + s.gifts_got + "</span>" : s.gifts + " / " + s.gifts_got) + "</td></tr>";
-      }).join("") + "</table></div></div>";
+        var warn = s.gifts >= 10 && s.gifts_got <= 1, gi = s.gifts + " / " + s.gifts_got;
+        return '<div class="fa-s"><span><b>' + esc(s.name) + "</b>" + cls(s.cls) + '</span><span class="co">' + esc(s.code || "—") + "</span>"
+          + '<span data-l="亲密度">' + (s.has_pet ? "Lv" + s.bond_lv + ' <small class="muted">' + s.bond + "</small>" : '<small class="muted">没宠物</small>') + "</span>"
+          + '<span data-l="徽章" title="' + esc(s.badges.map(function (b) { return by[b] ? by[b].nm : b; }).join("、")) + '">' + s.badges.length + ' <i class="bd">' + s.badges.slice(-10).map(function (b) { return by[b] ? by[b].ic : ""; }).join("") + "</i></span>"
+          + '<span data-l="好友">' + s.friends + '</span><span data-l="送 / 收">' + (warn ? '<span class="pill warn">' + gi + "</span>" : gi) + "</span></div>";
+      }).join("") : '<div class="empty">这个 Level 还没有学生</div>') + "</div>";
   }
-  h += '<div class="muted" style="margin:10px 2px">🧪 测试工具在「⚙️ 设定 → 🧪 功能测试」</div>';
   el.innerHTML = h;
 }
 function frTitleZh(titles, k) { var t = titles && titles[k]; return t ? t[0] : (k || ""); }
 async function faToggle(on) {
   var r = await sb.rpc("friends_level_set", { p_level: FA.lv, p_on: on });
   if (r.error) { alertBox(friendlyDbError(r.error)); return; }
-  FA.d.off = r.data.off; toast(on ? "▶ " + FA.lv + " 好友功能打开了" : "⏸ " + FA.lv + " 好友功能关掉了"); faDraw();
+  FA.d.off = r.data.off; toast(FA.lv + (on ? " 好友功能打开了" : " 好友功能关掉了")); faDraw();
 }
 async function faRemove(i) {
   var p = FA.d.pairs[i]; if (!p) return;
