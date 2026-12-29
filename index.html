@@ -1279,7 +1279,7 @@ html.dark .s2-warn{background:#3a3000;color:#ffe9a8;border-color:#7a6300}html.da
 @media (max-width:900px){.s2-cal .mc-grid{grid-auto-rows:56px}.s2-grid{grid-template-columns:1fr;gap:10px}.s2-left{display:contents}.s2-day{flex:none;order:1}.s2-cal{order:2}.s2-prog{order:3}.s2-time{order:4}.s2-head{gap:10px}.s2-tools{width:100%;flex-wrap:wrap}}
 #topbar{flex-wrap:nowrap!important}@media (max-width:520px){#topbar .ibtn:not(.v861-logout){width:40px!important;height:40px!important;min-width:40px!important;padding:0!important}#topbar .brand>span{font-size:15px;white-space:nowrap}#topbar .brand small{display:none}#topbar{gap:6px!important}}.chat-top{position:relative}.chat-top .chat-top-dot{display:none;position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--card,#fff)}.chat-top.has .chat-top-dot{display:block}
 </style>
-<link rel="stylesheet" href="ui-refresh.css?v=125">
+<link rel="stylesheet" href="ui-refresh.css?v=126">
 <!-- Version-paired navigation and icons: always load with this HTML, even with old cached base CSS. -->
 <style id="p51-critical">
 /* Phase 5.1: local, theme-aware line icons. Decorative; labels stay textual. */
@@ -6481,19 +6481,24 @@ function whoWeekHTML() {
   return '<div class="whowk"><span class="wk">' + esc(ME.class_week) + "</span><span>" + esc(LANG === "en" ? "Now on" : "现在上到") + (tp ? "：<b>" + esc(tp) + "</b>" : "") + "</span>" + (ME.finishing ? '<span class="pill ok">📦 ' + esc(LANG === "en" ? "Finishing week" : "成品化周") + "</span>" : "") + "</div>";
 }
 function attLabel(a) { return { "✓": tx("att_ok"), "迟": tx("att_late"), "补": tx("att_make"), "缺": tx("att_abs") }[a] || tx("att_none"); }
+function stuDot(kind, text) { return '<span class="sd ' + (kind || "") + '"><i></i>' + esc(text) + "</span>"; }   // ok 绿、ch 紫、off 灰，没写 = 橙（等老师检查）
+function stuWhen(iso) { var t = fmtTime(iso); return t.slice(0, 4) === todayMYT().slice(0, 4) ? t.slice(5, 16).replace("-", "/") : t.slice(0, 16); }   // 今年的不写年份
 function growthState(p) {
   p=p||{}; var rank=completeRank(p.complete);
   // A pending challenge after Basic was checked remains visible as pending.
-  if(p.pending) return {key:"pending",icon:"○",label:studentText("待检查","Pending review")};
+  if(p.pending) return {key:"pending",icon:"○",label:studentText("等老师检查","Waiting for review")};
   if(rank>=2) return {key:"challenge",icon:"★",label:studentText("挑战完成","Challenge checked")};
   if(rank===1) return {key:"basic",icon:"✓",label:studentText("基础完成","Basic checked")};
   if(p.attend==="缺") return {key:"absent",icon:"–",label:studentText("缺席","Absent")};
   if(isPresent(p.attend)) return {key:"present",icon:"•",label:studentText("已出席","Attended")};
   return {key:"empty",icon:"·",label:studentText("暂无记录","No record")};
 }
-function growthDetailHTML(w,p) {
-  p=p||{}; var st=growthState(p);
-  return '<div class="st-growth-detail"><div class="st-kicker">' + esc(w) + ' · ' + studentText("这一课","LESSON") + '</div><h3>' + esc(topicOf(ME.level,w) || w) + '</h3><div class="row"><span class="st-week-state st-' + st.key + '">' + esc(st.icon+" "+st.label) + '</span><span class="muted">' + esc(studentText("出席：","Attendance: ") + attLabel(p.attend)) + '</span></div>' + (p.complete?'<p class="muted">'+esc(studentText("完成度：","Completion: ")+p.complete)+'</p>':"") + (p.summary?'<p class="st-summary">'+esc(p.summary)+'</p>':'<p class="muted">'+studentText("暂无老师总结。","No teacher note yet.")+'</p>') + '<div class="sx-mini"><button class="btn ghost sm" onclick="navStuWeekFiles(' + jsq(w) + ')">📚 ' + studentText("这一课的资料","Files for this lesson") + '</button>' + (ME.role === "student" ? '<button class="btn ghost sm" onclick="navStuWeekCode(' + jsq(w) + ')">💾 ' + studentText("这一课的 Code","My code for this lesson") + '</button>' : "") + '</div></div>';
+function growthDetailHTML(w,p) {   // 课名就在上面那一行，这里不再写一次
+  p=p||{}; var rank=completeRank(p.complete), t=rank>=2?String(p.complete).replace(/\s*✓$/,""):"", dots="";
+  if(rank>=1) dots+=stuDot(rank>=2?"ch":"ok", rank>=2?(t==="挑战"?studentText("挑战","Challenge"):taskLabelS(t))+studentText(" 完成"," checked"):studentText("基础完成","Basic checked"));
+  if(p.pending) dots+=stuDot("",studentText("等老师检查","Waiting for review"));
+  if(p.attend) dots+=stuDot(isPresent(p.attend)?"ok":"off",attLabel(p.attend));
+  return '<div class="st-growth-detail"><div class="sd-r">' + (dots||stuDot("off",studentText("还没有记录","No record yet"))) + '</div><p class="' + (p.summary?"st-summary":"muted") + '">' + esc(p.summary||studentText("老师还没写总结。","No teacher note yet.")) + '</p><div class="sd-b"><button type="button" class="btn ghost sm" onclick="navStuWeekFiles(' + jsq(w) + ')">' + uiIcon("book") + studentText("看资料","Files") + '</button>' + (ME.role === "student" ? '<button type="button" class="btn ghost sm" onclick="navStuWeekCode(' + jsq(w) + ')">' + uiIcon("file") + studentText("看 Code","My Code") + '</button>' : "") + '</div></div>';
 }
 function growthMapHTML(P,cur) {
   var selected=WEEKS.indexOf(STU.growthWeek)>=0?STU.growthWeek:WEEKS.indexOf(cur)>=0?cur:"W1";
@@ -6524,7 +6529,7 @@ function stuPathHTML(P, cur, D) {
   var heldN = Object.keys(held).length || past.length, total = D.total;
   var pct = total ? Math.min(100, Math.round(done * 100 / total)) : 0, pctH = total ? Math.min(100, Math.round(heldN * 100 / total)) : 0;
   var h = '<section class="sx-panel sx-prog"><div class="sx-prog-n"><b>' + done + '</b><small>' + studentText("课完成", " done") + '</small><span class="sx-dot">·</span><b class="s">' + heldN + '</b><small>' + studentText("课已上", " held") + '</small>'
-    + (total ? '<span class="sx-total">' + studentText("共 " + total + " 课", total + " lessons") + "</span>" : "") + '<button class="btn ghost sm" id="stPageRefresh" onclick="STU.path=null;studentRefreshPage(\'progress\')" aria-label="' + studentText("刷新", "Refresh") + '">↻</button></div>'
+    + (total ? '<span class="sx-total">' + studentText("共 " + total + " 课", total + " lessons") + "</span>" : "") + '<button class="btn ghost sm" id="stPageRefresh" onclick="STU.path=null;studentRefreshPage(\'progress\')" aria-label="' + studentText("刷新", "Refresh") + '">' + uiIcon("refresh") + '</button></div>'
     + (total ? '<div class="sx-bar"><i class="h" style="width:' + pctH + '%"></i><i class="d" style="width:' + pct + '%"></i></div>' : "")
     + '<div class="sx-leg"><span><i class="k-basic"></i>' + studentText("完成", "Done") + '</span><span><i class="k-challenge"></i>' + studentText("挑战", "Challenge") + '</span><span><i class="k-pending"></i>' + studentText("等检查", "Pending") + '</span><span><i class="k-absent"></i>' + studentText("缺席", "Absent") + "</span></div></section>";
   var open = STU.pathOpen, more = !!STU.pathMore, SHOW = 6;
@@ -6532,9 +6537,9 @@ function stuPathHTML(P, cur, D) {
     var p = P[w] || {}, g = growthState(p), topic = topicOf(ME.level, w) || w;
     var cls = kind === "lock" ? "lock" : kind === "cur" ? "cur k-" + g.key : "k-" + g.key;
     var sub = kind === "lock" ? (kind2[w] || "") : kind === "cur" ? studentText("现在上到这里", "You are here") + (g.key === "empty" || g.key === "present" ? studentText(" · 还没交", " · not handed in") : " · " + g.label) : g.label + (g.key === "absent" ? studentText(" · 可以在家补交", " · you can hand in from home") : "");
-    var dot = kind === "lock" ? "🔒" : kind === "cur" ? esc(w) : g.icon;
+    var dot = kind === "lock" ? uiIcon("lock") : kind === "cur" ? esc(w) : g.icon;
     var b = '<button type="button" class="sx-node ' + cls + '"' + (kind === "lock" ? " disabled" : ' onclick="STU.pathOpen=STU.pathOpen===\'' + w + '\'?null:\'' + w + '\';$(\'sxPath\').innerHTML=stuPathHTML(S.progress||{},ME.class_week||\'W1\',STU.path)"') + '><span class="sx-ndot">' + dot + "</span>"
-      + (kind === "cur" ? '<span class="sx-pet" id="sxPet"></span>' : "") + '<span class="sx-ntx"><b>' + (kind === "cur" ? "" : esc(w) + " ") + esc(topic) + "</b><small>" + esc(sub) + "</small></span></button>";
+      + '<span class="sx-ntx"><b>' + (kind === "cur" ? "" : esc(w) + " ") + esc(topic) + "</b><small>" + esc(sub) + "</small></span>" + (kind === "cur" ? '<span class="sx-pet" id="sxPet"></span>' : "") + "</button>";   // 小猫：手机在最右边，电脑跟在课名后面
     if (open === w && kind !== "lock") b += '<div class="sx-ndetail">' + growthDetailHTML(w, p) + "</div>";
     return b;
   }
@@ -6562,7 +6567,7 @@ async function stuPathPet() {
   el = $("sxPet"); if (!el || !p || typeof IOTPET === "undefined") return;
   // 用新画风（C 批）的静态图，不用旧的手绘向量版
   var stg = Math.max(0, Math.min(4, Number(p.stage) || 0)), sp = String(p.species || "dog").replace(/[^a-z]/g, "");
-  el.innerHTML = '<img src="assets/isometric/evolution/s' + stg + '/' + sp + '.webp" alt="" width="40" height="40" style="width:40px;height:40px;object-fit:contain" onerror="this.remove()">';
+  el.innerHTML = '<img src="assets/isometric/evolution/s' + stg + '/' + sp + '.webp" alt="" width="52" height="52" onerror="this.remove()">';
 }
 function growthSelect(w) {
   if(WEEKS.indexOf(w)<0 || !S || !ME) return;
@@ -6853,7 +6858,7 @@ async function v899PhotoWall(cid) {
 }
 function v899PhotoDone(cid) { var c = findClass(cid); try { if (c) localStorage.setItem("iot-phseen:" + c.id, c.date); } catch (e) {} closeSheets(); if (location.hash === "#/t/classes") pageClasses(); }
 /* ---------- 学生：💾 我的 Code ---------- */
-function progSeg(on) { return '<div class="seg" style="margin:4px 0 2px"><button class="' + (on === "p" ? "on" : "") + '" onclick="go(\'#/s/progress\')">' + esc(t4("tab_prog")) + '</button><button class="' + (on === "c" ? "on" : "") + '" onclick="go(\'#/s/code\')">' + esc(t4("tab_code")) + '</button><button class="' + (on === "h" ? "on" : "") + '" onclick="go(\'#/s/history\')">📜 ' + (LANG === "en" ? "Past" : "历年") + "</button></div>"; }
+function progSeg(on) { return '<div class="seg sx-tabs">' + [["p", "progress", studentText("进度", "Progress")], ["c", "code", studentText("我的 Code", "My Code")], ["h", "history", studentText("历年", "Past")]].map(function (x) { return '<button type="button" class="' + (on === x[0] ? "on" : "") + '" onclick="go(\'#/s/' + x[1] + '\')">' + esc(x[2]) + "</button>"; }).join("") + "</div>"; }
 async function clLoad() { var epoch=SESSION_EPOCH, r = await sb.rpc("my_code_lib"); if (r.error) throw r.error; if(!sessionAlive(epoch)) throw Error("Session changed"); CL.lib = r.data; return CL.lib; }
 function studentLibraryFilters(L,filter) {
   var f=filter||{}, q=String(f.q||"").trim().toLowerCase(), kind=f.kind||"", scope=f.scope||"";
@@ -6882,9 +6887,9 @@ function studentLibraryRender() {
   var files=filtered.files,subs=filtered.subs;
   function opts(values,current){return values.map(function(x){return '<option value="'+esc(x[0])+'"'+((current||"")===x[0]?' selected':'')+'>'+esc(x[1])+'</option>';}).join("");}
   var nf=(L.files||[]).filter(function(x){return x.kind!=="photo"&&!x.verified;}).length,np=(L.files||[]).filter(function(x){return x.kind==="photo";}).length;
-  var nfl=[f.scope,f.kind,f.status].filter(Boolean).length;
-  var filters='<section class="sx-panel sx-findbar"><div class="sx-fb"><input id="stLibSearch" aria-label="'+esc(studentText("搜索作品","Search work"))+'" placeholder="'+esc(studentText("搜索名称、课程编号、任务或主题","Search name, lesson, task or topic"))+'" value="'+esc(f.q||"")+'" oncompositionstart="this.dataset.composing=1" oncompositionend="delete this.dataset.composing;studentLibraryChange(\'q\',this.value)" oninput="if(this.dataset.composing!==\'1\')studentLibraryChange(\'q\',this.value)"><button type="button" class="btn ghost sm'+(nfl?' on':'')+'" onclick="STU.libOpen=!STU.libOpen;studentLibraryRender()">'+studentText("筛选","Filter")+(nfl?' · '+nfl:'')+(STU.libOpen?' ▴':' ▾')+'</button></div><div class="sx-fsel"'+(STU.libOpen?'':' hidden')+'><select aria-label="'+studentText("来源","Source")+'" onchange="studentLibraryChange(\'scope\',this.value)">'+opts([["",studentText("所有作品","All work")],["mine",studentText("自己保存","Saved by me")],["subs",studentText("交过的作业","Submitted work")]],f.scope)+'</select><select aria-label="'+studentText("文件类型","File type")+'" onchange="studentLibraryChange(\'kind\',this.value)">'+opts([["",studentText("所有类型","All types")],["ino","Arduino / .ino"],["mblock","mBlock"],["photo",studentText("照片","Photos")]],f.kind)+'</select><select aria-label="'+studentText("检查状态","Review status")+'" onchange="studentLibraryChange(\'status\',this.value)"'+(f.scope==="mine"?" disabled":"")+'>'+opts([["",studentText("所有状态","All statuses")],["pending",studentText("待检查作业","Pending submissions")],["checked",studentText("已验收作业","Checked submissions")]],f.status)+'</select>'+(nfl||f.q?'<button class="btn ghost sm" onclick="studentLibraryReset()">'+studentText("清除","Clear")+'</button>':'')+'</div></section>';
-  if(f.week)filters='<div class="navchips"><button type="button" class="chip on" onclick="studentLibraryChange(\'week\',\'\')">'+esc(studentText("只看 "+f.week+" ✕ 显示全部","Only "+f.week+" ✕ Show all"))+'</button></div>'+filters;
+  var nfl=[f.week?"":f.scope,f.kind,f.status].filter(Boolean).length;   // 从「看 Code」点进来的那一课，不算他自己选的筛选
+  var filters='<section class="sx-findbar"><div class="sx-fb"><input id="stLibSearch" aria-label="'+esc(studentText("搜索作品","Search work"))+'" placeholder="'+esc(studentText("搜索名称、课、任务","Search name, lesson or task"))+'" value="'+esc(f.q||"")+'" oncompositionstart="this.dataset.composing=1" oncompositionend="delete this.dataset.composing;studentLibraryChange(\'q\',this.value)" oninput="if(this.dataset.composing!==\'1\')studentLibraryChange(\'q\',this.value)"><button type="button" class="btn ghost sm'+(nfl?' on':'')+'" aria-expanded="'+!!STU.libOpen+'" onclick="STU.libOpen=!STU.libOpen;studentLibraryRender()">'+uiIcon("filter")+studentText("筛选","Filter")+(nfl?' · '+nfl:'')+'</button></div><div class="sx-fsel"'+(STU.libOpen?'':' hidden')+'><select aria-label="'+studentText("来源","Source")+'" onchange="studentLibraryChange(\'scope\',this.value)">'+opts([["",studentText("所有作品","All work")],["mine",studentText("自己保存","Saved by me")],["subs",studentText("交过的作业","Submitted work")]],f.scope)+'</select><select aria-label="'+studentText("文件类型","File type")+'" onchange="studentLibraryChange(\'kind\',this.value)">'+opts([["",studentText("所有类型","All types")],["ino","Arduino / .ino"],["mblock","mBlock"],["photo",studentText("照片","Photos")]],f.kind)+'</select><select aria-label="'+studentText("检查状态","Review status")+'" onchange="studentLibraryChange(\'status\',this.value)"'+(f.scope==="mine"?" disabled":"")+'>'+opts([["",studentText("所有状态","All statuses")],["pending",studentText("待检查作业","Pending submissions")],["checked",studentText("已验收作业","Checked submissions")]],f.status)+'</select>'+(nfl||f.q?'<button class="btn ghost sm" onclick="studentLibraryReset()">'+studentText("清除","Clear")+'</button>':'')+'</div></section>';
+  if(f.week)filters='<div class="navchips"><button type="button" class="chip on" onclick="studentLibraryReset()">'+esc(studentText("只看 "+f.week+" ✕ 显示全部","Only "+f.week+" ✕ Show all"))+'</button></div>'+filters;
   studentLibraryBody(app,L,files,subs,nf,np,filters);
   if(range&&$("stLibSearch")){var input=$("stLibSearch");input.focus({preventScroll:true});input.setSelectionRange(range[0],range[1]);}
 }
@@ -6897,8 +6902,8 @@ async function stuCode() {
 }
 function studentLibraryBody(app,L,files,subs,nf,np,filters) {
   var ip = infoPair(t4("code_tip"));
-  var h = whoHTML() + progSeg("c") + '<div class="sx-title"><h1>💾 ' + esc(t4("code_h")) + " " + ip.btn + '</h1><span class="pill">' + esc(t4("quota").replace("{A}", nf).replace("{B}", L.max_files).replace("{C}", np).replace("{D}", L.max_photos)) + "</span></div>" + ip.box;
-  h += '<div class="sx-actions"><button class="btn sm" onclick="clUploadNew()">' + esc(t4("up")) + '</button><button class="btn ghost sm" onclick="clPasteSheet()">' + esc(t4("paste")) + '</button>' + ((L.subs || []).length || (L.files || []).length ? '<button class="btn sm ' + (STU.codePick ? "" : "ghost ") + '" type="button" onclick="stuCodePickToggle()">' + (STU.codePick ? studentText("✓ 完成选择", "✓ Done") : studentText("☑ 选多个下载", "☑ Select to download")) + "</button>" : "") + "</div>" + filters;
+  var h = whoHTML() + progSeg("c");   // 分页已经写「我的 Code」，不再放一次大标题
+  h += '<div class="sx-actions sx-act3"><button type="button" class="btn sm" onclick="clUploadNew()">' + uiIcon("upload") + studentText("上传", "Upload") + '</button><button type="button" class="btn ghost sm" onclick="clPasteSheet()">' + uiIcon("edit") + studentText("贴上 Code", "Paste code") + '</button>' + ((L.subs || []).length || (L.files || []).length ? '<button class="btn sm ' + (STU.codePick ? "" : "ghost ") + '" type="button" onclick="stuCodePickToggle()">' + uiIcon(STU.codePick ? "check" : "download") + (STU.codePick ? studentText("完成", "Done") : studentText("下载", "Download")) + "</button>" : "") + "</div>" + filters;
   // V8.9.7：「我的 Code」和「交过的作业」合成一个清单 —— 老师验收存进来的那份，直接挂在那一周的作业上，不再出现两次
   var vByT = {}, usedF = {};
   (L.files || []).forEach(function (f) { if (f.verified && (!vByT[f.title] || String(f.updated_at) > String(vByT[f.title].updated_at))) vByT[f.title] = f; });
@@ -6907,27 +6912,28 @@ function studentLibraryBody(app,L,files,subs,nf,np,filters) {
   files = files.filter(function (f) { return !usedF[f.id]; });
   var mine = files.length ? '<div class="llist">' + files.map(function (f) {
     if (STU.codePick) return stuCodeCB("f:" + f.id, kindIcon(f.kind) + " <b>" + esc(f.title) + '</b> <small class="muted">' + esc(fmtTime(f.updated_at).slice(0, 16)) + "</small>");
-    return '<button type="button" class="lrow clrow" onclick="clOpenFile(' + jsq(f.id) + ')"><span class="fi">' + kindIcon(f.kind) + '</span><span class="sp"><b>' + esc(f.title) + "</b>" + clVerTag(f) + '<small class="muted">' + esc(fmtTime(f.updated_at).slice(0, 16))
-      + (f.kind !== "ino" && f.size ? " · " + fmtSize(f.size) : "") + (f.nver ? " · " + esc(t4("ver_n").replace("{N}", f.nver)) : "") + "</small></span><span class=\"chev\">›</span></button>";
+    return '<button type="button" class="lrow clrow" onclick="clOpenFile(' + jsq(f.id) + ')"><span class="fi">' + kindIcon(f.kind) + '</span><span class="sp"><b>' + esc(f.title) + '</b><small class="muted">' + (f.verified ? stuDot("ok", studentText("老师已验收", "Checked")) + (f.by_teacher ? stuDot("ch", studentText("老师改过", "Fixed by teacher")) : "") : "") + "<span>" + esc(stuWhen(f.updated_at))
+      + (f.kind !== "ino" && f.size ? " · " + fmtSize(f.size) : "") + (f.nver ? " · " + esc(t4("ver_n").replace("{N}", f.nver)) : "") + "</span></small></span><span class=\"chev\">›</span></button>";
   }).join("") + "</div>" : '<div class="empty">' + esc(Object.values(STU.libraryFilter||{}).some(Boolean)?studentText("没有符合筛选的保存作品。","No matching saved work."):t4("none_mine")) + "</div>";
   var filtering=Object.values(STU.libraryFilter||{}).some(Boolean);
-  h += foldHTML("cl:mine", true, "<b>" + esc(studentText("💾 自己存的（还没交 / 改到一半）", "💾 Saved by me (not submitted)")) + '</b><span class="pill">' + files.length + "</span>", mine, "", filtering);
-  h += '<div class="sec">' + esc(studentText("📚 每一课的作品", "📚 Work by lesson")) + "</div>";
+  // 自己存的：空的就先收起来
+  h += '<div class="sx-mine">' + foldHTML("cl:mine", files.length > 0, "<b>" + esc(studentText("自己存的", "Saved by me")) + '</b><span class="muted">' + esc(t4("quota").replace("{A}", nf).replace("{B}", L.max_files).replace("{C}", np).replace("{D}", L.max_photos)) + "</span>" + ip.btn, mine, "", filtering && files.length > 0) + ip.box + "</div>";
+  h += '<div class="sx-h">' + esc(studentText("每一课的作品", "Work by lesson")) + "</div>";
   if (!subs.length) h += '<div class="card"><div class="empty">' + esc(filtering?studentText("没有符合筛选的提交记录。","No matching submissions."):t4("none_subs")) + "</div></div>";
   var byW = [], idx = {};
   subs.forEach(function (s) { var wk = (s.level || "") + "|" + subWkLabel(s); if (!(wk in idx)) { idx[wk] = byW.length; byW.push({ w: subWkLabel(s), rv: !!s.review, fin: s.day_kind === "fin", after: s.week, items: [] }); } byW[idx[wk]].items.push(s); });
   h += '<div class="flist one">' + byW.map(function (g, gi) {
-    var head = '<span class="wk">' + esc(g.w) + '</span><span class="muted" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(g.rv ? (g.fin ? studentText("成品化日（" + g.after + " 之后）", "Finishing day (after " + g.after + ")") : studentText("复习课（" + g.after + " 之后）", "Review (after " + g.after + ")")) : topicOf(g.items[0].level || ME.level, g.w)) + "</span>"
-      + g.items.map(function (s) { return '<span class="pill ' + (s.checked || subVF(s) ? "ok" : "warn") + '">' + (s.kind === "mblock" ? "🧩 " : "") + esc(taskLabelS(s.task)) + "</span>"; }).join("");
+    var head = '<span class="wk">' + esc(g.w) + '</span><span class="t">' + esc(g.rv ? (g.fin ? studentText("成品化日（" + g.after + " 之后）", "Finishing day (after " + g.after + ")") : studentText("复习课（" + g.after + " 之后）", "Review (after " + g.after + ")")) : topicOf(g.items[0].level || ME.level, g.w)) + '</span><span class="d">'
+      + g.items.map(function (s) { return stuDot(s.checked || subVF(s) ? "ok" : "", taskLabelS(s.task)); }).join("") + "</span>";
     var body = '<div class="llist">' + g.items.map(function (s) {
       if (STU.codePick) return stuCodeCB("s:" + s.id, kindIcon(s.kind) + " <b>" + esc(taskLabelS(s.task)) + '</b> <small class="muted">' + esc(fmtTime(s.created_at).slice(0, 16)) + (s.photos && s.photos.length ? " · 🖼️ " + s.photos.length : "") + "</small>");
       var vf = subVF(s);
-      return '<button type="button" class="lrow clrow" onclick="' + (vf ? 'clOpenFile(' + jsq(vf.id) + ')' : 'clOpenSub(' + jsq(s.id) + ')') + '"><span class="fi">' + kindIcon(s.kind) + '</span><span class="sp"><b>' + esc(taskLabelS(s.task)) + '</b>' + (vf ? clVerTag(vf) : ' <span class="pill ' + (s.checked ? "ok" : "warn") + '">' + esc(s.checked ? t4("checked") : studentText("⏳ 已交，等老师检查", "⏳ Waiting for teacher")) + '</span>') + '<small class="muted">'
-        + esc(fmtTime(vf ? vf.updated_at : s.created_at).slice(0, 16)) + (vf && vf.nver ? " · " + esc(t4("ver_n").replace("{N}", vf.nver)) : "") + (s.photos && s.photos.length ? " · 🖼️ " + s.photos.length : "") + '</small></span><span class="chev">›</span></button>';
+      return '<button type="button" class="lrow clrow" onclick="' + (vf ? 'clOpenFile(' + jsq(vf.id) + ')' : 'clOpenSub(' + jsq(s.id) + ')') + '"><span class="fi">' + kindIcon(s.kind) + '</span><span class="sp"><b>' + esc(taskLabelS(s.task)) + '</b><small class="muted">' + (vf || s.checked ? stuDot("ok", studentText("老师已验收", "Checked")) : stuDot("", studentText("等老师检查", "Waiting for review"))) + (vf && vf.by_teacher ? stuDot("ch", studentText("老师改过", "Fixed by teacher")) : "") + "<span>"
+        + esc(stuWhen(vf ? vf.updated_at : s.created_at)) + (vf && vf.nver ? " · " + esc(t4("ver_n").replace("{N}", vf.nver)) : "") + (s.photos && s.photos.length ? " · " + studentText("照片 ", "photos ") + s.photos.length : "") + '</span></small></span><span class="chev">›</span></button>';
     }).join("") + "</div>";
-    return foldHTML("cl:w:" + g.w, gi === 0, head, body, "", filtering || STU.codePick);
+    return foldHTML("cl:w:" + g.w, gi === 0, head, body, "sx-wk1", filtering || STU.codePick);
   }).join("") + "</div>";
-  if (STU.codePick) h += '<div class="pickbar"><b>' + studentText("已选 ", "Selected ") + '<span id="bkScN">0</span></b><button class="btn ghost sm" type="button" onclick="stuCodePickAll(true)">' + studentText("全选", "Select all") + '</button><button class="btn ghost sm" type="button" onclick="stuCodePickAll(false)">' + studentText("取消", "Clear") + '</button><button class="btn sm" id="bkScGo" type="button" onclick="stuCodeZip()">⬇ ' + studentText("下载 ZIP", "Download ZIP") + "</button></div>";
+  if (STU.codePick) h += '<div class="pickbar"><b>' + studentText("已选 ", "Selected ") + '<span id="bkScN">0</span></b><button class="btn ghost sm" type="button" onclick="stuCodePickAll(true)">' + studentText("全选", "Select all") + '</button><button class="btn ghost sm" type="button" onclick="stuCodePickAll(false)">' + studentText("取消", "Clear") + '</button><button class="btn sm" id="bkScGo" type="button" onclick="stuCodeZip()">' + uiIcon("download") + " " + studentText("下载 ZIP", "Download ZIP") + "</button></div>";
   app.innerHTML = h;
   if (STU.codePick) stuCodeBarPaint();
 }

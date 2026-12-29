@@ -194,7 +194,7 @@ async function historySheet(sid) {
 }
 async function stuHistory() {
   var en = LANG === "en";
-  $("app").innerHTML = whoHTML() + progSeg("h") + "<h1>📜 " + (en ? "Past levels" : "历年纪录") + '</h1><div id="hsBody"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
+  $("app").innerHTML = whoHTML() + progSeg("h") + '<div id="hsBody"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
   var r = await sb.rpc("my_history");
   var box = $("hsBody"); if (!box) return;
   box.innerHTML = r.error ? '<div class="card"><div class="err">' + esc(/my_history/.test(r.error.message || "") ? "还没跑 setup3n.sql" : friendlyDbError(r.error)) + "</div></div>" : historyHTML(r.data.list, en);

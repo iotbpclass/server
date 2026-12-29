@@ -633,9 +633,9 @@ async function repStuFill() {
   var r = await sb.rpc("my_reports");
   if (r.error || !r.data || !r.data.length) { el.innerHTML = ""; return; }
   var en = LANG === "en";
-  el.innerHTML = foldHTML("sp:rep", true, "<b>📨 " + (en ? "Monthly reports to parents" : "给家长的月报") + '</b><span class="pill">' + r.data.length + "</span>",
+  el.innerHTML = foldHTML("sp:rep", true, "<b>" + (en ? "Monthly reports to parents" : "给家长的月报") + '</b><span class="pill">' + r.data.length + "</span>",
     '<div class="llist">' + r.data.map(function (x) {
-      return '<button type="button" class="lrow clrow" onclick="repStuOpen(' + jsq(x.token) + ')"><span class="fi">📨</span><span class="sp"><b>' + esc(repMonthLabel(String(x.month).slice(0, 7), en ? "en" : "zh")) + '</b></span><span class="chev">›</span></button>';
+      return '<button type="button" class="lrow clrow" onclick="repStuOpen(' + jsq(x.token) + ')"><span class="fi">' + uiIcon("file") + '</span><span class="sp"><b>' + esc(repMonthLabel(String(x.month).slice(0, 7), en ? "en" : "zh")) + '</b></span><span class="chev">›</span></button>';
     }).join("") + "</div>", "", false);
 }
 async function repStuOpen(token) {

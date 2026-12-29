@@ -195,9 +195,9 @@ async function quizPastCard() {
   var r = await sb.rpc("quiz_past");
   var list = (r && r.data) || [];
   if (!$("quizPast") || !list.length) return;
-  $("quizPast").innerHTML = '<div class="card"><h2>📚 ' + esc(LANG === "en" ? "Make-up quizzes" : "补做问答") + " " + tipI(esc(LANG === "en" ? "Missed a class or want to practise? Weeks you haven't done still give ⚡." : "上课没来、或想再练一次。还没答过的那一周有 ⚡；答过的再做算练习。")) + "</h2>"
-    + '<div class="chips" style="margin-top:10px">' + list.slice().reverse().map(function (p) {
-      return '<button class="chip' + (p.done ? "" : " warn") + '" onclick="go(\'#/s/quiz/' + p.week + '\')">' + esc(p.week) + "<small>" + esc(p.done ? "✔ " + p.score + "/" + p.total : (LANG === "en" ? "not done" : "还没做")) + "</small></button>";
+  $("quizPast").innerHTML = '<div class="card"><h2>' + esc(LANG === "en" ? "Make-up quizzes" : "补做问答") + " " + tipI(esc(LANG === "en" ? "Missed a class or want to practise? Lessons you haven't done still give ⚡." : "上课没来、或想再练一次。还没答过的那一课有 ⚡；答过的再做算练习。")) + "</h2>"
+    + '<div class="chips sx-mk">' + list.slice().reverse().map(function (p) {
+      return '<button type="button" class="chip" onclick="go(\'#/s/quiz/' + p.week + '\')">' + esc(p.week) + "<small>" + esc(p.done ? "✓ " + p.score + "/" + p.total : (LANG === "en" ? "not done" : "还没做")) + "</small></button>";
     }).join("") + "</div></div>";
 }
 
