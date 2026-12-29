@@ -2152,3 +2152,20 @@ body:has(#app .v87-login){padding-bottom:env(safe-area-inset-bottom)}
 @media(max-width:620px){#v821Workbench .v895-stop{margin-left:0!important}#v821Workbench .v895-s{gap:6px 3px;padding:10px 9px}#v821Workbench .v895-stt{padding:3px 5px;letter-spacing:-.2px}#v821Workbench .v895-s .pin-h{padding:2px 3px;letter-spacing:0}}
 #v821Workbench .p521-pending>.p52-sectionhead+.p521-item{border-top:0!important}
 .infotip .dot-legend{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+
+/* ===== v225 Code 检查精修 ===== */
+.tc-review-launch.p52-review{border-left-width:1px!important}
+.cr-tools{gap:6px!important;margin-bottom:10px}
+.stu.cr{position:relative;display:flex;flex-direction:column;gap:4px;padding:12px!important}
+.stu.cr.done{opacity:.78}.stu.cr.picked{border-color:var(--accent)}
+.cr-h{display:flex;align-items:center;gap:6px;min-width:0}
+.cr-h .nm{min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.cr-h .pin-h{flex:none;margin:0;font-size:10.5px;line-height:1.5;padding:2px 4px}
+.cr-h .pickbox{position:static;margin:0 0 0 auto;flex:none}
+.cr-m{font-size:12.5px;color:var(--ink2);line-height:1.45;overflow-wrap:anywhere}
+.cr-b{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.cr-b .att{display:flex;flex-wrap:wrap;gap:6px}
+.cr-b .att button{min-height:36px;padding:5px 11px}
+.cr-a{display:flex;gap:6px;margin-left:auto}
+.cr-a .btn{padding-left:10px;padding-right:10px}
+@media(max-width:620px){.cr-b .att button,.cr-a .btn{min-height:44px}}

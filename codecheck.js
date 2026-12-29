@@ -530,7 +530,8 @@ function ccIsEmptyTemplate(code) {
 async function ccAutoReview(items) {
   // 回传：{ left: [...要老师看的 items], auto: n } ；服务没开回传 null（照旧手动检查）
   var h = await ccHealth(true);
-  if (!h.ok) { toast("编译服务没开，改成一份一份手动检查", true); return null; }
+  CC.reviewOff = !h.ok && items.some(function (x) { var s = subById(x.id); return s && s.kind !== "mblock"; });   // 全部是 mBlock 就跟编译没关系，不用提
+  if (!h.ok) return null;
   var subs = items.map(function (x) { return subById(x.id); });
   var codes; try { codes = await fetchCode(items.map(function (x) { return x.id; })); } catch (e) { toast(friendlyDbError(e), true); return null; }
   var st = { stop: false, userStop: false, finished: false, ctl: new AbortController(), done: 0, pass: 0, fail: 0, other: 0 };
