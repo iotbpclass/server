@@ -62,7 +62,7 @@ async function pageInv() {
     + "<b>红点</b>：下 2 周要用的零件 × 班上人数不够、低于你设的最低库存、数量变负数（帐对不上，要点货）、消耗品快没了。<br>"
     + "还没「点货」的零件显示「?」，不当成 0；补货也不会让它变成「点过」。先用「🔢 批量点货」点一次。");
   var am = INV.tab === "alloc";   // V8.9.7：🎒 专属零件变成「作品带回家」底下自己的分页
-  if (am) ip = infoPair("每个学生一份<b>专属零件</b>（UNO、面包板…）。发给学生只扣「可用」，实物数量不变；学生离开时可以收回。");
+  if (am) ip = infoPair("每个学生一份<b>专属零件</b>（UNO、面包板…）。放在中心、一年都是那个学生在用。<br>发给学生只扣「可用」，实物数量不变；交付作品不会动到专属零件。<br>退班 / 升班按「收回」。");
   var tools = am ? '<button class="btn sm" onclick="if(INV.d)invAllocSheet()">＋ 发专属零件给全班</button>' : '<button class="btn ghost sm" onclick="if(INV.d)invCountBulk()">🔢 批量点货</button><button class="btn sm" onclick="if(INV.d)invEdit(null)">＋ 新增零件</button>';
   var tc = typeof thClass === "function" && thClass(); if (tc) INV.acls = tc.id;
   $("app").innerHTML = (typeof thNavHTML === "function" ? thNavHTML(am ? "alloc" : "inv", tools, ip) : moreSeg(am ? "alloc" : "inv") + ip.btn + ip.box) + '<div id="invMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
@@ -535,13 +535,13 @@ async function invThMark() {   // 在带回家页的每一条纪录上标「已�
     var id = el.getAttribute("data-th-id"), rec = (T.takehome || []).filter(function (x) { return x.id === id; })[0], old = el.querySelector(".inv-thp");
     if (old) old.remove();
     if (!rec || (rec.choice !== "now" && rec.choice !== "picked")) return;
-    var sp = document.createElement("span"); sp.className = "pill inv-thp " + (st[id] ? "ok" : "warn"); sp.textContent = st[id] ? "✅ 已交付" : "⏳ 待交付";
+    var sp = document.createElement("span"); sp.className = "pill inv-thp " + (st[id] ? "ok" : "warn"); sp.textContent = st[id] ? "已交付" : "待交付";
     var box = el.querySelector(".sp") || el; box.appendChild(document.createTextNode(" ")); box.appendChild(sp);
   });
   var btn = $("invDelivBtn");
   if (btn) {
     var n = (T.takehome || []).filter(function (x) { return x.class_id === c.id && (x.choice === "now" || x.choice === "picked") && !st[x.id]; }).length;
-    btn.hidden = false; btn.innerHTML = "📦 实体交付" + (n ? ' <span class="pill warn">' + n + "</span>" : "");
+    btn.hidden = false; btn.innerHTML = uiIcon("box") + " 实体交付" + (n ? ' <span class="pill warn">' + n + "</span>" : "");
   }
 }
 async function invDeliverSheet() {
@@ -648,17 +648,15 @@ function invAllocHTML() {
   var c = findClass(INV.acls), studs = studentsOf(c), al = (INV.d.alloc || []), oc = (INV.d.occ || []).filter(function (o) { return o.class_id === c.id; });
   var got = studs.filter(function (s) { return al.some(function (a) { return a.student_id === s.id; }); }), miss = studs.filter(function (s) { return got.indexOf(s) < 0; });
   var actOc = oc.filter(function (o) { return o.status === "active"; });
-  var L = '<div class="card t2-m"><small>已经发了</small><b>' + got.length + " / " + studs.length + " 人</b>" + (miss.length ? '<p class="muted">' + miss.map(function (s) { return esc(s.name); }).join("、") + " 还没有</p>" : "") + "</div>"
-    + '<div class="card t2-m"><small>📌 占用中</small><b>' + actOc.length + ' 项</b><p class="muted">作品留到下星期、帮班留料才记</p><button class="btn ghost sm" style="margin-top:8px" onclick="invOccSheet()">＋ 记占用</button></div>'
-    + '<div class="card t2-m"><p class="muted" style="margin:0">放在中心、一年都是那个学生在用的（UNO、面包板）。发了就不算「可用」；交付作品不会动到专属盒。退班 / 升班按「收回」。</p></div>';
+  var L = '<div class="card t2-m"><small>已经发了</small><b>' + got.length + " / " + studs.length + " 人</b>" + (miss.length ? '<p class="muted">' + (got.length ? "还没发：" + miss.map(function (s) { return esc(s.name); }).join("、") : "全班都还没发") + "</p>" : "") + "</div>";
   var h = '<div class="card th-list">';
   // 专属
   h += '<div class="th-row al-row th-hd"><div>学生</div><div>专属零件</div><div></div></div>';
   if (!studs.length) h += '<div class="empty">这个班还没有学生</div>';
   studs.forEach(function (s) {
     var mine = al.filter(function (a) { return a.student_id === s.id; });
-    h += '<div class="th-row al-row"><div><b>' + esc(s.name) + "</b>" + (typeof pinTag === "function" ? pinTag(s) : "") + '</div><div class="th-cards">' + (mine.length ? mine.map(function (a) { var o = invItem(a.item_id); return '<span class="th-ch">' + esc((o ? o.name : a.item_id) + " ×" + a.qty) + "</span>"; }).join("") : '<span class="muted">还没有专属零件</span>') + '</div><div class="th-act">'
-      + (mine.length ? '<button class="btn ghost sm" onclick="invAllocReturn(' + jsq(s.id) + ')">↩ 收回</button>' : "") + "</div></div>";
+    h += '<div class="th-row al-row' + (mine.length ? "" : " none") + '"><div><b>' + esc(s.name) + "</b>" + (typeof pinTag === "function" ? pinTag(s, true) : "") + '</div><div class="th-cards">' + (mine.length ? mine.map(function (a) { var o = invItem(a.item_id); return '<span class="th-ch">' + esc((o ? o.name : a.item_id) + " ×" + a.qty) + "</span>"; }).join("") : '<span class="muted">还没有专属零件</span>') + '</div><div class="th-act">'
+      + (mine.length ? '<button class="btn ghost sm" onclick="invAllocReturn(' + jsq(s.id) + ')">收回</button>' : "") + "</div></div>";
   });
   // 别班的学生也有专属（升班后）
   var other = al.filter(function (a) { return a.class_id === c.id && !studs.some(function (s) { return s.id === a.student_id; }); });
@@ -667,9 +665,9 @@ function invAllocHTML() {
   var multi = (INV.d.proj || []).filter(function (p) { return p.level === c.level && p.status !== "off" && (p.weeks || []).length > 1; });
   var spans = (INV.hold || {})[c.level];
   if (Array.isArray(spans)) multi = spans.map(function (w) { return { name: "", weeks: w }; });
-  h += '</div><div class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="margin:0">📌 占用（作品还没拆、预留）</h3><button class="btn ghost sm" onclick="invOccSheet()">＋ 记占用</button></div>'
+  h += '</div><div class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="margin:0">占用（作品还没拆、预留）' + (actOc.length ? ' <span class="pill warn">' + actOc.length + " 项</span>" : "") + '</h3><button class="btn ghost sm" onclick="invOccSheet()">＋ 记占用</button></div>'
     + '<div class="muted" style="font-size:12.5px">平常当堂借、当堂还的<b>不用记</b>。学生把那个作品带回家（实体交付）时会自动释放。</div>'
-    + (multi.length ? '<div class="muted" style="font-size:12.5px;margin-top:4px">🔁 跨周作品系统会自己算（两堂中间，前后两堂都会用的零件当作还装着）：' + multi.map(function (p) { return esc((p.name ? p.name + " " : "") + p.weeks[0] + "–" + p.weeks[p.weeks.length - 1]); }).join("、") + "</div>" : "");
+    + (multi.length ? '<div class="muted" style="font-size:12.5px;margin-top:4px">跨周作品系统会自己算（两堂中间，前后两堂都会用的零件当作还装着）：' + multi.map(function (p) { return esc((p.name ? p.name + " " : "") + p.weeks[0] + "–" + p.weeks[p.weeks.length - 1]); }).join("、") + "</div>" : "");
   var act = oc.filter(function (o) { return o.status === "active"; }), today = todayMYT();
   if (!act.length) h += '<div class="empty">没有占用</div>';
   act.forEach(function (o) {
