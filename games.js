@@ -7,10 +7,10 @@ var DEMO_LEVEL = "体验班";
 var ASSETS = "private-assets";
 var PET_SEASONS = [["cny", "🧧 农历新年"], ["raya", "🪁 开斋节 Hari Raya"], ["deepavali", "🪔 屠妖节 Deepavali"], ["xmas", "🎄 圣诞节"]];
 /* PIN 平常藏起来（电脑画面常常接投影机）：点一下看 5 秒。还没自己设过 PIN 的写「未换 PIN」 */
-function pinHTML(s) {
+function pinHTML(s, short) {   // short：工作台的小格子，字短一点，名字才放得下
   if (!s || !s.pin) return "";
   var nw = !s.pin_changed_at;
-  return '<span class="pin pin-h' + (nw ? " new" : "") + '" role="button" data-pin="' + esc(s.pin) + '" title="点一下看 PIN" onclick="pinPeek(event,this)">' + (nw ? "未换 PIN" : "••••••") + "</span>";
+  return '<span class="pin pin-h' + (nw ? " new" : "") + '" role="button" data-pin="' + esc(s.pin) + '" title="' + (nw ? "还没换自己的 PIN。" : "") + '点一下看 PIN" onclick="pinPeek(event,this)">' + (short ? (nw ? "未换" : "PIN") : nw ? "未换 PIN" : "••••••") + "</span>";
 }
 function pinPeek(ev, el) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }

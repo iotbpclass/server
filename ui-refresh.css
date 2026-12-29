@@ -2127,3 +2127,28 @@ body:has(#app .v87-login){padding-bottom:env(safe-area-inset-bottom)}
 /* 暗色：选中的那一格要比旁边亮，不是比旁边暗 */
 .dark .v87-login .lg-roles button.on{background:color-mix(in srgb,var(--v87) 24%,var(--v87-soft));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--v87) 65%,transparent);color:var(--v87-ink)}
 .dark .v87-login .lg-roles button.on span{color:var(--v87-ink)}
+
+/* ===== v224 课堂工作台精修 ===== */
+/* 学生格：名字自己一行（长的最多两行），交了没 + PIN 在第二行 */
+#v821Workbench .v895-grid{grid-template-columns:repeat(auto-fill,minmax(min(180px,48%),1fr))}
+#v821Workbench .v895-s{align-items:flex-end;align-content:space-between;gap:6px;padding:10px}
+#v821Workbench .v895-s b{flex:1 1 100%;max-width:none!important;padding-right:16px;align-self:flex-start;white-space:normal;overflow-wrap:anywhere;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#v821Workbench .v895-stt{flex:0 1 auto;min-width:0;margin:0}
+#v821Workbench .v895-s .pin-h{flex:none;margin:0 0 0 auto;font-size:10.5px;line-height:1.5;padding:2px 4px}
+.dark #v821Workbench .v895-stt.hand{background:#b91c1c}
+/* 举手排队：一人一格，电脑并排，手机按钮放下面 */
+.hq{border-color:var(--warn);padding:14px 16px;margin:0}
+#v821Workbench .hq{margin:12px 0;border-radius:15px;box-shadow:none}
+.hq h2{margin:0 0 10px;font-size:17px;display:flex;align-items:center;gap:8px}
+.hq-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:8px}
+.hq-i{display:flex;align-items:center;gap:12px;min-width:0;padding:10px 12px;border-radius:12px;background:var(--panel2);scroll-margin-top:90px}
+.hq-n{font:900 17px var(--mono);color:var(--warn)}
+.hq-t{flex:1;min-width:0;font-size:13px;color:var(--ink2);overflow-wrap:anywhere}
+.hq-t b{font-size:15px;color:var(--ink)}
+.hq-t small{display:block;margin-top:2px;font-size:12.5px;color:var(--ink2)}
+.hq-b{display:flex;gap:8px;flex:none}
+@media(max-width:520px){.hq-i{flex-wrap:wrap}.hq-b{flex:1 1 100%}.hq-b .btn{flex:1;min-height:44px}}
+/* 手机：「下课」跟「班级管理」左边对齐 */
+@media(max-width:620px){#v821Workbench .v895-stop{margin-left:0!important}#v821Workbench .v895-s{gap:6px 3px;padding:10px 9px}#v821Workbench .v895-stt{padding:3px 5px;letter-spacing:-.2px}#v821Workbench .v895-s .pin-h{padding:2px 3px;letter-spacing:0}}
+#v821Workbench .p521-pending>.p52-sectionhead+.p521-item{border-top:0!important}
+.infotip .dot-legend{display:flex;flex-direction:column;gap:6px;margin-top:6px}

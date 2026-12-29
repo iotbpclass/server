@@ -1205,7 +1205,7 @@ html.dark .s2-warn{background:#3a3000;color:#ffe9a8;border-color:#7a6300}html.da
 @media (max-width:900px){.s2-cal .mc-grid{grid-auto-rows:56px}.s2-grid{grid-template-columns:1fr;gap:10px}.s2-left{display:contents}.s2-day{flex:none;order:1}.s2-cal{order:2}.s2-prog{order:3}.s2-time{order:4}.s2-head{gap:10px}.s2-tools{width:100%;flex-wrap:wrap}}
 #topbar{flex-wrap:nowrap!important}@media (max-width:520px){#topbar .ibtn:not(.v861-logout){width:40px!important;height:40px!important;min-width:40px!important;padding:0!important}#topbar .brand>span{font-size:15px;white-space:nowrap}#topbar .brand small{display:none}#topbar{gap:6px!important}}.chat-top{position:relative}.chat-top .chat-top-dot{display:none;position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--card,#fff)}.chat-top.has .chat-top-dot{display:block}
 </style>
-<link rel="stylesheet" href="ui-refresh.css?v=119">
+<link rel="stylesheet" href="ui-refresh.css?v=120">
 <!-- Version-paired navigation and icons: always load with this HTML, even with old cached base CSS. -->
 <style id="p51-critical">
 /* Phase 5.1: local, theme-aware line icons. Decorative; labels stay textual. */
@@ -2182,15 +2182,14 @@ function navDots() {
     takehome: dotTop(invDotLevel(), rep && "orange", typeof trPending === "function" && dotTop.apply(null, trPending(T.classes || []).map(function (x) { return dotOf(x.kind); })), (T.takehome || []).some(function (r) { return r.can_free; }) && "yellow"), tracker: dotTop(!!(T && T.chatUnread) && "red", rep && "orange", p.some(function (x) { return x.kind === "attend"; }) && "red") };
 }
 function teacherPendingHTML(codeOnly) {
-  var p = teacherClassPending().filter(function (x) { return !codeOnly || x.kind === "code" || x.kind === "home"; });
+  var p = teacherClassPending().filter(function (x) { return codeOnly ? x.kind === "code" || x.kind === "home" : x.kind !== "help"; });   // 举手上面已经有整块排队
   if (!p.length) return codeOnly ? "" : '<div class="p52-sectionhead"><h2>待办 · 全部班级</h2>' + (T.teacherDataStale ? "" : '<span class="pill">0 项</span>') + '</div><div class="p521-clear"><span class=ui-glyph data-ui-icon=' + (T.teacherDataStale ? "refresh" : "check") + ' aria-hidden=true></span> ' + (T.teacherDataStale ? "待办状态可能不是最新，请刷新确认。" : "课堂暂无待办") + '</div>';
-  return '<section class="p521-pending" aria-label="课堂待办"><div class="p52-sectionhead"><h2><span class="p521-dot" aria-hidden=true></span> ' + (codeOnly ? "今日课堂待检查" : "待办 · 全部班级") + '</h2><span class="pill warn">' + p.length + ' 项</span></div><p class="muted">' + (T.teacherDataStale ? "资料可能不是最新，请先刷新确认。" : "以下是目前提醒的原因，点击对应项目即可处理。") + " " + dotLegendHTML() + '</p>'
+  return '<section class="p521-pending" aria-label="课堂待办"><div class="p52-sectionhead"><h2><span class="p521-dot" aria-hidden=true></span> ' + (codeOnly ? "今日课堂待检查" : "待办 · 全部班级") + " " + tipI("颜色的意思：" + dotLegendHTML()) + '</h2><span class="pill warn">' + p.length + ' 项</span></div>' + (T.teacherDataStale ? '<p class="muted">资料可能不是最新，请先刷新确认。</p>' : "")
     + p.map(function (x) {
       var title, desc, action, label, id=jsq(x.cid), fr = (typeof fpPendingRow === "function" ? fpPendingRow(x) : null) || (typeof trPendingRow === "function" ? trPendingRow(x) : null) || (typeof spacePendingRow === "function" ? spacePendingRow(x) : null);
       if (fr) { title=fr.title; desc=fr.desc; action=fr.action; label=fr.label; }
       else if (x.kind === "code") { title="待检查 Code"; desc=x.count+" 份还没检查"; action="teacherCodeFor("+id+",false,true)"; label="去检查"; }
       else if (x.kind === "home") { title="在家交的 Code 待检查"; desc=x.count+" 条记录（不算出席）"; action="teacherCodeFor("+id+",false,true)"; label="去检查"; }
-      else if (x.kind === "help") { title="学生举手"; desc=x.count+" 位等待协助"; action="teacherHelpFocus("+id+")"; label="看举手"; }
       else if (x.kind === "attend") { title="🙋 出席还没标"; desc=x.week+" · "+x.date+" · "+x.count+" 位没交 Code 也没举手，有来就标出席，没来标缺"; action="attendFix("+id+","+jsq(x.week)+")"; label="去标"; }
       else if (x.kind === "chat") { title="💬 学生传讯息"; desc=x.count+" 则还没看"; action="go('#/t/chat')"; label="去看"; }
       else if (x.kind === "photo") { title="📷 挑照片给家长看"; desc=x.count+" 位学生拍了成品照片，还没挑 ⭐"; action="v899PhotoWall("+id+")"; label="去挑"; }
@@ -2203,7 +2202,7 @@ function teacherPendingHTML(codeOnly) {
 // 教师二级导航：课堂、互动、设定、运营。保留原页面路由。
 function moreSeg(active) {
   if (typeof qgNavHTML === "function" && QG_KEYS.indexOf(active) >= 0) return qgNavHTML(active);   // V9.0 问答与游戏：共用导航
-  var groups = [[["classes", "🏫 控制中心"], ["code", "📥 Code 检查"]], [["quiz", "📝 问答"], ["prac", "✏️ 语法练习"], ["chal", "🧩 挑战"], ["stars", "⭐ 星星榜"], ["games", "🎮 小游戏"], ["pets", "🐾 宠物"], ["petskills", "🧠 宠物技能"], ["friends", "🤝 好友"]], [["settings", "⚙️ 设定"], ["tests", "🧪 功能测试"], ["precheck", "✅ 开班前检查"]], [["takehome", "📦 带回家"], ["alloc", "🎒 专属零件"], ["inv", "🧰 零件库存"]]];
+  var groups = [[["classes", "🏫 课堂工作台"], ["code", "📥 Code 检查"]], [["quiz", "📝 问答"], ["prac", "✏️ 语法练习"], ["chal", "🧩 挑战"], ["stars", "⭐ 星星榜"], ["games", "🎮 小游戏"], ["pets", "🐾 宠物"], ["petskills", "🧠 宠物技能"], ["friends", "🤝 好友"]], [["settings", "⚙️ 设定"], ["tests", "🧪 功能测试"], ["precheck", "✅ 开班前检查"]], [["takehome", "📦 带回家"], ["alloc", "🎒 专属零件"], ["inv", "🧰 零件库存"]]];
   var g = groups.filter(function (x) { return x.some(function (y) { return y[0] === active; }); })[0]; if (!g) return "";
   // 小红点要跟到最后一步：底部「互动」有红点 → 这里「小游戏」也有红点 → 小游戏页最上面列出该开的游戏
   var pending = teacherClassPending();
@@ -2723,10 +2722,9 @@ function pageClasses() {
   var tasks = '<section class="p53-teacher-tasks" aria-label="待办事项"><div class="p53-teacher-taskgrid"><div class="p53-task-panel p53-pending-panel">' + teacherPendingHTML(false);
   if (!active.some(inClassToday)) tasks += nextStepHTML();
   if (typeof gamesDueBar === "function") active.forEach(function(c){ tasks += gamesDueBar(c,true); });
-  tasks += helpCardHTML() || "";
   if (T.teacherDataStale) tasks += '<section class="p52-help-empty p52-help-stale"><span class=ui-glyph data-ui-icon=refresh aria-hidden=true></span><div><b>等待更新</b><p>资料可能不是最新，请刷新确认。</p></div></section>';
   tasks += '</div></div></section>';
-  app.innerHTML = h + teacherCenterHTML(active, archived, tasks);
+  app.innerHTML = h + teacherCenterHTML(active, archived, tasks, helpCardHTML());
   var root = $("v821Workbench");
   if (root && prior && root.dataset.cid === prior.cid && prior.layer) {
     v821ShowLayer(prior.layer, prior.panel, false);
@@ -2868,7 +2866,7 @@ function v895StudentsHTML(c, d) {
       : r.k === 2 ? '<span class="v895-stt wait">⏳ 待检查 · ' + esc(tasks(r.todo)) + '</span>'
       : '<span class="v895-stt ok">✓ ' + esc(tasks(r.list)) + '</span>';
     if (!live && r.k === 1) stt = '<span class="v895-stt dim">这堂没交</span>';
-    return '<button type="button" class="v895-s' + (r.k === 0 ? ' hand' : '') + '" onclick="v895Open(' + jsq(c.id) + ',' + jsq(r.st.id) + ')" title="' + (dot === "on" ? "在线" : dot === "td" ? "今天来过" : "今天还没登入") + '"><i class="v895-dot ' + dot + '"></i><b>' + esc(r.st.name) + '</b>' + pinHTML(r.st) + stt + '</button>';
+    return '<button type="button" class="v895-s' + (r.k === 0 ? ' hand' : '') + '" onclick="v895Open(' + jsq(c.id) + ',' + jsq(r.st.id) + ')" title="' + (dot === "on" ? "在线" : dot === "td" ? "今天来过" : "今天还没登入") + '"><i class="v895-dot ' + dot + '"></i><b>' + esc(r.st.name) + '</b>' + stt + pinHTML(r.st, true) + '</button>';
   }).join("");
   var subN = rows.filter(function (r) { return r.list.length; }).length;
   var pinN = rows.filter(function (r) { return r.st.pin && !r.st.pin_changed_at; }).length;   // 还在用预设 PIN 的人数
@@ -3003,12 +3001,12 @@ document.addEventListener("keydown",function(e){
   var root=$("v821Workbench");
   if(e.key==="Escape"&&root&&root.dataset.layer&&!document.querySelector("#modals .back")) { e.preventDefault(); v821CloseLayer(true); }
 });
-function teacherCenterHTML(list, archived, tasks) {
+function teacherCenterHTML(list, archived, tasks, queue) {
   var c = teacherCenterClass(list), h;
   if (!c) {
     h='<section class="tc-center" id="v821Workbench" data-cid="" data-layer="" data-panel=""><div class="tc-head v821-context"><h2>'+(T.teacherDataStale?"班级资料载入失败":"准备好开始第一堂课了吗？")+'</h2><button type="button" id="v821-manage" class="btn ghost" aria-expanded="false" aria-controls="v821Manage" onclick="v821ToggleLayer(&quot;manage&quot;)">'+uiIcon("settings")+' 班级管理</button></div><div class="v821-content">';
     h+=T.teacherDataStale?'<div class="err">读不到班级资料，可能是网络问题。这不代表没有班级，请不要重新开班。</div><button class="btn" onclick="refreshTeacher(false)">↻ 重新载入</button>':'<div class="card">'+emptyState("none","还没有班","开了班以后，上课、交 Code、出席都在这里。",'<button class="btn" onclick="newClassSheet()">➕ 开新班</button>')+'</div>';
-    return h+tasks+v821LayerHTML(null,archived,false,false,false)+'</div></section>';
+    return h+(queue||"")+tasks+v821LayerHTML(null,archived,false,false,false)+'</div></section>';
   }
   var m = teacherSessionMetrics(c), live = inClassToday(c), id = jsq(c.id), demo = isDemoCls(c);
   var status = live ? "上课中" : c.open ? "已开放 · 日期不是今天" : "未上课";
@@ -3031,6 +3029,7 @@ function teacherCenterHTML(list, archived, tasks) {
   if(!demo) h += v821Tile("chart","学生进度","teacherTrackerFor("+id+")");
   h += '</div>';
   h += '</section></div>';   // V8.9.6：数字卡缩成 2×2，右边放课堂操作
+  h += queue || "";   // v224：有人举手才出现，一进来就看得到（以前在整页最底下）
   h += '<div class="v821-columns">' + stuPanel + '<div class="v821-tasks">'+tasks+'</div></div>';
   h += v821LayerHTML(c,archived,live,demo,c===list[0]&&classRank(c)[0]<=2);
   return h+'</div></section>';
@@ -4462,14 +4461,16 @@ function inClassToday(c) { return c.open && !c.archived && c.date === todayMYT()
 function helpCardHTML() {
   var list = waitingHelp();
   if (!list.length) return "";
-  var h = '<div id="teacherHelpQueue" class="card glow" style="border-color:var(--warn);box-shadow:0 0 26px rgba(251,191,36,.25)"><h2>🙋 举手排队 <span class="pill warn">' + list.length + " 位在等</span></h2>";
+  var many = new Set(list.map(function (x) { return x.class_id; })).size > 1;   // 只有一个班举手就不用每行写班名
+  var h = '<section id="teacherHelpQueue" class="card hq"><h2>🙋 举手排队 <span class="pill warn">' + list.length + ' 位在等</span></h2><div class="hq-list">';
   list.forEach(function (x, i) {
     var c = findClass(x.class_id), mins = Math.floor((Date.now() - new Date(x.created_at).getTime()) / 60000);
-    h += '<div class="file" data-help-class="' + esc(x.class_id || "") + '"><span class="fi mono" style="color:var(--warn);font-weight:900">' + (i + 1) + '</span><div class="sp"><div class="fn">' + esc(x.name) + ' <span class="muted">· ' + esc(c ? c.name : "") + " " + esc(x.week) + (x.task ? " · " + esc(subTaskName(x)) : "") + "</span></div>"
-      + '<div class="muted">' + (x.problem ? "卡在：" + esc(x.problem) + " · " : "") + (mins < 1 ? "刚刚" : "等了 " + mins + " 分钟") + "</div></div>"
-      + '<button class="btn ghost sm" onclick="viewStudentCode(' + jsq(x.student_id) + "," + jsq(x.week) + ')"><span class=ui-glyph data-ui-icon=file aria-hidden=true></span> Code</button><button class="btn sm" onclick="helpDone(' + jsq(x.id) + ')"><span class=ui-glyph data-ui-icon=check aria-hidden=true></span> 好了</button></div>';
+    h += '<div class="hq-i" data-help-class="' + esc(x.class_id || "") + '"><span class="hq-n">' + (i + 1) + '</span><div class="hq-t"><b>' + esc(x.name) + "</b><span>" + (many ? " · " + esc(c ? c.name : "") + " " + esc(x.week) : "") + (x.task ? " · " + esc(subTaskName(x)) : "") + "</span>"
+      + "<small>" + (x.problem ? "卡在：" + esc(x.problem) + " · " : "") + (mins < 1 ? "刚刚" : "等了 " + mins + " 分钟") + "</small></div>"
+      + '<div class="hq-b"><button class="btn ghost sm" onclick="viewStudentCode(' + jsq(x.student_id) + "," + jsq(x.week) + ')"><span class=ui-glyph data-ui-icon=file aria-hidden=true></span> Code</button><button class="btn sm" onclick="helpDone(' + jsq(x.id) + ')"><span class=ui-glyph data-ui-icon=check aria-hidden=true></span> 好了</button></div></div>';
   });
-  return h + "</div>";
+  h += "</div>";
+  return h + "</section>";
 }
 async function helpDone(id) {
   var r = await sb.rpc("help_done", { p_id: id });
