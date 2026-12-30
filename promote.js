@@ -33,7 +33,7 @@ function promoteSheet(cid, onlySid) {
   var ip = infoPair("<b>📈 升级</b>：旧进度存进「📜 历年纪录」，新 Level 从 W1 开始。账号、PIN、宠物、⚡、徽章、图鉴、我的 Code、带回家纪录、好友都留着。<br>"
     + "<b>🔁 重读</b>：一样存档，从 W1 重新开始同一个 Level。<br><b>🚪 已离开</b>：登入不了、名单藏起来，资料留着，追踪表「🚪 已离开」可以一键恢复。<br><b>先不处理</b>：什么都不改。");
   var title = onlySid ? "📈 " + esc(list[0].name) + "：升级 / 重读" : "📈 升级：" + esc(c.name);
-  var b = openSheet("<h2>" + title + " " + ip.btn + "</h2>" + ip.box + '<div id="pmBody"></div><div class="acts"><button class="btn" id="pmGo">✔ 确定</button><button class="btn ghost" onclick="closeSheets()">取消</button></div><div id="pmMsg" class="err" style="display:none"></div>');
+  var b = openSheet("<h2>" + title + " " + ip.btn + "</h2>" + ip.box + '<div id="pmBody"></div><div class="acts"><button class="btn" id="pmGo">确定</button><button class="btn ghost" onclick="closeSheets()">取消</button></div><div id="pmMsg" class="err" style="display:none"></div>');
   function clsOptions(lv, sel) {
     var cs = T.classes.filter(function (x) { return !x.demo && !x.archived && x.level === lv; });
     return cs.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === sel ? " selected" : "") + ">" + esc(x.name) + "（" + esc(x.week || "W1") + "，" + studentsOf(x).length + " 人）</option>"; }).join("")
@@ -129,7 +129,7 @@ function promoteSheet(cid, onlySid) {
     } finally {
       PROMOTE_BUSY = false;
       if (!confirmed && b.isConnected) {
-        btn.disabled = false; btn.textContent = "✔ 确定";
+        btn.disabled = false; btn.textContent = "确定";
         b.querySelectorAll("[data-pm-lock]").forEach(function(el){el.disabled=false;delete el.dataset.pmLock;});
       }
     }
@@ -158,7 +158,7 @@ function leftChipHTML(on) {
 }
 function leftStudentsHTML() {
   var L = (T.leftStudents || []).slice().sort(function (a, b) { return String(b.left_at).localeCompare(String(a.left_at)); });
-  if (!L.length) return '<div class="card"><div class="empty">没有已离开的学生</div></div>';
+  if (!L.length) return '<div class="card">' + emptyState("none", "没有已离开的学生") + "</div>";
   return '<div class="card"><div class="row" style="margin-bottom:4px"><b>🚪 已离开的学生</b>' + tipI("登入不了、不会出现在名单和点名里，资料都还在。按「↩ 恢复」就回到原本的班。") + "</div>" + L.map(function (s) {
     var c = findClass(s.class_id);
     return '<div class="pm-row"><b>' + esc(s.name) + ' <span class="lvl">' + esc(s.level) + '</span> <span class="muted" style="font-weight:600">' + esc(c ? c.name : "没班") + " · " + esc(String(s.left_at || "").slice(0, 10)) + "</span></b>"
@@ -168,7 +168,7 @@ function leftStudentsHTML() {
 
 /* ---------- 📜 历年纪录 ---------- */
 function historyHTML(list, en) {
-  if (!list || !list.length) return '<div class="card"><div class="empty">' + (en ? "No past levels yet." : "还没有历年纪录。升上下一个 Level 以后，旧的进度会放在这里。") + "</div></div>";
+  if (!list || !list.length) return '<div class="card">' + emptyState(ME && ME.role === "teacher" ? "none" : "bot1", en ? "No past levels yet" : "还没有历年纪录", en ? "When you move up a Level, your old progress is kept here" : "升上下一个 Level 以后，旧的进度会放在这里") + "</div>";
   return list.map(function (L) {
     var W = L.weeks || {}, att = 0, ab = 0, base = 0, chal = 0;
     Object.keys(W).forEach(function (w) { var p = W[w], rk = completeRank(p.complete); if (isPresent(p.attend)) att++; if (p.attend === "缺") ab++; if (rk >= 1) base++; if (rk >= 2) chal++; });
@@ -190,12 +190,12 @@ async function historySheet(sid) {
   var b = openSheet("<h2>📜 " + esc(s ? s.name : "") + " 的历年纪录</h2><div id=\"hsBody\"><div class=\"loading\"><i></i><i></i><i></i></div></div>");
   var r = await sb.rpc("student_history", { p_student: sid });
   var box = b.querySelector("#hsBody"); if (!box) return;
-  box.innerHTML = r.error ? '<div class="err">' + esc(friendlyDbError(r.error)) + "</div>" : historyHTML(r.data.list, false);
+  box.innerHTML = r.error ? errState(r.error, "closeSheets(true);historySheet(" + jsq(sid) + ")") : historyHTML(r.data.list, false);
 }
 async function stuHistory() {
   var en = LANG === "en";
   $("app").innerHTML = whoHTML() + progSeg("h") + '<div id="hsBody"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
   var r = await sb.rpc("my_history");
   var box = $("hsBody"); if (!box) return;
-  box.innerHTML = r.error ? '<div class="card"><div class="err">' + esc(/my_history/.test(r.error.message || "") ? "还没跑 setup3n.sql" : friendlyDbError(r.error)) + "</div></div>" : historyHTML(r.data.list, en);
+  box.innerHTML = r.error ? '<div class="card">' + errState(/my_history/.test(r.error.message || "") ? "还没跑 setup3n.sql" : r.error, "stuHistory()") + "</div>" : historyHTML(r.data.list, en);
 }

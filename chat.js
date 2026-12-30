@@ -108,7 +108,10 @@ window.addEventListener("resize", chatFit);
 async function chatMyLoad(scroll) {
   var r = await sb.rpc("chat_my");
   var el = $("chatList"); if (!el) return;
-  if (r.error || !r.data || !r.data.ok) { el.innerHTML = '<div class="err">' + esc(r.error && /chat_my/.test(r.error.message || "") ? "请老师跑 setup_v9_chat.sql" : (r.data && r.data.error) || friendlyDbError(r.error || {})) + "</div>"; return; }
+  if (r.error || !r.data || !r.data.ok) {   // 网络断一下：已经载到的讯息留着，不盖掉；还没载到才写读不到
+    if (!CHAT.msgs || !el.querySelector(".chat-b,.chat-empty")) { CHAT.sig = ""; el.innerHTML = errState(r.error && /chat_my/.test(r.error.message || "") ? "请老师跑 setup_v9_chat.sql" : r.error || (r.data && r.data.error), "chatMyLoad(true)"); }
+    return;
+  }
   chatTopDot(false); if (window.STU_DOTS && STU_DOTS.chat) { STU_DOTS.chat = false; if (typeof chatStuDots === "function") chatStuDots(); }
   var sig = JSON.stringify(r.data.msgs.map(function (m) { return m.id + (m.read_at ? 1 : 0); }));
   if (sig === CHAT.sig && !scroll) return;
@@ -158,7 +161,7 @@ async function pageChat() {
 }
 async function chatInboxLoad() {
   var r = await sb.rpc("chat_inbox"), el = $("chatInbox"); if (!el) return;
-  if (r.error) { el.innerHTML = '<div class="err">' + esc(/chat_inbox/.test(r.error.message || "") ? "还没跑 setup_v9_chat.sql" : friendlyDbError(r.error)) + "</div>"; return; }
+  if (r.error) { if (!el.querySelector(".chat-row,.chat-empty")) el.innerHTML = errState(/chat_inbox/.test(r.error.message || "") ? "还没跑 setup_v9_chat.sql" : r.error, "chatInboxLoad()"); return; }
   CHAT.inbox = r.data || [];
   var unread = CHAT.inbox.reduce(function (a, x) { return a + (x.unread || 0); }, 0);
   if (T) { T.chatUnread = unread; } chatTopDot(unread);
@@ -180,7 +183,7 @@ async function chatOpen(sid) {
 async function chatThreadLoad(scroll) {
   var sid = CHAT.sid; if (!sid) return;
   var r = await sb.rpc("chat_thread", { p_student: sid }), el = $("chatList"); if (!el || CHAT.sid !== sid) return;   // 换了学生：慢回来的不要写到别人那里
-  if (r.error || !r.data) return;
+  if (r.error || !r.data) { if (!CHAT.tsig) el.innerHTML = errState(r.error, "chatThreadLoad(true)"); return; }
   var sig = JSON.stringify(r.data.msgs.map(function (m) { return m.id + (m.read_at ? 1 : 0); }));
   if (sig === CHAT.tsig && !scroll) return;
   CHAT.tsig = sig;

@@ -50,7 +50,7 @@ async function stuChal() {
   var epoch=SESSION_EPOCH, el=$("chalMain"), r;
   try{r=await sb.rpc("chal_list");}catch(e){r={error:e};}
   if(!sessionAlive(epoch) || $("chalMain")!==el) return;
-  if (r.error || !r.data || !r.data.ok) { el.innerHTML = '<div class="card"><div class="bad">' + esc(r.error ? friendlyDbError(r.error) : ((r.data && r.data.error) || cT("读不到", "Couldn't load"))) + "</div></div>" + (ME.role === "student" ? "" : chalGamesBtn()); return; }
+  if (r.error || !r.data || !r.data.ok) { el.innerHTML = errState(r.error || (r.data && r.data.error), "stuChal()") + (ME.role === "student" ? "" : chalGamesBtn()); return; }
   CHAL = r.data;
   var ws = CHAL.weeks || [], cur = "W" + CHAL.maxw, now = ws.filter(function (w) { return w.week === cur; })[0];
   var tasks=ws.flatMap(function(w){return [w.det,w.wire].filter(Boolean);}), done=tasks.filter(function(x){return x.done;}).length;
@@ -167,7 +167,7 @@ async function stuDet() {
 function detDraw() {
   var v = $("detView"); if (!v) return;
   var back = '<button class="btn ghost sm" onclick="go(\'#/s/chal\')">← ' + cT("挑战", "Challenges") + "</button>";
-  if (!DET || !DET.ok) { v.innerHTML = back + '<div class="bad" style="margin-top:12px">' + esc((DET && DET.error) || "?") + "</div>"; return; }
+  if (!DET || !DET.ok) { v.innerHTML = back + errState(DET && DET.error); return; }
   var d = DET, st = d.step;
   var h = back + '<div class="row" style="gap:12px;align-items:flex-start;margin-top:10px"><div style="font-size:40px;line-height:1">' + esc(d.badge || "🕵️") + '</div><div class="sp"><div class="muted">' + (d.review ? "🔁 " + cT("复习", "Review") + " · " : "") + "🕵️ " + cT("代码侦探", "Code detective") + " · " + d.week + "</div><h1 style=\"margin:2px 0\">" + esc(d.title) + '</h1><div class="story">' + esc(d.story) + "</div></div></div>" + (d.pre ? '<div class="msg" style="background:var(--panel2);border:1px solid var(--line);margin-top:10px"><b>📋 ' + cT("前置条件", "Setup") + "</b><br>" + esc(d.pre) + "</div>" : "");
   h += chalSay("det", d, detDraw);
@@ -397,7 +397,7 @@ function wireSVG() {
 function wireDraw() {
   var v = $("wireView"); if (!v) return;
   var back = '<button class="btn ghost sm" onclick="go(\'#/s/chal\')">← ' + cT("挑战", "Challenges") + "</button>";
-  if (!WIRE || !WIRE.ok) { v.innerHTML = back + '<div class="bad" style="margin-top:12px">' + esc((WIRE && WIRE.error) || "?") + "</div>"; return; }
+  if (!WIRE || !WIRE.ok) { v.innerHTML = back + errState(WIRE && WIRE.error); return; }
   var L = wLayout();
   var h = back + '<div class="muted" style="margin-top:10px">' + (WIRE.review ? "🔁 " + cT("复习", "Review") + " · " : "") + "🔌 " + cT("接线挑战", "Wiring challenge") + " · " + WIRE.week + (WIRE.review && WIRE.bad && !WIRE.done ? " · " + cT("你之前错过这题，一次就对 +15 ⚡", "You missed this before — first try +15 ⚡") : "") + '</div><h1 style="margin:2px 0">' + esc(WIRE.title) + '</h1>';
   h += chalSay("wire", WIRE, wireDraw);
@@ -468,10 +468,10 @@ async function pageChal() {
   h += '<div style="margin-top:12px">' + foldHTML("chal_bank", false, '<b>题库</b><span class="muted">上传侦探、接线</span><span class="sp"></span>',
     '<div class="muted" style="margin-bottom:8px">档案里有的 Level 会整个换掉，没有的不动 ' + tipI("上传新版 detective_bank.json（代码侦探）或 wiring_bank.json（接线）。学生的纪录不会被清掉。") + "</div>" + upRow("chtDet", "代码侦探", "det") + upRow("chtWire", "接线挑战", "wire")) + "</div>";
   $("app").innerHTML = h;
-  if (!CHT.cid) { $("chtMain").innerHTML = '<div class="card"><div class="empty">还没有班。</div></div>'; return; }
+  if (!CHT.cid) { $("chtMain").innerHTML = '<div class="card">' + emptyState("none", "还没有班", "先去时间表开班。") + "</div>"; return; }
   var r = await sb.rpc("chal_class_view", { p_class: CHT.cid });
   var el = $("chtMain"); if (!el) return;
-  if (r.error) { el.innerHTML = '<div class="card"><div class="err">' + esc(friendlyDbError(r.error)) + "（是不是还没跑 setup3i.sql？）</div></div>"; return; }
+  if (r.error) { el.innerHTML = '<div class="card">' + errState(r.error, "pageChal()", "是不是还没跑 setup3i.sql？") + "</div>"; return; }
   var v = r.data, cw = weekNum(v.week || "W1");
   var lg = '<span class="g2-lg"><span><i class="g">★</i>一次就过</span><span><i class="g">✓</i>过了</span><span><i class="y">…</i>做到一半</span></span>', first = true;
   function grid(kind, all, label) {
@@ -492,7 +492,7 @@ async function pageChal() {
     return t + "</table></div></div>";
   }
   var g = v.people.length ? grid("det", v.det_weeks, "代码侦探") + grid("wire", v.wire_weeks, "接线挑战") : "";
-  el.innerHTML = g || '<div class="card"><div class="empty">' + (v.people.length ? "这一班还没有解锁的题。" : "这一班还没有学生。") + "</div></div>";
+  el.innerHTML = g || '<div class="card">' + emptyState("none", v.people.length ? "这一班还没有解锁的题" : "这一班还没有学生") + "</div>";
   el.querySelectorAll(".chalgrid").forEach(function (x) { x.scrollLeft = x.scrollWidth; });   // 课很多的时候，先看最近的几课
 }
 function weekNum(w) { return parseInt(String(w).replace(/\D/g, ""), 10) || 0; }

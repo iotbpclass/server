@@ -100,7 +100,7 @@ function rstPaint() {
   var el = $("rstBody"); if (!el) return;
   if (!RST.doc) {
     el.innerHTML = '<label class="rst-pick"><input type="file" id="rstFile" accept=".json,application/json" onchange="rstPick(this)"><span class="rst-pi" aria-hidden="true">📂</span><b>选备份档</b><small class="muted">daily_日期.json</small></label>'
-      + '<div class="acts"><a class="btn ghost" href="https://drive.google.com/drive/search?q=daily_" target="_blank" rel="noopener">打开 Google Drive ↗</a></div>';
+      + '<div class="acts sh-in"><a class="btn ghost" href="https://drive.google.com/drive/search?q=daily_" target="_blank" rel="noopener">打开 Google Drive ↗</a></div>';
     return;
   }
   var d = RST.doc, full = !!d.with_code;
@@ -160,7 +160,7 @@ function rstPvHTML() {
       + '<div class="rst-chips">' + add.map(function (x) { return "<span>" + x[0] + " <b>＋" + x[1] + "</b></span>"; }).join("") + (rel ? "<span>学生放回原班 <b>" + rel + "</b></span>" : "") + (cf ? "<span>补回 Code／Log <b>" + cf + "</b> 份</span>" : "") + "</div>"
       + (RST.doc.with_code ? (blank ? '<div class="muted" style="margin-top:8px">补完还有 ' + blank + " 份 .ino 没有 Code，这份备份里也没有。换别天的 daily 再试。</div>" : "")
         : '<div class="muted" style="margin-top:8px">这份是 latest.json：补回的提交没有 Code 内容。daily_日期.json 里有同一次提交的，再补一次就会填回来；没有的就找不回。</div>')
-      + '<div class="acts"><button class="btn" type="button" id="rstGo" onclick="rstGo()">补回这些</button></div>';
+      + '<div class="acts sh-in"><button class="btn" type="button" id="rstGo" onclick="rstGo()">补回这些</button></div>';
     return h;
   }
   var diff = g.filter(function (x) { return x[2] !== x[3]; }), live = rstLive();
@@ -169,7 +169,7 @@ function rstPvHTML() {
     + (diff.length ? '<div class="rst-chips">' + diff.map(function (x) { return "<span" + (x[3] < x[2] ? ' class="bad"' : "") + ">" + x[0] + " <b>" + x[2] + " → " + x[3] + "</b></span>"; }).join("") + "</div>" : "")
     + '<div class="muted" style="margin-top:8px">笔数一样的，内容也会变回那时候。</div>'
     + (live.length ? '<div class="err">⚠ ' + live.map(esc).join("、") + " 正在上课，下课再做。</div>" : "")
-    + '<div class="acts"><button class="btn red" type="button" id="rstGo" onclick="rstGo()"' + (live.length ? " disabled" : "") + ">整份换回去</button></div>";
+    + '<div class="acts sh-in"><button class="btn red" type="button" id="rstGo" onclick="rstGo()"' + (live.length ? " disabled" : "") + ">整份换回去</button></div>";
 }
 async function rstGo() {
   if (RST.busy || !RST.doc || !RST.pv || RST.pv.err) return;

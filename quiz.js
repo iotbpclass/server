@@ -127,7 +127,7 @@ function quizResHTML(q){
 }
 function quizDraw(keepScroll){
   var v=document.getElementById('quizView'); QSIG=quizSig(); v.dataset.k='';
-  if(!QD || !QD.ok){ v.innerHTML='<div class="bad">'+esc((QD&&QD.error)||dT('读不到，等一下会自己再试。',"Couldn't load. Trying again soon."))+'</div><button class="btn ghost" onclick="'+(QMK?'quizBack()':'quizLoad()')+'">'+(QMK?dT('回去','Back'):dT('重试','Retry'))+'</button>'; return; }
+  if(!QD || !QD.ok){ v.innerHTML=(QMK?'<button type="button" class="st-back" onclick="quizBack()">‹ '+dT('当堂问答','Class quiz')+'</button>':'')+errState((QD&&QD.error)||(navigator.onLine===false?'Failed to fetch':''),'quizLoad()'); return; }
   if(!QD.open){
     v.innerHTML='<h1>📝 '+dT('当堂问答','Class quiz')+'</h1><div class="wait"><div class="big">⏳</div>'+dT('老师还没开放问答。<br>开放了这里会自己出现题目，不用重新整理。','Your teacher has not opened the quiz yet.<br>Questions appear here by themselves — no need to refresh.')+'</div>'+quizPastHTML();
     return;
@@ -221,13 +221,13 @@ async function pageQuiz() {
   if (typeof qgSync === "function") qgSync();
   var app = $("app"), list = quizClasses();
   var qsel = typeof qgCid === "function" ? findClass(qgCid()) : null;
-  if (qsel && isDemoCls(qsel)) { app.innerHTML = moreSeg("quiz") + '<div class="card"><div class="empty">体验班没有当堂问答。</div></div>'; return; }
+  if (qsel && isDemoCls(qsel)) { app.innerHTML = moreSeg("quiz") + '<div class="card">' + emptyState("none", "体验班没有当堂问答") + "</div>"; return; }
   if (!QA.cid || !findClass(QA.cid) || isDemoCls(findClass(QA.cid))) QA.cid = list.length ? list[0].id : "";
   var c = qaCur(); QA.week = c ? (c.week || "W1") : "";
   if (!QA.bl) QA.bl = c ? c.level : "L1";
   var ip = infoPair("每次 = <b>这一课 5 题 + 上一课 5 题</b>（W1 只有 5 题）。按「开放」→ 学生「交 Code」页最上面会出现入口。<br>一开放就是 <b>Boss 战等候室</b>：按「投影」→「▶ 开始」全班一起打；不想打 Boss，就在投影里按「改成各自慢慢答」。<br>每答对 1 题 +3 ⚡，全对再 +1 经验；同一课只有第一次作答有奖励。打赢 Boss 每人再 +20 ⚡；输了 Boss 带着剩下的血逃走，下次继续打。<br>问答跟着班上现在教到的课：换课自动换，下课自动关。<br>每题下面的「老师解说」只有你看得到。<br><b>红色的题</b> = 全班一半以上答错，讲一下。<br><b>对手</b>：预设每三课一只大 Boss（W1、W4、W7…，照顺序：灯泡 → 按钮巨兽 → 电线章鱼 → 传感器眼魔 → 齿轮马达兽 → 芯片大魔王，第二轮是强化版），中间的课轮流小怪、小怪群。打赢：小怪 +10 ⚡、小怪群 +20 ⚡、大 Boss +50 ⚡；重来或护盾破过就减半。");
   var h = moreSeg("quiz", ip);
-  if (!list.length) { app.innerHTML = h + '<div class="card"><div class="empty">还没有班（体验班没有当堂问答）。</div></div>' + bankBoxHTML(); return; }
+  if (!list.length) { app.innerHTML = h + '<div class="card">' + emptyState("none", "还没有班", "体验班没有当堂问答。") + "</div>" + bankBoxHTML(); return; }
   h += '<div id="qaMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>' + bankBoxHTML();
   app.innerHTML = h;
   await qaLoad();
@@ -238,7 +238,7 @@ async function qaLoad() {
   if (location.hash !== "#/t/quiz" || !QA.cid) return;
   var r = await sb.rpc("quiz_session_view", { p_class: QA.cid, p_week: QA.week });
   if (location.hash !== "#/t/quiz") return;
-  if (r.error) { $("qaMain").innerHTML = '<div class="card"><div class="err">' + esc(friendlyDbError(r.error)) + "（是不是还没跑 setup3c.sql？）</div></div>"; return; }
+  if (r.error) { $("qaMain").innerHTML = '<div class="card">' + errState(r.error, "pageQuiz()", "是不是还没跑 setup3c.sql？") + "</div>"; return; }
   var sig = JSON.stringify(r.data) + QA.cid, same = sig === QA.sig && !!document.querySelector("#qaMain .qa-2");
   QA.s = r.data;
   var lv = (qaCur() || {}).level;
@@ -653,7 +653,8 @@ function bankBoxHTML() {
   return '<details class="box" id="bankBox" ontoggle="if(this.open)loadBank()"><summary>题库 <span class="muted" style="font-weight:400;font-size:12.5px">改题目</span></summary><div class="in" id="bank"><div class="loading"><i></i><i></i><i></i></div></div></details>';
 }
 async function loadBank() {
-  var res = await Promise.all([fetchAll("quiz_bank_default"), fetchAll("quiz_bank_edit")]);
+  var res;
+  try { res = await Promise.all([fetchAll("quiz_bank_default"), fetchAll("quiz_bank_edit")]); } catch (e) { if ($("bank")) $("bank").innerHTML = errState(e, "loadBank()"); return; }
   QA.banks = { def: {}, edit: {} };
   res[0].forEach(function (r) { (QA.banks.def[r.level] = QA.banks.def[r.level] || {})[r.week] = r.qs; });
   res[1].forEach(function (r) { (QA.banks.edit[r.level] = QA.banks.edit[r.level] || {})[r.week] = r.qs; });
@@ -978,7 +979,7 @@ function dailyHead() {
 }
 function dailyDraw(keep) {
   var v = $("dailyView"); if (!v) return;
-  if (!DD || !DD.ok) { v.innerHTML = dailyHead() + '<div class="bad" style="margin-top:12px">' + esc((DD && DD.error) || dT("读不到，请重新整理。", "Couldn't load. Please refresh.")) + "</div>"; return; }
+  if (!DD || !DD.ok) { v.innerHTML = dailyHead() + errState(DD && DD.error, "stuDaily()"); return; }
   var h = dailyHead();
   if (DD.done) {
     h += '<div class="score"><b>' + DD.score + " / " + DD.total + "</b><span>" + (DD.bones ? "🐾 +" + DD.bones + " ⚡" : dT("这次没拿到能量，明天加油", "No bones this time — try again tomorrow")) + (DD.xp ? dT("　🎉 全对！", "　🎉 All right!") : "") + "</span></div>";

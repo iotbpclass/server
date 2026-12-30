@@ -21,15 +21,32 @@ function ficonKind(k) { return ficon(k === "photo" ? "png" : k === "mblock" ? "m
 
 /* ---------------- D09 空白状态 ---------------- */
 // kind：none（还没有资料）/ search（搜不到）/ loading / denied（没权限）/ error（网络或读取失败）
-var ES_ICON = { none: "📭", search: "🔍", loading: "", denied: "🔒", error: "📡" };
+// 图案是线条图标放在圆底上；没写的就照标题的意思挑（学生 → 人、照片 → 相机…）
+var ES_ICON = { search: "search", denied: "lock", error: "alert", offline: "offline" };
+function esIcon(kind, title) {
+  if (ES_ICON[kind]) return ES_ICON[kind];
+  var m = /照片/.test(title) ? "camera" : /文件|资料|Code|提交/.test(title) ? "file" : /学生/.test(title) ? "users" : /班/.test(title) ? "classroom" : /零件|作品/.test(title) ? "box" : "clipboard";
+  return m;
+}
 // 蓝色机器人（他自己的吉祥物，6 个姿势一张图）：0 拿 LED、1 奖杯、2 看书、3 拼图、4 挥手、5 工具箱
 function botArt(n) { return '<span class="bot-art" style="background-position:' + (n % 3) * 50 + "% " + (n > 2 ? 100 : 0) + '%" aria-hidden="true"></span>'; }
 // kind 写 "bot2" = 用机器人姿势 2 当图
 function emptyState(kind, title, sub, actions) {
   kind = kind || "none"; var bot = /^bot([0-5])$/.exec(kind); if (bot) kind = "none";
   if (kind === "loading") return '<div class="es es-loading" role="status" aria-live="polite"><div class="loading"><i></i><i></i><i></i></div><div class="es-t">' + esc(title || studentText("载入中…", "Loading…")) + "</div></div>";
-  return '<div class="es es-' + kind + '"' + (kind === "error" ? ' role="alert"' : "") + '><div class="es-i" aria-hidden="true">' + (bot ? botArt(+bot[1]) : ES_ICON[kind]) + '</div><div class="es-t">' + esc(title || "") + "</div>"
+  return '<div class="es es-' + kind + '"' + (kind === "error" || kind === "offline" ? ' role="alert"' : "") + ">" + (bot ? botArt(+bot[1]) : '<span class="es-i" aria-hidden="true">' + uiIcon(esIcon(kind, title || "")) + "</span>") + '<div class="es-t">' + esc(title || "") + "</div>"
     + (sub ? '<div class="es-s">' + sub + "</div>" : "") + (actions ? '<div class="es-a">' + actions + "</div>" : "") + "</div>";
+}
+
+/* 读不到资料：全部页面同一个样子，都有「重试」
+   err：数据库的错误（物件）或一句话；retry：按重试要跑的函数，不写就重开这一页；hint：不是网络问题时多写一句（例如要跑哪份 SQL）；extra：多的按钮 */
+function errState(err, retry, hint, extra) {
+  var tea = ME && ME.role === "teacher", T2 = function (zh, en) { return tea ? zh : studentText(zh, en); };
+  var str = typeof err === "string", m = !err ? "" : str ? err : friendlyDbError(err), net = /连不上网络|Connection failed|Failed to fetch|NetworkError|Load failed|fetch failed/i.test(m);
+  var btn = '<button type="button" class="btn" onclick="' + esc(retry || "route()") + '">' + T2("重试", "Retry") + "</button>" + (extra || "");
+  if (net) return emptyState("offline", T2("连不上网络", "No connection"), T2("检查一下 WiFi 或数据", "Check WiFi or mobile data"), btn);
+  if (str && m && m.length <= 40) return emptyState("error", m, hint ? esc(hint) : "", btn);
+  return emptyState("error", T2("读不到资料", "Couldn't load"), esc(m) + (hint ? (m ? "<br>" : "") + esc(hint) : ""), btn);
 }
 
 /* ---------------- ⌨ 快捷键 ---------------- */
@@ -138,10 +155,9 @@ document.addEventListener("keydown", function (e) {
     + ".ficon.t-xls b{background:#15803d}.ficon.t-doc b{background:#2563eb}.ficon.t-img b{background:#db2777}.ficon.t-vid b{background:#4f46e5}.ficon.t-txt b{background:#475569}"
     + "h2 .ficon,h3 .ficon{width:24px;height:28px;margin-right:4px}.fi .ficon{width:30px;height:34px}"
     // D09
-    + ".es{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 16px;color:var(--muted)}.es-i{font-size:30px;line-height:1;opacity:.9}"
-    + ".es-t{font-weight:800;color:var(--ink);font-size:15px}.es-s{font-size:13.5px;max-width:460px}.es-a{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}"
-    + ".bot-art{display:block;width:112px;aspect-ratio:1;margin:0 auto 8px;background:url(assets/student-v832/logo-mascots.webp) 0 0/300% 200% no-repeat;pointer-events:none}.es-i .bot-art{margin-bottom:0}"
-    + ".es-error .es-t{color:var(--bad,#b91c1c)}.es-denied .es-t{color:var(--warn,#b45309)}"
+    + ".es{display:grid;justify-items:center;align-content:center;text-align:center;gap:4px;padding:30px 14px;color:var(--ink2)}.es-i{width:52px;height:52px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin-bottom:8px}.es-i .ui-glyph{width:25px;height:25px}"
+    + ".es-t{font-weight:800;color:var(--ink);font-size:16px}.es-s{font-size:14px;line-height:1.55;max-width:460px;overflow-wrap:anywhere}.es-a{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}.es-a .btn{min-height:44px;min-width:110px;margin:0}"
+    + ".bot-art{display:block;width:112px;aspect-ratio:1;margin:0 auto 8px;background:url(assets/student-v832/logo-mascots.webp) 0 0/300% 200% no-repeat;pointer-events:none}"
     // ⌨
     + ".kb-list{display:flex;flex-direction:column;gap:2px;margin-top:6px}.kb-row{display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:12px;align-items:center;padding:6px 4px;border-bottom:1px dashed var(--line)}"
     + ".kb-sec{margin-top:12px;font-weight:900;font-size:12.5px;color:var(--accent,#0e7490)}"

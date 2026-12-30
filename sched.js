@@ -527,7 +527,7 @@ function schCalSheet() {
       }).join("") : '<div class="muted">没有假期。</div>') + "</div>"
       + '<div class="sch-extra"><input type="date" id="calHd"><input id="calHn" placeholder="名称（例如：学校假期）" maxlength="40"><button class="btn sm" type="button" id="calHadd">＋ 加假期</button></div>'
       + '<div class="muted" style="font-size:12.5px;margin-top:6px">2027 年柔佛的假期已经帮你填好（首相署公布的名单；元旦柔佛不放）。只有碰到星期六 / 星期日的才会影响上课，标了「周末」。补假日（例如星期日假期隔天补）没有列，因为不影响周末班。</div>'
-      + '<div class="acts"><button class="btn" type="button" id="calSave">保存</button><button class="btn ghost" type="button" onclick="closeSheets()">取消</button></div>';
+      + '<div class="acts sh-in"><button class="btn" type="button" id="calSave">保存</button><button class="btn ghost" type="button" onclick="closeSheets()">取消</button></div>';
     body.querySelector("#calFifth").onchange = function () { cal.fifth_off = this.checked; body.querySelector("#calMk").disabled = !this.checked; };
     body.querySelector("#calMk").onchange = function () { cal.fifth_makeup = this.checked; };
     body.querySelector("#calDec").onchange = function () { cal.dec_off = this.checked; };

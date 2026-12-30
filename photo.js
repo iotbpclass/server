@@ -16,8 +16,8 @@ var PH = { pics: [], busy: false };
 function phOpen() {
   PH.pics = [];
   var b = openSheet('<h2>📷 ' + esc(studentText("交成品照片", "Send project photo")) + '</h2><div class="muted">' + esc(studentText("拍你今天做好的作品，最多 3 张。重新交会换掉之前的照片。", "Up to 3 photos. Sending again replaces the earlier ones.")) + "</div>"
-    + '<div class="row" style="gap:8px;margin:12px 0"><label class="btn" style="margin:0">📸 ' + esc(studentText("拍照", "Camera")) + '<input type="file" accept="image/*" capture="environment" id="phCam" hidden></label>'
-    + '<label class="btn ghost" style="margin:0">🖼 ' + esc(studentText("从相册选", "Choose")) + '<input type="file" accept="image/*" multiple id="phPick" hidden></label></div>'
+    + '<div class="row" style="gap:8px;margin:12px 0"><label class="btn" style="margin:0;flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px">' + uiIcon("camera") + esc(studentText("拍照", "Camera")) + '<input type="file" accept="image/*" capture="environment" id="phCam" hidden></label>'
+    + '<label class="btn ghost" style="margin:0;flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px">' + uiIcon("upload") + esc(studentText("从相册选", "Choose")) + '<input type="file" accept="image/*" multiple id="phPick" hidden></label></div>'
     + '<div id="phPrev" class="ph-prev"></div><div class="acts"><button class="btn" type="button" id="phSend" disabled>' + esc(studentText("交出去", "Send")) + '</button><button class="btn ghost" type="button" onclick="closeSheets()">' + esc(studentText("取消", "Cancel")) + "</button></div>", null, {});
   function add(files) {
     [].slice.call(files || []).forEach(function (f) {

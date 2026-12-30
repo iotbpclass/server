@@ -1269,7 +1269,7 @@ html.dark .s2-warn{background:#3a3000;color:#ffe9a8;border-color:#7a6300}html.da
 @media (max-width:900px){.s2-cal .mc-grid{grid-auto-rows:56px}.s2-grid{grid-template-columns:1fr;gap:10px}.s2-left{display:contents}.s2-day{flex:none;order:1}.s2-cal{order:2}.s2-prog{order:3}.s2-time{order:4}.s2-head{gap:10px}.s2-tools{width:100%;flex-wrap:wrap}}
 #topbar{flex-wrap:nowrap!important}@media (max-width:520px){#topbar .ibtn:not(.v861-logout){width:40px!important;height:40px!important;min-width:40px!important;padding:0!important}#topbar .brand>span{font-size:15px;white-space:nowrap}#topbar .brand small{display:none}#topbar{gap:6px!important}}.chat-top{position:relative}.chat-top .chat-top-dot{display:none;position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--card,#fff)}.chat-top.has .chat-top-dot{display:block}
 </style>
-<link rel="stylesheet" href="ui-refresh.css?v=130">
+<link rel="stylesheet" href="ui-refresh.css?v=131">
 <!-- Version-paired navigation and icons: always load with this HTML, even with old cached base CSS. -->
 <style id="p51-critical">
 /* Phase 5.1: local, theme-aware line icons. Decorative; labels stay textual. */
@@ -1595,7 +1595,7 @@ body[data-p51-role=s] .st-step{padding-top:16px;border-top:1px solid var(--line)
 </style>
 </head>
 <body>
-<header class="top"><div class="top-in" id="topbar"></div></header>
+<header class="top"><div class="top-in" id="topbar"></div><div id="v55Bars"></div></header>
 <main class="wrap" id="app"><div class="loading"><i></i><i></i><i></i></div></main>
 <nav class="nav" id="nav" style="display:none"><div class="nav-in" id="navIn"></div></nav>
 <div id="modals"></div>
@@ -1828,7 +1828,9 @@ function toast(msg, bad) {
   var el = document.createElement("div");
   el.className = "toast" + (bad ? " bad" : "") + (badLeft ? " v54-stack" : "");
   el.setAttribute("role", bad ? "alert" : "status");
-  el.textContent = msg;
+  // 开头的 emoji 换成线条图标：红色的是「!」，本来就带 emoji 的（做好了）是「✓」，其他只有字
+  var emo = emoHead(msg), warn = bad || /^[⚠⛔🚫]/u.test(emo);
+  el.innerHTML = (emo || bad ? uiIcon(warn ? "alert" : "check") : "") + "<span>" + esc(String(msg).slice(emo.length)) + "</span>";
   document.body.appendChild(el);
   setTimeout(function () {
     if (!el.isConnected) return;
@@ -1836,13 +1838,31 @@ function toast(msg, bad) {
     el.classList.add("v54-out"); setTimeout(function () { el.remove(); }, 180);
   }, bad ? 4200 : 2400);
 }
+// 开头的 emoji（连后面的空格）；没有就回空字
+function emoHead(t) { var m = String(t == null ? "" : t).match(/^(?:\s*(?:\p{Extended_Pictographic}|\uFE0F|\u200D|[\u{1F3FB}-\u{1F3FF}]))+\s*/u); return m ? m[0] : ""; }
+// 弹出视窗：标题和 ✕ 固定在上面，最后一排按钮固定在下面，中间才滚；标题开头的 emoji 拿掉（要留的写 data-em）
+function sheetDress(sh) {
+  if (!sh || sh.querySelector(":scope>.sh-hd")) return;
+  sh.classList.remove("sh");   // 内容换过的（例如先显示载入中）重新来
+  var x = sh.querySelector(":scope>.x"), h = sh.querySelector(":scope>h2"), pv = h && h.previousElementSibling;
+  if (x && h && (pv === x || (pv && pv.classList.contains("sp-nav")))) {
+    var t = h.firstChild; if (t && t.nodeType === 3 && !h.hasAttribute("data-em")) t.nodeValue = t.nodeValue.slice(emoHead(t.nodeValue).length);
+    var hd = document.createElement("div"); hd.className = "sh-hd"; sh.insertBefore(hd, sh.firstChild); hd.appendChild(h); hd.appendChild(x);
+    sh.classList.add("sh");
+  }
+  // 按钮下面只剩错误讯息的话，把讯息搬到按钮上面（不然会被按钮盖住）
+  var last = sh.lastElementChild, msg = null;
+  if (last && last.classList.contains("err") && last.id) { msg = last; last = last.previousElementSibling; }
+  if (last && last.classList.contains("acts")) { last.classList.add("sh-ft"); if (msg) sh.insertBefore(msg, last); }
+}
 function openSheet(html, onClose, opt) {
   opt = opt || {};
   var back = document.createElement("div"), opener = document.activeElement, closed = false;
   back.className = "back";
   // 别的程序用 b.isConnected 判断「面板还开着吗」：关了（就算还在淡出）就当作已经不在
   Object.defineProperty(back, "isConnected", { configurable: true, get: function () { return !closed && document.contains(back); } });
-  back.innerHTML = '<div class="sheet' + (opt.wide ? " wide" : "") + '" role="dialog" aria-modal="true" tabindex="-1"><button class="x" type="button" aria-label="关掉">✕</button>' + html + "</div>";
+  back.innerHTML = '<div class="sheet' + (opt.wide ? " wide" : "") + '" role="dialog" aria-modal="true" tabindex="-1"><button class="x" type="button" aria-label="' + esc(v55Text("关掉", "Close")) + '">✕</button>' + html + "</div>";
+  sheetDress(back.firstElementChild);
   // V5.4：只关一次（双击 ✕ 不会跑两次 onClose）；关的时候先拿掉 id、搬出 #modals 再淡出，
   //       所以新开的面板不会跟旧的撞 id，别的程序检查「有没有面板开着」也不会被淡出中的旧面板骗到。
   //       close(true)：马上消失（换页、连续检查换下一份用）。
@@ -1865,7 +1885,7 @@ function openSheet(html, onClose, opt) {
   // D07：老师 / 学生自己关（Esc、点外面、✕）的时候，如果有打了还没存的字，先问一下；程序自己关（存好以后）不问
   async function userClose() {
     if (closed) return;
-    if (sheetDirty(back) && !(await ask({ title: "还没存，确定关掉？", text: "你打的字还没存，关掉就没了。", yes: "关掉", no: "继续编辑", danger: true }))) return;
+    if (sheetDirty(back) && !(await ask({ title: v55Text("还没存，确定关掉？", "Close without saving?"), text: v55Text("你打的字还没存，关掉就没了。", "What you typed isn't saved yet."), yes: v55Text("关掉", "Close"), no: v55Text("继续编辑", "Keep editing"), danger: true }))) return;
     close();
   }
   function esck(e) {
@@ -1939,17 +1959,18 @@ function dots(title, items) {
   ACTS.push({ t: title, it: items.filter(Boolean) });
   return '<button class="btn ghost sm dots" type="button" onclick="openActs(' + (ACTS.length - 1) + ')" aria-label="更多" title="更多">⋯</button>';
 }
-function actItemHTML(x, k, n) {   // 一行：左边图标方块 + 文字（+ 小字）+ 右边 ›
-  var m = String(x[0]).match(/^(\p{Extended_Pictographic}[\uFE0F\u200D\p{Extended_Pictographic}]*)\s*(.*)$/u);
-  var ic = m ? m[1] : "•", tx = m ? m[2] : x[0];
-  return '<button type="button" class="ai' + (x[3] ? "" : " ai-mini") + " " + (x[2] || "") + '" data-k="' + k + '" style="animation-delay:' + (n * 40) + 'ms"><span class="ai-ic">' + esc(ic) + '</span><span class="ai-tx"><b>' + esc(tx) + "</b>" + (x[3] ? "<small>" + esc(x[3]) + "</small>" : "") + '</span><span class="ai-go">›</span></button>';
+// 选单左边的线条图标：照原本 emoji 的意思换
+var ACT_IC = { "🏷": "tag", "🗑": "trash", "✏": "edit", "📦": "box", "📈": "chart", "📥": "download", "⬇": "download", "⬆": "upload", "⚙": "settings", "✅": "check", "✓": "check", "⬜": "close", "⏭": "skip", "🔗": "link", "🌐": "link", "🔓": "unlock", "🔒": "lock", "⏳": "clock", "🔁": "refresh", "↩": "undo", "🔢": "clipboard", "🛒": "plus", "💥": "alert" };
+function actItemHTML(x, k, n) {   // 一行：线条图标 + 文字（+ 小字）+ 右边 ›
+  var t = String(x[0]), e = emoHead(t) || (/^✓\s*/.exec(t) || [""])[0], ic = ACT_IC[e.trim().replace(/\uFE0F/g, "")] || "more";
+  return '<button type="button" class="ai ' + (x[2] || "") + '" data-k="' + k + '">' + uiIcon(ic) + '<span class="ai-tx"><b>' + esc(t.slice(e.length)) + "</b>" + (x[3] ? "<small>" + esc(x[3]) + "</small>" : "") + '</span><span class="ai-go" aria-hidden="true">›</span></button>';
 }
 function openActs(i) {
   var a = ACTS[i]; if (!a) return;
   var norm = [], red = [];
   a.it.forEach(function (x, k) { ((x[2] || "").indexOf("red") >= 0 ? red : norm).push([x, k]); });
   var n = 0, list = norm.map(function (p) { return actItemHTML(p[0], p[1], n++); }).join("") + red.map(function (p) { return actItemHTML(p[0], p[1], n++); }).join("");
-  var b = openSheet('<div class="ai-hd"><span class="ai-kick">⋯ 选项</span><h2>' + esc(a.t) + '</h2></div><div class="actlist acts2">' + list + "</div>");
+  var b = openSheet("<h2>" + esc(a.t) + '</h2><div class="actlist acts2">' + list + "</div>");
   b.querySelector(".sheet").classList.add("sheet-acts");
   b.querySelectorAll(".actlist button").forEach(function (btn) {
     btn.onclick = function () { var f = a.it[+btn.getAttribute("data-k")][1]; b.close(); f(); };
@@ -1957,13 +1978,13 @@ function openActs(i) {
 }
 function ask(opts) {
   return new Promise(function (resolve) {
-    var done = false;
-    var html = "<h2>" + esc(opts.title || "确认") + "</h2>"
-      + '<div class="sub" style="white-space:pre-wrap">' + esc(opts.text || "") + "</div>"
+    var done = false, ti = String(opts.title || v55Text("确认", "Confirm")), ok = opts.ok || /^✅/.test(ti), em = emoHead(ti);
+    var html = "<h2>" + (ok ? '<span class="okh">' + uiIcon("check") + "</span>" : "") + esc(ti.slice(em.length)) + "</h2>"
+      + (opts.text ? '<div class="sub" style="white-space:pre-wrap">' + esc(opts.text) + "</div>" : "")
       + (opts.html ? '<div style="margin-top:8px">' + opts.html + "</div>" : "")
       + (opts.input ? '<input id="askIn" style="margin-top:12px" value="' + esc(opts.value || "") + '" placeholder="' + esc(opts.placeholder || "") + '">' : "")
-      + '<div class="acts">' + (opts.alert ? "" : '<button class="btn ghost" id="askNo">' + esc(opts.no || "取消") + "</button>")
-      + '<button class="btn ' + (opts.danger ? "red" : "") + '" id="askYes">' + esc(opts.yes || "好") + "</button></div>";
+      + '<div class="acts">' + (opts.alert ? "" : '<button class="btn ghost" id="askNo">' + esc(opts.no || v55Text("取消", "Cancel")) + "</button>")
+      + '<button class="btn ' + (opts.danger ? "red" : "") + '" id="askYes">' + esc(String(opts.yes || v55Text("好", "OK")).slice(emoHead(opts.yes).length)) + "</button></div>";
     var b = openSheet(html, function () { if (!done) { done = true; resolve(opts.input ? null : false); } });
     var inp = b.querySelector("#askIn");
     if (inp) { setTimeout(function () { inp.focus(); inp.select(); }, 50); inp.addEventListener("keydown", function (e) { if (e.key === "Enter") b.querySelector("#askYes").click(); }); }
@@ -1971,7 +1992,15 @@ function ask(opts) {
     var no = b.querySelector("#askNo"); if (no) no.onclick = function () { done = true; b.remove(); resolve(opts.input ? null : false); };
   });
 }
-function alertBox(text, title) { return ask({ title: title || "提示", text: text, alert: true, yes: "知道了" }); }
+// 「✅ PIN 改好了。下次登入用新的 PIN」→ 第一句当标题（前面打绿勾），其他放下面
+function alertBox(text, title) {
+  var t = String(text == null ? "" : text), ok = !title && /^✅/.test(t), m;
+  if (ok) {
+    t = t.slice(emoHead(t).length); m = /^([^。！\n]{1,60}?)(?:[。！\n]|\.(?=\s))\s*([\s\S]*)$/.exec(t);
+    if (m) { title = m[1].replace(/[：:]$/, ""); t = m[2]; } else if (t.length <= 24) { title = t; t = ""; } else title = v55Text("好了", "Done");
+  }
+  return ask({ title: title || v55Text("提示", "Notice"), text: t, alert: true, ok: ok, yes: v55Text("知道了", "OK") });
+}
 async function askClear(lines) {
   var v = await ask({ title: "要删除", text: lines.join("\n") + "\n\n确定的话，打 CLEAR（大写）：", input: true, placeholder: "CLEAR", yes: "删除", danger: true });
   if (v === null) return false;
@@ -2627,7 +2656,7 @@ async function boot() {
   try { await bootSession(); }
   catch (e) {
     if (LOGGING_OUT) return;
-    $("app").innerHTML = '<div class="card"><div class="err">' + esc((LANG === "en" ? "Could not load: " : "载入失败：") + friendlyDbError(e)) + '</div><button class="btn wide" onclick="boot()">' + esc(LANG === "en" ? "Retry" : "重试") + '</button><button class="btn ghost wide" onclick="logout()">' + esc(LANG === "en" ? "Sign out" : "登出") + '</button></div>';
+    $("app").innerHTML = '<div class="card">' + errState(e, "boot()", "", '<button type="button" class="btn ghost" onclick="logout()">' + esc(LANG === "en" ? "Sign out" : "登出") + "</button>") + "</div>";
   } finally { BOOT_BUSY = false; }
 }
 async function bootSession() {
@@ -3076,7 +3105,7 @@ function teacherCenterHTML(list, archived, tasks, queue) {
   var c = teacherCenterClass(list), h;
   if (!c) {
     h='<section class="tc-center" id="v821Workbench" data-cid="" data-layer="" data-panel=""><div class="tc-head v821-context"><h2>'+(T.teacherDataStale?"班级资料载入失败":"准备好开始第一堂课了吗？")+'</h2><button type="button" id="v821-manage" class="btn ghost" aria-expanded="false" aria-controls="v821Manage" onclick="v821ToggleLayer(&quot;manage&quot;)">'+uiIcon("settings")+' 班级管理</button></div><div class="v821-content">';
-    h+=T.teacherDataStale?'<div class="err">读不到班级资料，可能是网络问题。这不代表没有班级，请不要重新开班。</div><button class="btn" onclick="refreshTeacher(false)">↻ 重新载入</button>':'<div class="card">'+emptyState("none","还没有班","开了班以后，上课、交 Code、出席都在这里。",'<button class="btn" onclick="newClassSheet()">➕ 开新班</button>')+'</div>';
+    h+=T.teacherDataStale?'<div class="card">'+emptyState("error","读不到班级资料","可能是网络问题。班级还在，不要重新开班。",'<button type="button" class="btn" onclick="refreshTeacher(false)">重试</button>')+'</div>':'<div class="card">'+emptyState("none","还没有班","开了班以后，上课、交 Code、出席都在这里。",'<button class="btn" onclick="newClassSheet()">➕ 开新班</button>')+'</div>';
     return h+(queue||"")+tasks+v821LayerHTML(null,archived,false,false,false)+'</div></section>';
   }
   var m = teacherSessionMetrics(c), live = inClassToday(c), id = jsq(c.id), demo = isDemoCls(c);
@@ -3520,7 +3549,7 @@ function openStudent(sid, tab, keepNav) {
   var wa = waNumber(s.phone), c = findClass(s.class_id);
   var f = function (key, label, type, ph) { return "<div><label>" + label + '</label><input id="e_' + key + '" type="' + (type || "text") + '" value="' + esc(s[key] || "") + '" placeholder="' + esc(ph || "") + '" onchange="saveStudentField(' + jsq(sid) + ",'" + key + "',this.value)\"></div>"; };
   // D04：分成四页；可以改的是输入框（改了马上存），只能看的放在「出席 / 成长」，要改去追踪表
-  var tabs = [["info", "👤 资料"], ["prog", "📊 出席 / 成长"], ["photos", "📷 照片"], ["mats", "🧩 挑战程序"], ["parent", "👪 家长"], ["acts", "⚙ 操作"]];
+  var tabs = [["info", "资料"], ["prog", "出席 / 成长"], ["photos", "照片"], ["mats", "挑战程序"], ["parent", "家长"], ["acts", "操作"]];
   tab = tabs.some(function (t) { return t[0] === tab; }) ? tab : "info";
   var seg = '<div class="seg sp-tabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" data-sptab="' + t[0] + '" aria-selected="' + (t[0] === tab) + '" class="' + (t[0] === tab ? "on" : "") + '" onclick="spTab(this,' + jsq(t[0]) + ')">' + t[1] + "</button>"; }).join("") + "</div>";
   var pane = function (k, html) { return '<div class="sp-pane" role="tabpanel" data-sppane="' + k + '"' + (k === tab ? "" : " hidden") + ">" + html + "</div>"; };
@@ -3550,17 +3579,17 @@ function openStudent(sid, tab, keepNav) {
         chips += '<span class="sp-wk"><i class="' + cls + '"></i><small>' + weekNum(w) + "</small></span>";
       }
     });
-    prog = '<div class="muted sp-note">🔒 只能看。要改出席或完成度，按下面的按钮去追踪表。</div>'
+    prog = '<div class="muted sp-note">只能看。要改出席或完成度，按下面的按钮去追踪表。</div>'
       + '<div class="tiles"><div class="tile"><small>出席</small><b>' + att + " / " + rec + '</b></div><div class="tile"><small>完成基础</small><b>' + done + " / " + rec + '</b></div><div class="tile"><small>现在</small><b>' + esc(wkNow) + "</b></div></div>"
       + '<div class="sp-weeks" aria-label="最近 8 周">' + chips + "</div>"
       + '<div class="muted" style="font-size:12px;margin-top:4px">最近 8 周：深绿 = 挑战、绿 = 基础、黄 = 待检查、浅蓝 = 有来还没完成、灰 = 缺席</div>'
       + (typeof navShortcutsHTML === "function" ? navShortcutsHTML(sid) : "");
   }
   var parent = '<div class="grid2">' + f("parent", "家长姓名") + f("phone", "家长电话") + "</div>"
-    + (wa ? '<div style="margin-top:8px"><a class="btn wa sm" href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener">💬 WhatsApp 家长</a></div>' : '<div class="muted sp-note">填了电话才会有 WhatsApp 按钮。</div>')
-    + (c ? '<div class="row" style="margin-top:10px;gap:6px"><button class="btn ghost sm" onclick="navStuReport(' + jsq(sid) + ')">📨 这个月的月报</button></div>' : "")
+    + (wa ? '<div style="margin-top:8px"><a class="btn wa sm" href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp 家长</a></div>' : '<div class="muted sp-note">填了电话才会有 WhatsApp 按钮。</div>')
+    + (c ? '<div class="row" style="margin-top:10px;gap:6px"><button class="btn ghost sm" onclick="navStuReport(' + jsq(sid) + ')">这个月的月报</button></div>' : "")
     + '<div class="muted sp-note">✎ 改了会自动存。家长资料不会出现在学生端。</div>';
-  var acts = '<div class="acts" style="flex-wrap:wrap"><button class="btn ghost" onclick="promoteSheet(null,' + jsq(sid) + ')">📈 升级 / 重读</button><button class="btn ghost" onclick="historySheet(' + jsq(sid) + ')">📜 历年纪录</button><button class="btn ghost" onclick="ccRemStudent(' + jsq(sid) + ')">📝 Code 备注</button><button class="btn ghost" onclick="leaveStudent(' + jsq(sid) + ',true)">🚪 设为已离开</button></div>'
+  var acts = '<div class="acts" style="flex-wrap:wrap"><button class="btn ghost" onclick="promoteSheet(null,' + jsq(sid) + ')">升级 / 重读</button><button class="btn ghost" onclick="historySheet(' + jsq(sid) + ')">历年纪录</button><button class="btn ghost" onclick="ccRemStudent(' + jsq(sid) + ')">Code 备注</button><button class="btn ghost" onclick="leaveStudent(' + jsq(sid) + ',true)">设为已离开</button></div>'
     + '<div class="acts"><button class="btn red" onclick="deleteStudent(' + jsq(sid) + ')"><span class=ui-glyph data-ui-icon=trash aria-hidden=true></span> 删除这个学生</button></div>';
   openSheet(spNavHTML(sid) + '<h2>👤 ' + esc(s.name) + ' <span class="lvl">' + esc(s.level) + "</span>" + (c ? ' <span class="muted" style="font-size:14px;font-weight:600">' + esc(c.name) + "</span>" : "") + "</h2>" + seg
     + pane("info", info) + pane("prog", prog) + pane("photos", '<div id="spPhotos" data-sid="' + esc(sid) + '"><div class="muted">载入中…</div></div>') + pane("mats", '<div id="spMats" data-sid="' + esc(sid) + '"><div class="muted">载入中…</div></div>') + pane("parent", parent) + pane("acts", acts), function () { pageTracker(); });
@@ -4623,31 +4652,32 @@ async function viewStudentCode(sid, week) {
 async function viewSubs(ids, review) {
   var list = ids.map(subById).filter(Boolean).sort(function (a, b) { return taskRank(a.task) - taskRank(b.task); });
   if (!list.length) return;
-  var b = openSheet('<h2>📄 ' + esc(list[0].name) + "</h2><div class=\"loading\"><i></i><i></i><i></i></div>", review ? function () { if (REVIEW === review && !review.moving) { REVIEW = null; liveRefresh(true); } } : undefined);
+  var b = openSheet('<h2>' + esc(list[0].name) + "</h2><div class=\"loading\"><i></i><i></i><i></i></div>", review ? function () { if (REVIEW === review && !review.moving) { REVIEW = null; liveRefresh(true); } } : undefined);
   if (review) review.sheet = b;
   var codes;
   try { codes = await fetchCode(ids); } catch (e) { if (b.isConnected) { b.close(); alertBox(friendlyDbError(e)); } return; }
   if (!b.isConnected || (review && REVIEW !== review)) return;
   if (review && (!codes[list[0].id] || codes[list[0].id].checked || reviewVersion(codes[list[0].id]) !== review.items[review.index].version)) {
-    b.querySelector(".sheet").innerHTML = reviewHeader(review) + '<div class="err">这份作品已变化或已被检查。请跳过并重新载入队列，避免误标新版本。</div>' + reviewControls(review, false); return;
+    b.querySelector(".sheet").innerHTML = '<button class="x" type="button" onclick="closeSheets()">✕</button>' + reviewHeader(review) + '<div class="err">这份作品已变化或已被检查。请跳过并重新载入队列，避免误标新版本。</div>' + reviewControls(review, false); return;
   }
-  var h = '<button class="x" type="button" onclick="closeSheets()">✕</button><h2>📄 ' + esc(list[0].name) + ' <span class="lvl">' + esc(list[0].level) + "</span>" + (list[0].student_id && findStudent(list[0].student_id) ? ' <button class="btn ghost sm" type="button" title="打开学生资料" onclick="openStudent(' + jsq(list[0].student_id) + ')">👤 资料</button>' : "") + "</h2>";
+  var h = '<button class="x" type="button" onclick="closeSheets()">✕</button><h2>' + esc(list[0].name) + ' <span class="lvl">' + esc(list[0].level) + "</span>" + (list[0].student_id && findStudent(list[0].student_id) ? ' <button class="btn ghost sm" type="button" title="打开学生资料" onclick="openStudent(' + jsq(list[0].student_id) + ')">' + uiIcon("user") + '资料</button>' : "") + "</h2>";
   if (review) h += reviewHeader(review) + (list[0].group_id ? '<div class="tc-group-note">同组提交：通过会同时标记同组成员的作品。</div>' : "");
   list.forEach(function (s) {
     var c = codes[s.id] || {};
-    h += '<div class="card flat" style="padding:12px"><div class="row"><span class="pill ' + (s.checked ? "ok" : "warn") + '">' + (s.checked ? "✓ " : "○ ") + esc(subTaskName(s)) + "</span>" + (s.home ? '<span class="pill acc">🏠 在家交</span>' : "") + '<span class="muted">' + esc(subWkLabel(s)) + " · " + esc(fmtTime(s.created_at)) + (s.kind === "mblock" ? " · 🧩 mBlock" : " · " + esc(s.board)) + "</span></div>"
-      + (s.partners && s.partners.length ? '<div class="muted">👥 跟 ' + esc(s.partners.join("、")) + " 共用电脑</div>" : "")
+    h += '<div class="card flat" style="padding:12px"><div class="row"><span class="pill ' + (s.checked ? "ok" : "warn") + '">' + (s.checked ? "✓ " : "○ ") + esc(subTaskName(s)) + "</span>" + (s.home ? '<span class="pill acc">在家交</span>' : "") + '<span class="muted">' + esc(subWkLabel(s)) + " · " + esc(fmtTime(s.created_at)) + (s.kind === "mblock" ? " · 🧩 mBlock" : " · " + esc(s.board)) + "</span></div>"
+      + (s.partners && s.partners.length ? '<div class="muted">跟 ' + esc(s.partners.join("、")) + " 共用电脑</div>" : "")
       + (s.problem ? '<div class="muted">卡在：' + esc(s.problem) + "</div>" : "")
       + (s.kind === "mblock" ? '<div class="file"><span class="fi">' + ficon("mblock") + '</span><div class="sp"><div class="fn">mBlock 作业</div><div class="muted">' + (s.photos && s.photos.length ? "🖼️ " + s.photos.length + " 张照片" : "没有照片") + '</div></div></div>'
         : (typeof ccSlotHTML === "function" ? ccSlotHTML(s, c.code || "") : '<pre class="codev">' + esc(c.code || "") + "</pre>")) + (c.log ? '<div class="muted">串口 Log：</div><pre class="codev log">' + esc(c.log) + "</pre>" : "")
       + ((s.photos || []).length ? '<div class="vsph" data-sub="' + esc(s.id) + '"><div class="muted">📷 载入照片…</div></div>' : "")
       + '<div class="row" style="gap:6px;margin-top:8px">' + (review ? "" : '<button class="btn ' + (s.checked ? "ghost" : "green") + ' sm" onclick="toggleCheck(' + jsq(s.id) + "," + (!s.checked) + ',true)">' + (s.checked ? "✓ 检查过了（取消）" : "✓ 检查过，算完成") + "</button>")
-      + (s.kind === "mblock" ? '<button class="btn ghost sm" onclick="downloadIno([' + jsq(s.id) + '])">⬇ .mblock</button>' : '<button class="btn ghost sm" onclick="copyCodeOf(this,' + jsq(s.id) + ')">📋 复制代码</button><button class="btn ghost sm" onclick="downloadIno([' + jsq(s.id) + '])">⬇ .ino</button>') + "</div></div>";
+      + (s.kind === "mblock" ? '<button class="btn ghost sm" onclick="downloadIno([' + jsq(s.id) + '])">' + uiIcon("download") + ' .mblock</button>' : '<button class="btn ghost sm" onclick="copyCodeOf(this,' + jsq(s.id) + ')">复制代码</button><button class="btn ghost sm" onclick="downloadIno([' + jsq(s.id) + '])">' + uiIcon("download") + ' .ino</button>') + "</div></div>";
   });
   if (review) h += reviewControls(review, true);
   var wide = review && window.innerWidth >= 1100;
   b.querySelector(".sheet").classList.toggle("rv-wide", !!wide);
   b.querySelector(".sheet").innerHTML = wide ? '<button class="x" type="button" onclick="closeSheets()">✕</button><div class="rv2">' + reviewQueueHTML(review) + '<div class="rv-main">' + h.replace('<button class="x" type="button" onclick="closeSheets()">✕</button>', "") + "</div></div>" : h;
+  sheetDress(b.querySelector(".sheet"));
   if (wide) { var on = b.querySelector(".rv-qi.on"); if (on) on.scrollIntoView({ block: "nearest" }); }
   b.querySelectorAll(".vsph").forEach(function (el) { var sx = subById(el.getAttribute("data-sub")); if (sx) subPhotosTeacherHTML(sx).then(function (x) { if (el.isConnected) el.innerHTML = x; }).catch(function () { if (el.isConnected) el.textContent = "照片载入失败，请重新打开作品。"; }); });
   b._codes = codes;
@@ -4980,7 +5010,7 @@ function pageCode() {
   var ip = infoPair("按「班 + 第几周 + 日期」分开。同一个学生同一堂交不同任务（基础 / 挑战 1 / 挑战 2）分开存；同一个任务重交才覆盖，而且要重新检查。<br>"
     + "按任务方块 = 检查过，这个任务算完成（同组一起交的会一起算）。<br>上课时间以外交的（🏠）不算出席，一样要你检查；上课时间内交的都算出席，在课室或网上都一样。<br>"
     + "Verify 通过会自动存进学生的「我的 Code」。");
-  var h = '<div class="p52-pagehead"><div><div class="p52-eyebrow">CODE REVIEW / 作品检查</div><h1>Code 检查</h1><p>按班级与课堂筛选、连续检查学生作品</p></div><div class="p52-head-actions">' + ip.btn + '<button class="btn ghost sm" onclick="liveRefresh()" aria-label="刷新"><span class=ui-glyph data-ui-icon=refresh aria-hidden=true></span></button></div></div>' + ip.box;
+  var h = '<div class="p52-pagehead"><div><h1>Code 检查</h1><p>按班级与课堂筛选、连续检查学生作品</p></div><div class="p52-head-actions">' + ip.btn + '<button class="btn ghost sm" onclick="liveRefresh()" aria-label="刷新"><span class=ui-glyph data-ui-icon=refresh aria-hidden=true></span></button></div></div>' + ip.box;
   h += helpCardHTML();
   // V8.9.6：待检查按班分（在家交、现场交合在一起），跟「开始连续检查」合成一条
   var pend = {}; (T.subs || []).forEach(function (x) { if (!x.checked && x.class_id) (pend[x.class_id] = pend[x.class_id] || []).push(x); });
@@ -5698,7 +5728,7 @@ function togglePartner(n) {
   saveDraft(); stuSubmit();
 }
 function submissionLoadError(app) {
-  app.innerHTML = '<div class="card"><div class="err">' + esc(LANG === "en" ? "Could not load classroom data. Check your connection." : "课堂资料载入失败，请检查网络。") + '</div><button class="btn wide" onclick="stuSubmit()">' + esc(LANG === "en" ? "Retry" : "重试") + '</button></div>';
+  app.innerHTML = '<div class="card">' + errState("", "stuSubmit()") + "</div>";
 }
 function submissionContext(who) { var m = who || ME; return m ? [m.role, m.id, m.class_id, m.class_week, m.in_class, m.archived, m.class_date || m.date || ""].join("|") : ""; }
 function uncertaintyKey(key) { return "iot_submit_unconfirmed_" + key; }
@@ -5880,7 +5910,7 @@ async function stuTake() {
   var trOn = typeof TR === "object" && TR.s && (TR.s.rounds || []).length;   // 有成品化日期：每一次的作品都写在那一次下面
   var tip = [j.ok && j.allow_now ? esc(t2("take_sub")) : "", esc(rt0), trOn ? esc(studentText("每次成品化前 3 个星期锁定，锁定前可以一直换。上一次锁定之后，就可以先选下一次。赠送作品不用选，也不占免费名额。", "Each pick locks 3 weeks before the finishing day; you can change it until then. Gift projects need no pick and don't use a free one.")) : ""].filter(Boolean).join("<br>");
   var h = whoHTML() + stuBackMore() + "<h1>" + esc(t2("take_h")) + " " + (tip ? tipI(tip) : "") + "</h1>";
-  if (!j.ok) { $("app").innerHTML = h + '<div class="card"><div class="err">' + esc(j.error || "") + "</div></div>"; return; }
+  if (!j.ok) { $("app").innerHTML = h + '<div class="card">' + errState(r.error || j.error, "stuTake()") + "</div>"; return; }
 
   var total = Math.max(1, Number(j.free_total) || 1), left = Math.max(0, j.free_left), slots = "";
   for (var i = 0; i < Math.min(total, 6); i++) slots += i < total - left ? '<i class="u">' + uiIcon("box") + "</i>" : "<i></i>";
@@ -6906,7 +6936,7 @@ async function stuCode() {
   var app=$("app"), epoch=SESSION_EPOCH;
   app.innerHTML=whoHTML()+progSeg("c")+'<div class="loading"><i></i><i></i><i></i></div>';
   try{await clLoad();}
-  catch(e){if(sessionAlive(epoch)&&location.hash==="#/s/code")app.innerHTML=whoHTML()+progSeg("c")+'<div class="card">'+emptyState("error",studentText("读不到你的作品","Couldn't load your work"),esc(friendlyDbError(e)),'<button class="btn" onclick="stuCode()">'+studentText("重试","Retry")+'</button>')+'</div>';return;}
+  catch(e){if(sessionAlive(epoch)&&location.hash==="#/s/code")app.innerHTML=whoHTML()+progSeg("c")+'<div class="card">'+errState(e,"stuCode()")+'</div>';return;}
   if(sessionAlive(epoch)&&location.hash==="#/s/code")studentLibraryRender();
 }
 function studentLibraryBody(app,L,files,subs,nf,np,filters) {
@@ -6928,7 +6958,7 @@ function studentLibraryBody(app,L,files,subs,nf,np,filters) {
   // 自己存的：空的就先收起来
   h += '<div class="sx-mine">' + foldHTML("cl:mine", files.length > 0, "<b>" + esc(studentText("自己存的", "Saved by me")) + '</b><span class="muted">' + esc(t4("quota").replace("{A}", nf).replace("{B}", L.max_files).replace("{C}", np).replace("{D}", L.max_photos)) + "</span>" + ip.btn, mine, "", filtering && files.length > 0) + ip.box + "</div>";
   h += '<div class="sx-h">' + esc(studentText("每一课的作品", "Work by lesson")) + "</div>";
-  if (!subs.length) h += '<div class="card"><div class="empty">' + esc(filtering?studentText("没有符合筛选的提交记录。","No matching submissions."):t4("none_subs")) + "</div></div>";
+  if (!subs.length) h += '<div class="card">' + (filtering ? emptyState("search", studentText("没有符合筛选的提交记录", "No matching submissions")) : emptyState("bot2", t4("none_subs"))) + "</div>";
   var byW = [], idx = {};
   subs.forEach(function (s) { var wk = (s.level || "") + "|" + subWkLabel(s); if (!(wk in idx)) { idx[wk] = byW.length; byW.push({ w: subWkLabel(s), rv: !!s.review, fin: s.day_kind === "fin", after: s.week, items: [] }); } byW[idx[wk]].items.push(s); });
   h += '<div class="flist one">' + byW.map(function (g, gi) {
@@ -7234,7 +7264,7 @@ async function teacherCodeLib(sid) {
   h += files.length ? '<div class="llist">' + files.map(function (f) { return '<button type="button" class="lrow clrow" onclick="clOpenFile(' + jsq(f.id) + ',CL_T)"><span class="fi">' + kindIcon(f.kind) + '</span><span class="sp"><b>' + esc(f.title) + '</b><small class="muted">' + esc(fmtTime(f.updated_at).slice(0, 16)) + (f.nver ? " · " + f.nver + " 个旧版本" : "") + '</small></span><span class="chev">›</span></button>'; }).join("") + "</div>" : '<div class="empty">还没有。</div>';
   h += '<div class="sec">📤 交过的作业 <span class="pill">' + subs.length + "</span></div>";
   h += subs.length ? '<div class="llist">' + subs.map(function (x) { return '<button type="button" class="lrow clrow" onclick="clOpenSub(' + jsq(x.id) + ',CL_T)"><span class="fi">' + kindIcon(x.kind) + '</span><span class="sp"><b>' + esc(x.week) + " · " + esc(taskName(x.task)) + '</b><small class="muted">' + esc(topicOf(x.level, x.week)) + " · " + (x.checked ? "✓ 检查过" : "○ 待检查") + '</small></span><span class="chev">›</span></button>'; }).join("") + "</div>" : '<div class="empty">还没交过。</div>';
-  b.querySelector(".sheet").innerHTML = h;
+  b.querySelector(".sheet").innerHTML = h; sheetDress(b.querySelector(".sheet"));
 }
 
 // 用名字找函数：某个 .js 还是旧版（缓存）也不会整页卡住，只有那一页打不开
@@ -7259,14 +7289,14 @@ function v55Net(state) {
   var el = $("v55Net");
   if (state === "ok-refreshed") { if (el && el.dataset.state === "back") el.remove(); return; }
   if (state === "online-quiet") { if (el) el.remove(); return; }
-  if (!el) { el = document.createElement("div"); el.id = "v55Net"; el.className = "v55-net"; document.body.appendChild(el); }
+  if (!el) { el = document.createElement("div"); el.id = "v55Net"; $("v55Bars").insertBefore(el, $("v55Bars").firstChild); }   // 放在上面那一条的下面，会把内容推下去，不盖住东西
   el.dataset.state = state;
   if (state === "offline") {
     el.className = "v55-net v55-off"; el.setAttribute("role", "alert");
-    el.innerHTML = '<span aria-hidden="true">📡</span><span>' + esc(v55Text("网络断了：画面是之前的资料，草稿还在这台设备上。恢复后再提交。", "You're offline. You're seeing earlier data; drafts stay on this device. Submit after reconnecting.")) + '</span>';
+    el.innerHTML = uiIcon("offline") + "<span>" + esc(!ME ? v55Text("网络断了", "You're offline") : ME.role === "teacher" ? "网络断了，看到的是之前的资料" : v55Text("网络断了。草稿还在，恢复后再交", "Offline. Drafts are safe — submit later")) + "</span>";
   } else {
     el.className = "v55-net v55-ok"; el.setAttribute("role", "status");
-    el.innerHTML = '<span aria-hidden="true">✅</span><span>' + esc(v55Text("网络恢复了", "Back online")) + '</span><button class="btn sm" type="button" onclick="v55Refresh()">' + esc(v55Text("刷新资料", "Refresh")) + '</button><button class="v55-x" type="button" aria-label="' + esc(v55Text("关掉", "Close")) + '" onclick="v55Net(\'online-quiet\')">✕</button>';
+    el.innerHTML = uiIcon("check") + "<span>" + esc(v55Text("网络恢复了", "Back online")) + '</span><button class="btn sm" type="button" onclick="v55Refresh()">' + esc(v55Text("刷新", "Refresh")) + '</button><button class="v55-x" type="button" aria-label="' + esc(v55Text("关掉", "Close")) + '" onclick="v55Net(\'online-quiet\')">✕</button>';
   }
 }
 async function v55Refresh() {
@@ -7295,8 +7325,8 @@ if (navigator.onLine === false) v55Net("offline");
     if (shown) return; shown = true;
     var el = document.createElement("div");
     el.id = "v55Update"; el.className = "v55-net v55-upd"; el.setAttribute("role", "status");
-    el.innerHTML = '<span aria-hidden="true">✨</span><span>' + esc(v55Text("app 有新版本。手上的事做完再按「重新打开」。", "A new version is ready. Finish what you're doing, then reopen.")) + '</span><button class="btn sm" type="button" id="v55Reload">' + esc(v55Text("重新打开", "Reopen")) + '</button>';
-    document.body.appendChild(el);
+    el.innerHTML = uiIcon("refresh") + "<span>" + esc(v55Text("有新版本，做完再开", "New version ready")) + '</span><button class="btn sm" type="button" id="v55Reload">' + esc(v55Text("重新打开", "Reopen")) + "</button>";
+    $("v55Bars").appendChild(el);
     $("v55Reload").onclick = function () {
       if ((typeof STU !== "undefined" && STU.busy) || (typeof PROMOTE_BUSY !== "undefined" && PROMOTE_BUSY)) { toast(v55Text("还在处理中，等一下再重新打开。", "Still working — reopen in a moment."), true); return; }
       try { if ($("sCode") && typeof saveDraft === "function") saveDraft(); } catch (e) {}

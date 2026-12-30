@@ -222,7 +222,7 @@ function socDanceTimer() {
 }
 
 function socCelebrate(list) {
-  var h = "<h2>🏅 " + sT("拿到新徽章！", "New badge!") + '</h2><div class="bdg-new">' + list.map(function (d) {
+  var h = "<h2 data-em>🏅 " + sT("拿到新徽章！", "New badge!") + '</h2><div class="bdg-new">' + list.map(function (d) {
     var it = d.item && typeof itemOf === "function" ? itemOf(d.item) : null;
     return '<div class="bdg on t' + d.t + '"><span class="ic">' + d.ic + "</span><div><b>" + esc(sT(d.nm, d.en)) + " · " + esc(sT(TIER_NM[d.t][0], TIER_NM[d.t][1])) + "</b><small>" + esc(sT(d.d, d.den)) + "</small>"
       + (it ? '<span class="gift">🎁 ' + sT("送你 ", "Bonus: ") + esc(it.ic + " " + it.nm) + "</span>" : "") + "</div></div>";
@@ -241,7 +241,7 @@ async function stuBadges() {
   if(!sessionAlive(epoch) || $("bdgView")!==view) return;
   try {r=await sb.rpc("my_badges");} catch(e){r={error:e};}
   if(!sessionAlive(epoch) || $("bdgView")!==view) return;
-  if (r.error || !r.data || !r.data.ok) { $("bdgView").innerHTML = '<div class="err">' + esc(r.error ? friendlyDbError(r.error) : (r.data && r.data.error) || "读不到") + '</div><button class="btn wide" onclick="stuBadges()">↻ ' + cT("重试", "Retry") + '</button>'; return; }
+  if (r.error || !r.data || !r.data.ok) { $("bdgView").innerHTML = errState(r.error || (r.data && r.data.error), "stuBadges()"); return; }
   SB = r.data; SB.pick = (SB.show || []).slice();
   bdgDraw();
   if (SB.new && SB.new.length) socCelebrate(SB.new);
@@ -304,7 +304,7 @@ async function stuPals() {
 }
 async function palLoad(markSeen) {
   var r = await sb.rpc("social_home");
-  if (r.error || !r.data || !r.data.ok) { var v = $("palView"); if (v) v.innerHTML = '<div class="card"><div class="err">' + esc(r.error ? friendlyDbError(r.error) : (r.data && r.data.error) || "读不到") + "</div></div>"; return; }
+  if (r.error || !r.data || !r.data.ok) { var v = $("palView"); if (v) v.innerHTML = '<div class="card">' + errState(r.error || (r.data && r.data.error), "stuPals()") + "</div>"; return; }
   SF = r.data; palDraw();
   socSetDot(SF.requests.length);
   if (markSeen && SF.unseen > 0) { if (!SF.events.some(function (e) { return !e.mine && !e.seen && ["gift", "feed", "emo", "say"].indexOf(e.kind) >= 0; })) sb.rpc("social_seen").then(function () {}); else socShowReceived(); }   // 要 .then() 才会真的送出去
@@ -345,7 +345,7 @@ function palDraw() {
   h += "</div>";
   // 我的好友
   h += '<h2 style="margin:16px 2px 0">' + sT("我的好友", "My friends") + ' <span class="muted">' + SF.friends.length + "</span> " + tipI(sT("<b>友情值</b>：同一对好友每天最多 +5，不会掉。<br>送礼 +3（用你的 ⚡ 买玩具、家具送他；你每天最多送 3 次，同一个人 1 次）<br>帮喂 +2（用你的 ⚡ 买食物喂他的宠物，同一个人每天 1 次；在休息的不能喂）<br>表情、短句 +1（同一个人每天只算 2 次）<br>友情值升级可以申请<b>称呼</b>（兄弟、闺蜜…），对方同意才生效，任何一方都可以解除。", "<b>Friendship</b>: max +5 per pair per day, never drops. Gift +3 (3 a day, 1 per friend) · Feed +2 (1 per friend a day) · Emoji/phrase +1 (counts twice per friend a day). Level up to unlock titles — both must agree.")) + "</h2>";
-  if (!SF.friends.length) h += '<div class="card"><div class="empty">' + botArt(0) + sT("还没有好友。把你的好友码给同学，或者点上面的同班同学。", "No friends yet. Share your code or tap a classmate above.") + "</div></div>";
+  if (!SF.friends.length) h += '<div class="card">' + emptyState("bot0", sT("还没有好友", "No friends yet"), sT("把好友码给同学，或者点上面的同班同学", "Share your code or tap a classmate above")) + "</div>";
   h += '<div class="v85-friends-grid">';
   SF.friends.forEach(function (f) {
     var cur = FR_NEED[f.lv - 1], pct = f.next ? Math.round((f.pts - cur) / (f.next - cur) * 100) : 100, off = SF.off;
@@ -401,7 +401,7 @@ async function palAfter() { if (/^#\/s\/visit/.test(location.hash)) { await palL
 /* --- 💬 表情 / 短句 --- */
 function palSaySheet(fid) {
   var f = palFriend(fid); if (!f) return;
-  var b = openSheet("<h2>💬 " + sT("跟 ", "To ") + esc(f.name) + sT(" 说", "") + '</h2><div class="muted">' + sT("点一下就送出。同一个人每天前 2 次 +1 🤝", "Tap to send. First 2 per day give +1 🤝") + '</div><div class="emo-grid">'
+  var b = openSheet("<h2>💬 " + sT("跟 ", "To ") + esc(f.name) + sT(" 说", "") + '</h2><div class="muted">' + sT("点一下就送出。同一个人每天前 2 次，友情 +1", "Tap to send. First 2 a day add +1 friendship") + '</div><div class="emo-grid">'
     + SOC_EMO.map(function (e, i) { return '<button data-k="emo" data-n="' + i + '">' + e + "</button>"; }).join("") + '</div><div class="say-grid">'
     + SOC_SAY.map(function (s, i) { return '<button data-k="say" data-n="' + i + '">' + esc(sT(s[0], s[1])) + "</button>"; }).join("") + "</div>");
   b.querySelectorAll("[data-k]").forEach(function (btn) {
@@ -415,6 +415,13 @@ function palSaySheet(fid) {
   });
 }
 /* --- 🎁 送礼 --- */
+// 跟宠物商店同一张图；没有图的才用 emoji
+function socItemArt(it, pet) {
+  var bot = IOTPET.isBot(pet), a = "";
+  try { a = PetRoom4B.shopPreview(it, bot, ROOMFREE[it.slot] ? rmItem(it.id, true, pet.name) : "", it.slot === "paper" ? rmPaper(it.id) : ""); } catch (e) {}
+  return a || '<span class="ic">' + it.ic + "</span>";
+}
+var SOC_SLOT = { toy: ["玩具", "Toys"], paper: ["墙纸", "Wallpaper"], wall: ["墙上", "On the wall"], furn: ["家具", "Furniture"], bed: ["小窝", "Beds"], rug: ["地毯", "Rugs"] };
 function socPrice(it) { var s = SF && SF.sale; return (s && s.pct > 0 && (it.slot !== "food" || s.food)) ? Math.round(it.price * (100 - s.pct) / 100) : it.price; }
 function palGiftSheet(fid) {
   var f = palFriend(fid); if (!f) return;
@@ -426,15 +433,15 @@ function palGiftSheet(fid) {
     return it.slot !== "food" && !it.earn && !(it.stage != null && !it.price) && (!it.fam || it.fam === fam) && (!it.season || seasons.indexOf(it.season) >= 0)
       && (!it.stage || f.pet.stage >= it.stage) && owned.indexOf(it.id) < 0;
   });
-  var h = "<h2>🎁 " + sT("送礼给 ", "Gift for ") + esc(f.name) + '</h2><div class="muted">' + sT("你有", "You have") + " <b>⚡ " + bones + "</b> · " + sT("今天还可以送 ", "Gifts left today: ") + SF.gifts_left + sT(" 次", "") + (petOk ? " · " + sT("只列出 ", "Only things ") + esc(f.pet.name) + sT(" 还没有的", " doesn't have yet") : "") + '</div><div id="giftParts"></div>';
+  var h = "<h2>🎁 " + sT("送礼给 ", "Gift for ") + esc(f.name) + '</h2><div class="muted">' + sT("你有", "You have") + " <b>⚡ " + bones + "</b> · " + sT("今天还可以送 ", "Gifts left today: ") + SF.gifts_left + sT(" 次", "") + '</div><div id="giftParts"></div>';
   if (!petOk) h += '<div class="muted" style="margin-top:8px">' + (f.pet ? sT("你要先领养宠物，才能送装扮 / 家具", "Adopt a pet first to gift items") : sT("对方还没领养宠物，只能送碎片", "They have no pet yet — pieces only")) + "</div>";
-  else if (!list.length) h += '<div class="empty">' + sT("他什么都有了 😮", "They already have everything 😮") + "</div>";
+  else if (!list.length) h += '<div class="empty">' + sT("他什么都有了", "They already have everything") + "</div>";
   var slots = typeof PSLOT !== "undefined" ? PSLOT : {};
   Object.keys(slots).forEach(function (sl) {
     var L = list.filter(function (it) { return it.slot === sl; }); if (!L.length) return;
-    h += '<h3 style="margin:12px 2px 4px">' + esc(slots[sl]) + '</h3><div class="gift-grid">' + L.map(function (it) {
+    h += '<h3 style="margin:14px 2px 6px">' + (SOC_SLOT[sl] ? sT(SOC_SLOT[sl][0], SOC_SLOT[sl][1]) : esc(slots[sl].replace(/^\S+\s/, ""))) + '</h3><div class="gift-grid gg">' + L.map(function (it) {
       var pr = socPrice(it), poor = bones < pr;
-      return '<button class="' + (poor ? "off" : "") + '" data-id="' + esc(it.id) + '"><span class="ic">' + it.ic + "</span><b>" + esc(it.nm) + "</b><small>⚡ " + pr + "</small></button>";
+      return '<button class="' + (poor ? "off" : "") + '" data-id="' + esc(it.id) + '">' + socItemArt(it, f.pet) + "<b>" + esc(it.nm) + "</b><small>⚡ " + pr + "</small></button>";
     }).join("") + "</div>";
   });
   var b = openSheet(h);
@@ -447,7 +454,7 @@ function palGiftSheet(fid) {
     btn.onclick = async function () {
       var it = itemOf(btn.getAttribute("data-id")), pr = socPrice(it);
       if (bones < pr) { toast(sT("能量不够：要 ", "Not enough energy: need ") + pr + " ⚡", true); return; }
-      if (!(await ask({ title: sT("送这个？", "Send this?"), text: sT("用 ", "Spend ") + pr + " ⚡ " + sT("买 ", "on ") + it.ic + " " + it.nm + sT(" 送给 ", " for ") + f.name + "？", yes: "🎁 " + sT("送", "Send") }))) return;
+      if (!(await ask({ title: sT("送这个？", "Send this?"), text: sT("用 ", "Spend ") + pr + " ⚡ " + sT("买 ", "on ") + it.nm + sT(" 送给 ", " for ") + f.name + "？", yes: "🎁 " + sT("送", "Send") }))) return;
       var j = await petApi("friend_gift", { p_fid: fid, p_item: it.id });
       if (!j.ok) { palMsg(j); return; }
       b.close(); palAfter();
@@ -465,8 +472,8 @@ function palFeedSheet(fid) {
   if (f.pet.hp >= 100) { toast(f.pet.name + sT(" 已经饱饱的了", " is already full"), true); return; }
   var fam = IOTPET.isBot(f.pet) ? "bot" : "pet", bones = SF.my_pet.bones;
   var list = IOTPET.ITEMS.filter(function (it) { return it.slot === "food" && (!it.fam || it.fam === fam); });
-  var h = "<h2>🍖 " + sT("帮 ", "Feed ") + esc(f.name) + sT(" 喂 ", "'s ") + esc(f.pet.name) + '</h2><div class="muted">' + sT("健康", "Health") + " " + f.pet.hp + "% · " + sT("你有", "You have") + " <b>⚡ " + bones + '</b></div><div class="gift-grid">'
-    + list.map(function (it) { var pr = socPrice(it); return '<button class="' + (bones < pr ? "off" : "") + '" data-id="' + esc(it.id) + '"><span class="ic">' + it.ic + "</span><b>" + esc(it.nm) + "</b><small>⚡ " + pr + " · " + esc(it.tip || "") + "</small></button>"; }).join("") + "</div>";
+  var h = "<h2>🍖 " + sT("帮 ", "Feed ") + esc(f.name) + sT(" 喂 ", "'s ") + esc(f.pet.name) + '</h2><div class="muted">' + sT("健康", "Health") + " " + f.pet.hp + "% · " + sT("你有", "You have") + " <b>⚡ " + bones + '</b></div><div class="gift-grid gg">'
+    + list.map(function (it) { var pr = socPrice(it); return '<button class="' + (bones < pr ? "off" : "") + '" data-id="' + esc(it.id) + '">' + socItemArt(it, f.pet) + "<b>" + esc(it.nm) + "</b><small>⚡ " + pr + " · " + esc(it.tip || "") + "</small></button>"; }).join("") + "</div>";
   var b = openSheet(h);
   b.querySelectorAll("[data-id]").forEach(function (btn) {
     btn.onclick = async function () {
@@ -483,17 +490,22 @@ function palFeedSheet(fid) {
 function palTitleSheet(fid) {
   var f = palFriend(fid); if (!f) return;
   var keys = Object.keys(SF.titles).sort(function (a, b) { return SF.titles[a][1] - SF.titles[b][1]; });
-  var h = "<h2>🏷️ " + sT("跟 ", "Title with ") + esc(f.name) + sT(" 的称呼", "") + '</h2><div class="muted">' + sT("你申请，对方同意才生效。任何一方都可以解除。现在友情 Lv", "You ask, they must agree. Either of you can remove it. Your friendship: Lv") + f.lv + '</div><div class="actlist">'
-    + keys.map(function (k) {
-      var t = SF.titles[k], lock = f.lv < t[1], cur = f.title === k;
-      return '<button type="button" data-k="' + esc(k) + '" ' + (lock || cur ? 'disabled style="opacity:.5"' : "") + ">" + (cur ? "✓ " : lock ? "🔒 " : "") + esc(sT(t[0], t[2])) + "<small>" + (cur ? sT("现在的称呼", "Current title") : lock ? sT("友情 Lv", "Friendship Lv") + t[1] + sT(" 解锁", " unlocks") : sT("点一下申请", "Tap to ask")) + "</small></button>";
-    }).join("") + "</div>" + (f.title || f.title_req ? '<div class="acts"><button class="btn ghost" id="ttDrop">' + (f.title ? sT("解除现在的称呼", "Remove current title") : sT("取消申请", "Cancel request")) + "</button></div>" : "");
+  // 可以申请的一个一行；还没解锁的，同一级的写成一行
+  var open = keys.filter(function (k) { return f.lv >= SF.titles[k][1]; }), lock = {};
+  keys.forEach(function (k) { var t = SF.titles[k]; if (f.lv < t[1]) (lock[t[1]] = lock[t[1]] || []).push(sT(t[0], t[2])); });
+  var h = "<h2>" + sT("跟 ", "Title with ") + esc(f.name) + sT(" 的称呼", "") + " " + tipI(sT("你申请，对方同意才生效。任何一方都可以解除。", "You ask, they must agree. Either of you can remove it.")) + '</h2><div class="muted" style="margin-bottom:6px">' + sT("现在友情 Lv", "Friendship Lv") + f.lv + " " + esc(frName(f.lv)) + "</div>"
+    + open.map(function (k) {
+      var t = SF.titles[k], cur = f.title === k;
+      return '<div class="tl two"><span class="n">' + esc(sT(t[0], t[2])) + "</span>" + (cur ? stuDot("ok", sT("现在的称呼", "Current title")) : '<button type="button" class="btn sm" data-k="' + esc(k) + '">' + sT("申请", "Ask") + "</button>") + "</div>";
+    }).join("")
+    + Object.keys(lock).map(function (lv) { return '<div class="tl off"><span class="k">' + sT("友情 Lv", "Lv") + lv + '</span><span class="n">' + esc(lock[lv].join(sT("、", ", "))) + '</span><span class="q">' + sT("还没解锁", "Locked") + "</span></div>"; }).join("")
+    + (f.title || f.title_req ? '<div class="acts"><button class="btn ghost" id="ttDrop">' + (f.title ? sT("解除现在的称呼", "Remove current title") : sT("取消申请", "Cancel request")) + "</button></div>" : "");
   var b = openSheet(h);
   b.querySelectorAll("[data-k]").forEach(function (btn) {
     btn.onclick = async function () {
       var k = btn.getAttribute("data-k");
       var j = await petApi("friend_title_ask", { p_fid: fid, p_key: k });
-      if (!palMsg(j, "🏷️ " + sT("申请送出了，等 ", "Asked! Waiting for ") + f.name + sT(" 同意", ""))) return;
+      if (!palMsg(j, "✅ " + sT("申请送出了，等 ", "Asked! Waiting for ") + f.name + sT(" 同意", ""))) return;
       b.close(); palAfter();
     };
   });
@@ -512,7 +524,8 @@ async function stuVisit() {
   if (typeof loadPetItems === "function") await loadPetItems();
   if (!SF) { var r0 = await sb.rpc("social_home"); if (!r0.error && r0.data && r0.data.ok) SF = r0.data; }
   var r = await sb.rpc("friend_visit", { p_fid: fid });
-  if (r.error || !r.data || !r.data.ok) { $("visitView").innerHTML = '<div class="err">' + esc(r.error ? friendlyDbError(r.error) : (r.data && r.data.error) || "读不到") + '</div><button class="btn ghost" onclick="go(\'#/s/pals\')">← ' + sT("回好友", "Back") + "</button>"; return; }
+  if (!$("visitView")) return;   // 读到一半去了别页
+  if (r.error || !r.data || !r.data.ok) { $("visitView").innerHTML = '<button type="button" class="st-back" onclick="go(\'#/s/pals\')">‹ ' + sT("好友", "Friends") + "</button>" + errState(r.error || (r.data && r.data.error), "stuVisit()"); return; }
   SV = r.data; visitDraw();
 }
 function visitDraw() {
@@ -561,7 +574,8 @@ async function pageFriends() {
   $("app").innerHTML = h;
   if (typeof partsDefs === "function") await partsDefs();
   var r = await sb.rpc("friends_admin", { p_level: FA.lv });
-  if (r.error) { $("faMain").innerHTML = '<div class="card"><div class="err">' + esc(/friends_admin/.test(r.error.message || "") ? "还没跑 setup3k.sql。" : friendlyDbError(r.error)) + "</div></div>"; return; }
+  if (!$("faMain")) return;   // 读到一半去了别页
+  if (r.error) { $("faMain").innerHTML = '<div class="card">' + errState(/friends_admin/.test(r.error.message || "") ? "还没跑 setup3k.sql" : r.error) + "</div>"; return; }
   FA.d = r.data; faDraw();
 }
 function faDraw() {

@@ -123,28 +123,29 @@ function trExtraAll() {
   var list = trWorks(d.level).filter(function (p) { return !p.weeks.some(function (w) { return gift[w]; }); }).map(function (p) { return { level: d.level, weeks: p.weeks, name: p.name, other: false }; });
   // 别的 Level（老师开放 / 以前上过）也列进来
   RS.forEach(function (x) { if (x.state === "open") trOptWorks(x.options, d.level, []).forEach(function (o) { if (o.other && !list.some(function (q) { return q.level === o.level && trLast(q) === trLast(o); })) list.push(o); }); });
+  var free = null;   // 要先选的那一次（免费的还没选）
   var rows = list.map(function (p) {
-    var wk = trLast(p), lab = '<span class="mono" style="color:var(--accent);font-weight:800">' + esc((p.other ? p.level + " " : "") + p.weeks[0] + (p.weeks.length > 1 ? "–" + wk.slice(1) : "")) + "</span>", right = "", dim = true;
-    if (tk[p.level + "|" + wk]) right = '<span class="pill ok">' + trT("已经选了", "Already picked") + "</span>";
+    var wk = trLast(p), lab = (p.other ? p.level + " " : "") + p.weeks[0] + (p.weeks.length > 1 ? "–" + wk.slice(1) : ""), why = "", btn = "";
+    if (tk[p.level + "|" + wk]) why = trT("已经选了", "Already picked");
     else {
       var x = RS.filter(function (r) { return r.state === "open" && inOpts(r, p.level, wk); })[0];
-      if (x && !x.pick) right = '<span class="muted" style="font-size:12px">' + trT("先选第 " + (x.n || x.k) + " 次免费那件", "Pick your free one for #" + (x.n || x.k) + " first") + "</span>";
-      else if (x && (x.extras || []).length >= 3) right = '<span class="muted" style="font-size:12px">' + trT("第 " + (x.n || x.k) + " 次已经多带 3 件", "3 extras already") + "</span>";
-      else if (x) { dim = false; right = '<span class="muted" style="font-size:12px">' + trT("排进第 " + (x.n || x.k) + " 次 · " + trDay(x.day), "→ #" + (x.n || x.k) + " · " + trDay(x.day)) + '</span><button class="btn sm" onclick="trExtraAdd(' + x.k + "," + jsq(wk) + "," + jsq(p.name) + "," + jsq(p.level) + ')">' + trT("选这件", "Pick") + "</button>"; }
+      if (x && !x.pick) { why = trT("先选免费的", "Free one first"); free = free || x; }
+      else if (x && (x.extras || []).length >= 3) why = trT("第 " + (x.n || x.k) + " 次已经多带 3 件", "3 extras already");
+      else if (x) { why = trT("第 " + (x.n || x.k) + " 次 · " + trDay(x.day), "#" + (x.n || x.k) + " · " + trDay(x.day)); btn = '<button class="btn sm" onclick="trExtraAdd(' + x.k + "," + jsq(wk) + "," + jsq(p.name) + "," + jsq(p.level) + ')">' + trT("选这件", "Pick") + "</button>"; }
       else {
         var y = p.other ? null : RS.filter(function (r) { return r.state !== "done" && r.state !== "locked" && (r.max_week || 0) >= trWn(wk); })[0];
-        if (y && y.state === "open") right = '<span class="muted" style="font-size:12px">' + trT("停用 / 跳过了，要的话问老师开放", "Not available — ask your teacher") + "</span>";
-        else if (y) right = '<span class="muted" style="font-size:12px">' + trT(trDay(y.day) + "前会教到 · 第 " + (y.n || y.k) + " 次开放后（" + trDay(y.opens) + "）再选", "Taught before " + trDay(y.day) + " · pick after " + trDay(y.opens)) + "</span>";
-        else right = '<span class="muted" style="font-size:12px">' + trT("今年的成品化来不及，问老师", "Too late this year — ask your teacher") + "</span>";
+        if (y && y.state === "open") why = trT("停用了，问老师", "Ask your teacher");
+        else if (y) why = trT(trDay(y.opens) + "后再选", "Pick after " + trDay(y.opens));
+        else why = trT("今年来不及，问老师", "Too late this year — ask");
       }
     }
-    return { dim: dim, h: '<div class="file' + (dim ? " tr-dim" : "") + '">' + lab + '<div class="sp">' + esc(p.name) + (p.other ? trWhyTag(p) : "") + "</div>" + right + "</div>" };
+    return { dim: !btn, h: '<div class="tl wk' + (btn ? " can" : " off") + '"><span class="k">' + esc(lab) + '</span><span class="n">' + esc(p.name) + (p.other ? trWhyTag(p) : "") + '</span><span class="q">' + why + "</span>" + btn + "</div>" };
   });
   rows.sort(function (a, b) { return a.dim - b.dim; });
-  var ok = rows.filter(function (r) { return !r.dim; }).length;
-  openSheet("<h2>" + trT("多带一件（自费）", "Take one more (paid)") + '</h2><div class="muted">' + trT("免费名额每次 1 件，多带的要自费（价钱老师会通知）。选了会自动排进最早可以带回家的那一次，跟那一次一起锁定。", "Free picks are 1 per finishing day. Extra ones are paid and go into the earliest finishing day you can take them.") + "</div>"
-    + (ok ? "" : '<div class="nextbar" style="margin-top:8px"><div class="sp">' + trT("现在没有可以多带的：教过的作品你都选了。灰色的作品等教到、下一次开放后再来选。", "Nothing to add right now. Grey ones open later.") + "</div></div>")
-    + '<div style="max-height:56vh;overflow:auto;margin-top:6px">' + rows.map(function (r) { return r.h; }).join("") + "</div>");
+  var ok = rows.some(function (r) { return !r.dim; });
+  openSheet("<h2>" + trT("多带一件（自费）", "Take one more (paid)") + " " + tipI(trT("免费名额每次成品化 1 件，多带的要自费。选了会自动排进最早可以带回家的那一次，跟那一次一起锁定。", "Free picks are 1 per finishing day. Extra ones are paid, go into the earliest finishing day you can take them, and lock with it.")) + '</h2><div class="muted">' + trT("每件要另外付钱，价钱老师会通知。", "Each one is paid. Your teacher will tell you the price.") + "</div>"
+    + (ok ? "" : '<div class="tl-why">' + (free ? trT("先选好第 " + (free.n || free.k) + " 次免费的那件，才可以多带。", "Pick your free one for #" + (free.n || free.k) + " first.") : trT("现在没有可以多带的，等教到新的作品再来看。", "Nothing to add right now. Check back after new projects are taught.")) + "</div>")
+    + '<div style="margin-top:6px">' + rows.map(function (r) { return r.h; }).join("") + "</div>");
 }
 function trExtraOpen(k) {
   var d = TR.s, x = (d.rounds || []).filter(function (r) { return r.k === k; })[0]; if (!x) return;

@@ -119,7 +119,7 @@ function ccSlotHTML(s, code) {
     + '<div class="cc-bar"><select class="cc-board" aria-label="开发板" onchange="ccBoardChange(' + jsq(s.id) + ',this.value)">'
     + '<option value="uno"' + (bf.board === "uno" ? " selected" : "") + '>UNO R3</option><option value="esp32"' + (bf.board === "esp32" ? " selected" : "") + ">ESP32 Dev</option></select>"
     + '<button class="btn sm cc-verify" onclick="ccVerify(' + jsq(s.id) + ')">▶ Verify</button>'
-    + '<button class="btn ghost sm" onclick="ccEditToggle(' + jsq(s.id) + ')" data-cc-edit>✏️ 测试副本</button>'
+    + '<button class="btn ghost sm" onclick="ccEditToggle(' + jsq(s.id) + ')" data-cc-edit>测试副本</button>'
     + '<button class="btn ghost sm" onclick="ccDiffMenu(' + jsq(s.id) + ')">⇄ 对比</button>'
     + '<span class="sp"></span>'
     + '<button class="btn ghost sm" onclick="ccSearch(' + jsq(s.id) + ')" title="搜索（Ctrl+F）" aria-label="搜索">🔍</button>'
@@ -187,7 +187,7 @@ function ccEditToggle(id, force) {
   st.ed.setReadOnly(!st.editing);
   el.querySelector(".cc-editbn").hidden = !st.editing;
   el.classList.toggle("editing", st.editing);
-  var b = el.querySelector("[data-cc-edit]"); if (b) b.textContent = st.editing ? "🔒 只看原稿" : "✏️ 测试副本";
+  var b = el.querySelector("[data-cc-edit]"); if (b) b.textContent = st.editing ? "只看原稿" : "测试副本";
   if (!st.editing) { // 回到原稿（副本还留着，再按一次就回来）
     st.ed.setDoc(st.orig);
   } else if (CC.drafts[id] != null) st.ed.setDoc(CC.drafts[id]);
@@ -438,12 +438,12 @@ function ccRemDraw(id) {
   if (CC.noRem) { box.innerHTML = '<div class="muted cc-remoff">📝 备注功能要先在 Supabase 跑 setup3t.sql</div>'; return; }
   var L = ccRemOf(s), keep = box.querySelector("textarea") ? box.querySelector("textarea").value : "";
   var st = CC.eds[id], res = st && st.result;
-  box.innerHTML = '<div class="cc-remh"><b>📝 备注</b> ' + tipI("写这份 Code 有什么问题，给自己以后看。<b>只有你看得到</b>，学生和家长看不到。<br>学生重交以后，之前的备注还会留着。<br>想看一个学生全部的备注：学生资料 →「📝 Code 备注」。") + (L.length ? '<span class="muted">' + L.length + " 条</span>" : "") + "</div>"
+  box.innerHTML = '<div class="cc-remh"><b>备注</b> ' + tipI("写这份 Code 有什么问题，给自己以后看。<b>只有你看得到</b>，学生和家长看不到。<br>学生重交以后，之前的备注还会留着。<br>想看一个学生全部的备注：学生资料 → 操作 →「Code 备注」。") + (L.length ? '<span class="muted">' + L.length + " 条</span>" : "") + "</div>"
     + (L.length ? '<div class="cc-reml">' + L.map(function (r) { return ccRemItemHTML(r, id); }).join("") + "</div>" : "")
     + '<div class="cc-chips">' + (res && res.ok && res.diagnostics && res.diagnostics.some(function (d) { return d.severity === "error"; }) ? '<button type="button" class="chip hot" onclick="ccRemFromErr(' + jsq(id) + ')">＋ 用编译错误</button>' : "")
     + CC_REM_CHIPS.map(function (c) { return '<button type="button" class="chip" onclick="ccRemAdd(' + jsq(id) + ',this.textContent)">' + esc(c) + "</button>"; }).join("") + "</div>"
     + '<textarea class="cc-remt" rows="2" maxlength="2000" placeholder="例如：第 4 行漏分号；ledPin 拼成 ledpin。已经跟他讲了。">' + esc(keep) + "</textarea>"
-    + '<div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" onclick="ccRemSave(' + jsq(id) + ',this)">💾 存备注</button></div>';
+    + '<div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" onclick="ccRemSave(' + jsq(id) + ',this)">存备注</button></div>';
 }
 function ccRemItemHTML(r, id) {
   var c = r.compile || {}, tag = c.status === "pass" ? '<span class="cc-hc pass">✓ 编译过</span>' : c.status === "fail" ? '<span class="cc-hc fail">✗ ' + (c.errors || 0) + " 错</span>" : "";
@@ -499,7 +499,7 @@ function ccRemRefreshAll() {
   document.querySelectorAll(".cc[data-cc]").forEach(function (el) { ccRemDraw(el.getAttribute("data-cc")); });
   if ($("ccRemStu")) ccRemStudentDraw($("ccRemStu").getAttribute("data-sid"));
 }
-// 学生资料 →「📝 Code 备注」：这个学生全部的备注
+// 学生资料 → 操作 →「Code 备注」：这个学生全部的备注
 async function ccRemStudent(sid) {
   var st = findStudent(sid); if (!st) return;
   openSheet('<h2>📝 ' + esc(st.name) + " 的 Code 备注 " + tipI("你检查 Code 时写的备注，只有你看得到。最新的在最上面。") + '</h2><div id="ccRemStu" data-sid="' + esc(sid) + '"><div class="muted">载入中…</div></div>');

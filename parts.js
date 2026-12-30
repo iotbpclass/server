@@ -154,7 +154,7 @@ async function stuParts(quiet) {
     r=await sb.rpc("part_view");
   } catch(e) {r={error:e};}
   if(!sessionAlive(epoch) || $("partView")!==v) return;
-  if (r.error || !r.data || !r.data.ok) { v.innerHTML = '<div class="err">' + esc(r.error ? (/part_view/.test(r.error.message || "") ? "还没跑 setup3l.sql" : friendlyDbError(r.error)) : (r.data && r.data.error) || "读不到") + '</div><button class="btn wide" onclick="stuParts(true)">↻ Retry / 重试</button>'; return; }
+  if (r.error || !r.data || !r.data.ok) { v.innerHTML = errState(r.error && /part_view/.test(r.error.message || "") ? "还没跑 setup3l.sql" : r.error || (r.data && r.data.error), "stuParts(true)"); return; }
   PARTS.view = r.data; (r.data.defs || []).forEach(function(d){PARTS.by[d.id]=partFix(d);}); partDraw(); partsCheck();
   partSetDot((r.data.unseen || []).length);
 }
@@ -206,8 +206,8 @@ function partOpen(id) {
   var h = '<div class="pbig" style="--rc:' + rc.c + '"><span class="ic">' + partIc(d) + "</span><h2>" + esc(d.nm) + '</h2><div class="en">' + esc(d.en) + '</div><span class="pill" style="margin-top:6px;border-color:' + rc.c + ";color:" + rc.c + '">' + esc(pT(rc.zh, rc.en)) + "</span></div>"
     + '<div class="ptinfo"><div><b>' + pT("它是干嘛的", "What it does") + "</b>" + esc(d.d) + "</div><div><b>" + pT("脚位", "Pins") + "</b>" + esc(d.pins) + "</div><div><b>" + pT("什么时候学", "When you learn it") + "</b>" + esc(d.set + " W" + wk + " · " + d.proj) + "</div>"
     + "<div><b>" + pT("碎片", "Pieces") + "</b>" + (hv.card ? pT("✓ 卡已经合成 · 重复 ", "✓ Card built · spares ") + hv.n : hv.n + " / " + need) + "</div></div>"
-    + '<div class="acts">' + (!hv.card && hv.n >= need ? '<button class="btn" id="pMake">✨ ' + pT("合成零件卡", "Build card") + "</button>" : "")
-    + (hv.card && hv.n >= 3 ? '<button class="btn ghost" id="pRec">♻️ ' + pT("3 片换 1 片随机", "Trade 3 for 1 random") + "</button>" : "") + "</div>";
+    + '<div class="acts">' + (!hv.card && hv.n >= need ? '<button class="btn" id="pMake">' + pT("合成零件卡", "Build card") + "</button>" : "")
+    + (hv.card && hv.n >= 3 ? '<button class="btn ghost" id="pRec">' + pT("3 片换 1 片随机", "Trade 3 for 1 random") + "</button>" : "") + "</div>";
   if(PARTS.busy || document.querySelector("#pMake,#pRec"))return;
   var b = openSheet(h), epoch=SESSION_EPOCH, view=$("partView");
   var mk = b.querySelector("#pMake");
@@ -224,7 +224,7 @@ function partOpen(id) {
     try{await stuParts(true);}finally{PARTS.busy=false;}
     if (sessionAlive(epoch) && location.hash==="#/s/parts" && j.set_done) {
       var it = typeof itemOf === "function" ? itemOf(j.item) : null;
-      openSheet("<h2>🏆 " + pT("集满一整套！", "Set complete!") + '</h2><div class="pbig" style="--rc:#fbbf24;margin-top:10px"><span class="ic">' + (it ? it.ic : "🎁") + "</span><h2>" + esc(j.set_name) + '</h2><div class="en">' + pT("送你专属家具：", "Exclusive item: ") + esc(it ? it.nm : "") + "</div></div>"
+      openSheet("<h2 data-em>🏆 " + pT("集满一整套！", "Set complete!") + '</h2><div class="pbig" style="--rc:#fbbf24;margin-top:10px"><span class="ic">' + (it ? it.ic : "🎁") + "</span><h2>" + esc(j.set_name) + '</h2><div class="en">' + pT("送你专属家具：", "Exclusive item: ") + esc(it ? it.nm : "") + "</div></div>"
         + '<div class="acts"><button class="btn" onclick="closeSheets();go(\'#/s/pet\')">' + pT("去房间摆", "Place it in my room") + '</button><button class="btn ghost" onclick="closeSheets()">' + pT("好", "OK") + "</button></div>");
     }
   };
@@ -255,8 +255,8 @@ async function partGiftHTML(fid) {
   PARTS.view = r.data;
   var have = r.data.have || {}, ids = Object.keys(have).filter(function (k) { return have[k].n > 0 && PARTS.by[k]; });
   ids.sort(function (a, b) { return (have[b].card ? 1 : 0) - (have[a].card ? 1 : 0) || have[b].n - have[a].n; });
-  return '<h3 style="margin:14px 2px 4px">🧩 ' + pT("送零件碎片", "Gift a part piece") + ' <span class="muted" style="font-weight:600">' + pT("（重复的排前面）", "(spares first)") + "</span></h3>"
-    + (ids.length ? '<div class="gift-grid">' + ids.map(function (k) {
+  return '<h3 style="margin:14px 2px 6px">' + pT("送零件碎片", "Gift a part piece") + ' <span class="muted" style="font-weight:600">' + pT("（重复的排前面）", "(spares first)") + "</span></h3>"
+    + (ids.length ? '<div class="gift-grid gg">' + ids.map(function (k) {
       var d = PARTS.by[k], rc = RARE[d.r];
       return '<button data-part="' + esc(k) + '" style="border-color:' + rc.c + '"><span class="ic">' + partIc(d) + "</span><b>" + esc(partName(d)) + "</b><small>" + (have[k].card ? pT("重复 ", "spare ") : pT("有 ", "have ")) + have[k].n + pT(" 片", "") + "</small></button>";
     }).join("") + "</div>" : '<div class="muted">' + pT("你还没有碎片", "No pieces yet") + "</div>");

@@ -8,7 +8,7 @@ var INV_CAT = { part: "零件", tool: "工具", cons: "消耗品" };
 var INV_ST = { ok: ["🟢", "充足"], low: ["🟡", "快没了"], out: ["🔴", "没了"] };
 var INV_LOGK = { buy: "补货", takehome: "带回家（旧）", takehome_undo: "取消带回家（旧）", broken: "坏掉 / 弄丢", count: "点货", nobom: "没有零件清单", deliver: "实体交付", deliver_undo: "撤销交付" };
 var INV_SHARE = { own: "个人专属", shared: "共享", na: "不适用" };
-var INV_PST = { draft: ["🟡", "待确认"], ok: ["✅", "已确认"], nomat: ["⚪", "无需实体材料"], off: ["⏸", "停用"] };
+var INV_PST = { draft: ['<i class="ivd y"></i>', "待确认"], ok: ['<i class="ivd g"></i>', "已确认"], nomat: ['<i class="ivd"></i>', "无需实体材料"], off: ['<i class="ivd"></i>', "停用"] };
 function invRM(v) { if (v == null || v === "") return ""; var n = Number(v); return "RM " + (Math.round(n * 100) === n * 100 ? n.toFixed(2) : String(+n.toFixed(4))); }
 function invUuid() { return crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
 var INV_LEVELS = ["L1", "L2", "L3", "L4", "L5", "快车道"];
@@ -33,7 +33,7 @@ var INV_LEVELS = ["L1", "L2", "L3", "L4", "L5", "快车道"];
     + ".inv-w{grid-template-columns:36px minmax(0,1fr);gap:2px 8px;padding:9px 12px;min-height:0}.inv-w>:nth-child(3){grid-column:2}.inv-w .inv-chips{display:block;font-size:12.5px;line-height:1.5;color:var(--muted)}.inv-w .inv-chip i.one{display:none}.inv-w .inv-chip{display:inline;border:0;background:none;padding:0;font-weight:500;font-size:12.5px}.inv-w .inv-chip:not(:last-child)::after{content:'、'}}"
     + ".inv-wk{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-top:8px;cursor:pointer}.inv-wk:hover{border-color:var(--accent)}"
     + ".inv-wk .w{font-family:var(--mono);font-weight:900;color:var(--accent);min-width:40px}.inv-wk .t{flex:1;min-width:0}.inv-wk .t b{display:block;font-size:14px}"
-    + ".inv-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.inv-chip{font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:1px 8px}"
+    + ".ivd{display:inline-block;width:9px;height:9px;border-radius:50%;background:#94a3b8;margin:0 2px;flex:none}.ivd.y{background:#f59e0b}.ivd.g{background:#16a34a}button.inv-chip{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:4px 11px;font-family:inherit;color:var(--ink);cursor:pointer}.inv-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.inv-chip{font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:1px 8px}"
     + ".inv-bomrow{display:flex;gap:8px;align-items:center;margin-top:8px}.inv-bomrow select{flex:1;min-width:0}.inv-bomrow input{width:70px}"
     + ".inv-tool{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.inv-tool input{flex:1;min-width:160px}"
     + ".inv-row.off{opacity:.55}.inv-unit{font-size:12px;color:var(--ink3);font-weight:700;margin-left:2px}"
@@ -77,7 +77,7 @@ async function pageInv() {
   var tc = typeof thClass === "function" && thClass(); if (tc) INV.acls = tc.id;
   $("app").innerHTML = (typeof thNavHTML === "function" ? thNavHTML(am ? "alloc" : "inv", tools, ip) : moreSeg(am ? "alloc" : "inv") + ip.btn + ip.box) + '<div id="invMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
   var r = await sb.rpc("inv_data");
-  if (r.error) { $("invMain").innerHTML = '<div class="card"><div class="err">' + esc(/inv_data/.test(r.error.message || "") ? "还没跑 setup3m.sql。" : friendlyDbError(r.error)) + "</div></div>"; return; }
+  if (r.error) { $("invMain").innerHTML = '<div class="card">' + errState(/inv_data/.test(r.error.message || "") ? "还没跑 setup3m.sql" : r.error) + "</div>"; return; }
   INV.d = r.data; INV.alertN = r.data.alerts.n || 0; INV.alerts = r.data.alerts; INV.at = Date.now();
   try { var rh = await sb.from("app_settings").select("value").eq("key", "inv_hold").maybeSingle(); INV.hold = (rh && !rh.error && rh.data && rh.data.value) || {}; } catch (e) { INV.hold = {}; }   // 跨周保留（setup_l2_bom.sql）
   paintNav("t", TEACHER_NAV, navActive(), navDots());
@@ -180,9 +180,9 @@ function invOpen(id) {
     + (x.cat !== "cons" ? actItemHTML(["🔢 点货", null, "", "直接填现在实际有几个"], "count", 0) + actItemHTML(["🛒 补货", null, "", "买回来了：+数量、花多少钱"], "buy", 1) + actItemHTML(["💥 坏掉 / 弄丢", null, "", "例如：接反烧掉、学生弄丢"], "broken", 2) : "")
     + actItemHTML(["✏️ 改资料", null, "", "名称、分类、单位、位置、最低库存、单价、计划采购"], "edit", 3)
     + (x.active === false ? actItemHTML(["↩ 恢复使用", null, ""], "restore", 4) : actItemHTML(["🗑️ 停用 / 删除", null, "red", "有纪录或清单用到的只会停用，历史不会不见"], "del", 4)) + "</div>";
-  if (projs.length) h += '<h3 style="margin:14px 2px 4px">📦 用在哪些作品（带回家清单，每件）</h3><div class="inv-chips">' + projs.map(function (p) { return '<button type="button" class="inv-chip" onclick="closeSheets();invProjEdit(' + jsq(p.pr.id) + ')">' + esc(p.pr.level + " " + p.pr.name) + " ×" + p.qty + " " + INV_PST[p.pr.status][0] + "</button>"; }).join("") + "</div>";
-  if (uses.length) h += '<h3 style="margin:14px 2px 4px">📋 上课用在哪几周（每人）</h3><div class="inv-chips">' + uses.sort(function (a, b) { return (INV_LEVELS.indexOf(a.level) - INV_LEVELS.indexOf(b.level)) || (parseInt(a.week.slice(1), 10) - parseInt(b.week.slice(1), 10)); }).map(function (u) { return '<span class="inv-chip">' + esc(u.level + " " + u.week) + " ×" + u.qty + "</span>"; }).join("") + "</div>";
-  if (logs.length) h += '<h3 style="margin:14px 2px 4px">🧾 最近纪录</h3><div class="evlist">' + logs.map(invLogRow).join("") + "</div>";
+  if (projs.length) h += '<h3 style="margin:14px 2px 4px">用在哪些作品（带回家清单，每件）</h3><div class="inv-chips">' + projs.map(function (p) { return '<button type="button" class="inv-chip" onclick="closeSheets();invProjEdit(' + jsq(p.pr.id) + ')">' + esc(p.pr.level + " " + p.pr.name) + " ×" + p.qty + " " + INV_PST[p.pr.status][0] + "</button>"; }).join("") + "</div>";
+  if (uses.length) h += '<h3 style="margin:14px 2px 4px">上课用在哪几课（每人）</h3><div class="inv-chips">' + uses.sort(function (a, b) { return (INV_LEVELS.indexOf(a.level) - INV_LEVELS.indexOf(b.level)) || (parseInt(a.week.slice(1), 10) - parseInt(b.week.slice(1), 10)); }).map(function (u) { return '<span class="inv-chip">' + esc(u.level + " " + u.week) + " ×" + u.qty + "</span>"; }).join("") + "</div>";
+  if (logs.length) h += '<h3 style="margin:14px 2px 4px">最近纪录</h3><div class="evlist">' + logs.map(invLogRow).join("") + "</div>";
   var b = openSheet(h);
   b.querySelectorAll(".ai").forEach(function (btn) { btn.onclick = function () { b.close(); invAct(id, btn.getAttribute("data-k")); }; });
 }
@@ -192,7 +192,7 @@ function invAct(id, k) {
   else if (k === "restore") invRpc("inv_restore", { p_id: id }).then(function (j) { if (j.ok) { toast("↩ 恢复使用"); invReload(); } else toast(j.error || "不成功", true); });
 }
 function invSheetForm(title, inner, okText, fn) {
-  var b = openSheet("<h2>" + title + "</h2>" + inner + '<div class="acts"><button class="btn" id="ivOk">' + okText + '</button><button class="btn ghost" onclick="closeSheets()">取消</button></div><div id="ivMsg" class="err" style="display:none"></div>');
+  var b = openSheet("<h2>" + title + "</h2>" + inner + '<div class="acts"><button class="btn" id="ivOk">' + okText.slice(emoHead(okText).length) + '</button><button class="btn ghost" onclick="closeSheets()">取消</button></div><div id="ivMsg" class="err" style="display:none"></div>');
   b.querySelector("#ivOk").onclick = async function () {
     var btn = this; btn.disabled = true;
     var j = await fn(b);
@@ -339,7 +339,7 @@ function invBomEdit(wk) {
       + '<input data-i="' + i + '" class="ivQty" type="number" min="1" max="99" inputmode="numeric" value="' + r.qty + '"><button class="btn ghost sm" data-del="' + i + '">✕</button></div>';
   }
   var b = openSheet("<h2>📋 " + esc(lv + " " + wk) + "</h2><div class=\"muted\">" + esc(typeof topicOf === "function" ? topicOf(lv, wk) : "") + " · 每个学生</div><div id=\"ivRows\"></div>"
-    + '<button class="btn ghost sm" id="ivAdd" style="margin-top:10px">＋ 加一样</button><div class="acts"><button class="btn" id="ivSave">✔ 存</button><button class="btn ghost" onclick="closeSheets()">取消</button></div>');
+    + '<button class="btn ghost sm" id="ivAdd" style="margin-top:10px">＋ 加一样</button><div class="acts"><button class="btn" id="ivSave">存</button><button class="btn ghost" onclick="closeSheets()">取消</button></div>');
   function paint() {
     var box = b.querySelector("#ivRows"); box.innerHTML = rows.map(rowHTML).join("") || '<div class="muted" style="margin-top:8px">还没有零件</div>';
     box.querySelectorAll(".ivSel").forEach(function (s) { s.onchange = function () { rows[+s.getAttribute("data-i")].item = s.value; }; });
@@ -391,9 +391,9 @@ async function invDailyOk() {
 /* ---------- 🔢 批量点货：留空 = 不改；0 = 点过、真的没有 ---------- */
 function invCountBulk() {
   var vals = {}, f = { q: "", only: true };
-  var b = openSheet('<h2>🔢 批量点货</h2><div class="muted">填<b>教室里实际有的总数</b>（包括学生专属在用的、还没拆的作品）。<b>留空 = 不改</b>；填 0 = 点过了、真的没有。可以点一部分先存。</div>'
-    + '<div class="inv-tool"><input id="ivCq" placeholder="🔍 找零件"><label class="row" style="gap:6px;font-weight:700"><input id="ivCo" type="checkbox" checked style="width:auto"> 只看还没点货的</label></div>'
-    + '<div id="ivCl" style="max-height:52vh;overflow:auto;margin-top:6px"></div>'
+  var b = openSheet("<h2>批量点货 " + tipI("总数要连<b>学生专属在用的</b>和<b>还没拆的作品</b>一起算。<br>可以点一部分先存，下次再点其他的。") + '</h2><div class="muted">填教室里实际有的总数。留空就是不改，0 就是真的没有。</div>'
+    + '<input id="ivCq" type="search" placeholder="找零件" style="margin-top:10px"><label class="ck"><input id="ivCo" type="checkbox" checked> 只看还没点货的</label>'
+    + '<div id="ivCl"></div>'
     + '<div class="acts"><button class="btn" id="ivCok">预览</button><button class="btn ghost" onclick="closeSheets()">取消</button></div><div id="ivCmsg" class="err" style="display:none"></div>');
   function list() {
     var q = f.q.toLowerCase();
@@ -480,7 +480,7 @@ function invProjEdit(pid) {
     + '<div id="ivPr"></div><div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost sm" id="ivPadd">＋ 加一样</button><button class="btn ghost sm" id="ivPgen">↻ 用上课清单重算草稿</button></div>'
     + '<label style="margin-top:12px">状态</label><div class="seg" id="ivPst">' + ["draft", "ok", "nomat", "off"].map(function (k) { return '<button type="button" data-st="' + k + '" class="' + (status === k ? "on" : "") + '">' + INV_PST[k][0] + " " + INV_PST[k][1] + "</button>"; }).join("") + "</div>"
     + '<div class="muted" style="font-size:12px;margin-top:4px">改清单只影响以后的交付，已经交付的照当时的数量。</div>'
-    + '<div class="acts"><button class="btn" id="ivPsave">✔ 存</button><button class="btn ghost" onclick="closeSheets()">取消</button></div><div id="ivPmsg" class="err" style="display:none"></div>');
+    + '<div class="acts"><button class="btn" id="ivPsave">存</button><button class="btn ghost" onclick="closeSheets()">取消</button></div><div id="ivPmsg" class="err" style="display:none"></div>');
   function paint() {
     var box = b.querySelector("#ivPr"), cnt = {};
     rows.forEach(function (r) { if (r.item) cnt[r.item] = (cnt[r.item] || 0) + 1; });
@@ -586,7 +586,7 @@ async function invDeliverSheet() {
   var b = openSheet('<h2>📦 实体交付 · ' + esc(c.name) + '</h2><div class="muted">选今天<b>真的交到学生手上</b>的。先预览：照每个作品「已确认」的带回家清单算要扣多少。</div>'
     + '<div class="row" style="gap:6px;margin-top:8px"><button class="btn ghost sm" id="ivDall">全选</button><button class="btn ghost sm" id="ivDnone">全不选</button></div>'
     + '<div id="ivDl" style="max-height:34vh;overflow:auto;margin-top:6px"></div><div id="ivDp"></div>'
-    + '<div class="acts"><button class="btn ghost" id="ivDpre">预览</button><button class="btn" id="ivDok" disabled>✔ 确认交付、扣库存</button></div><div id="ivDmsg" class="err" style="display:none"></div>');
+    + '<div class="acts"><button class="btn ghost" id="ivDpre">预览</button><button class="btn" id="ivDok" disabled>确认交付、扣库存</button></div><div id="ivDmsg" class="err" style="display:none"></div>');
   function paintList() {
     b.querySelector("#ivDl").innerHTML = rows.map(function (x, i) {
       return '<label class="inv-pick"><input type="checkbox" data-i="' + i + '"' + (x.on ? " checked" : "") + '><span class="sp">' + esc(x.label) + (x.row.items ? ' <span class="pill warn">已调整</span>' : "") + "</span></label>";
@@ -623,7 +623,7 @@ async function invDeliverSheet() {
     var opts = INV.d.items.filter(function (x) { return x.cat !== "tool" && x.active !== false; });
     var s2 = openSheet("<h2>调整：" + esc(line.name) + "</h2><div class=\"muted\">只改这一次的实际用量（例如挑战版多一个按钮、换型号），标准清单不会变。</div><div id=\"ivAj\"></div>"
       + '<div class="inv-bomrow"><select id="ivAjN"><option value="">＋ 加一样…</option>' + opts.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name) + "</option>"; }).join("") + "</select></div>"
-      + '<label>原因（一定要写）</label><input id="ivAjR" maxlength="80" value="' + esc(row.row.reason || "") + '" placeholder="例如：挑战版多加一个按钮"><div class="acts"><button class="btn" id="ivAjOk">✔ 用这个数量</button>' + (row.row.items ? '<button class="btn ghost" id="ivAjReset">恢复标准清单</button>' : "") + '</div><div id="ivAjM" class="err" style="display:none"></div>');
+      + '<label>原因（一定要写）</label><input id="ivAjR" maxlength="80" value="' + esc(row.row.reason || "") + '" placeholder="例如：挑战版多加一个按钮"><div class="acts"><button class="btn" id="ivAjOk">用这个数量</button>' + (row.row.items ? '<button class="btn ghost" id="ivAjReset">恢复标准清单</button>' : "") + '</div><div id="ivAjM" class="err" style="display:none"></div>');
     function p2() {
       s2.querySelector("#ivAj").innerHTML = items.map(function (y, i) { return '<div class="inv-bomrow"><span style="flex:1">' + esc(y.name) + '</span><input type="number" min="0" step="1" data-i="' + i + '" value="' + y.qty + '"></div>'; }).join("");
       s2.querySelectorAll("#ivAj input").forEach(function (inp) { inp.oninput = function () { items[+inp.getAttribute("data-i")].qty = inp.value; }; });
@@ -649,7 +649,7 @@ async function invDeliverSheet() {
     btn.disabled = true; msg.style.display = "none";
     var rr;
     try { rr = await sb.rpc("inv_deliver", { p_req: req, p_rows: S.map(function (x) { return x.row; }) }); } catch (e) { rr = { error: { message: String(e) } }; }
-    if (rr.error) { msg.style.display = ""; msg.textContent = "不确定有没有成功（网络问题）。按「✔ 确认交付」再试一次：同一次请求不会扣两次。"; btn.disabled = false; return; }
+    if (rr.error) { msg.style.display = ""; msg.textContent = "不确定有没有成功（网络问题）。按「确认交付」再试一次：同一次请求不会扣两次。"; btn.disabled = false; return; }
     if (!rr.data.ok) { msg.style.display = ""; msg.textContent = rr.data.error || "不成功"; btn.disabled = false; req = null; prev = null; btn.disabled = true; return; }
     b.close(); toast("📦 交付了 " + rr.data.n + " 件，库存扣好了"); invAlertRefresh(true); invThMark();
   };
@@ -667,7 +667,7 @@ function invProjCost(pid) {
 /* ---------- 🎒 专属 / 占用 ---------- */
 function invClasses() { return (T.classes || []).filter(function (c) { return !c.archived && !c.demo; }); }
 function invAllocHTML() {
-  var cs = invClasses(); if (!cs.length) return '<div class="card"><div class="empty">还没有班</div></div>';
+  var cs = invClasses(); if (!cs.length) return '<div class="card">' + emptyState("none", "还没有班", "先去时间表开班。") + "</div>";
   var tc = typeof thClass === "function" && thClass(); if (tc && cs.some(function (c) { return c.id === tc.id; })) INV.acls = tc.id;
   if (!INV.acls || !cs.some(function (c) { return c.id === INV.acls; })) INV.acls = cs[0].id;
   var c = findClass(INV.acls), studs = studentsOf(c), al = (INV.d.alloc || []), oc = (INV.d.occ || []).filter(function (o) { return o.class_id === c.id; });
@@ -712,7 +712,7 @@ async function invAllocFor(cid) {   // 课堂工作台用：先载入库存资�
 function invAllocSheet(fromCenter) {
   var c = findClass(INV.acls), studs = studentsOf(c), al = INV.d.alloc || [];
   var opts = INV.d.items.filter(function (x) { return x.active !== false && x.cat === "part"; }).sort(function (a, b) { return (b.share === "own") - (a.share === "own"); });
-  var b = openSheet("<h2>🎒 发专属零件 · " + esc(c.name) + '</h2><div class="muted">每个学生发几个（已经有的学生会跳过）。只会改「可用」，实物数量不变。</div><div id="ivAs" style="max-height:46vh;overflow:auto;margin-top:6px">'
+  var b = openSheet("<h2>🎒 发专属零件 · " + esc(c.name) + '</h2><div class="muted">每个学生发几个（已经有的学生会跳过）。只会改「可用」，实物数量不变。</div><div id="ivAs" style="margin-top:6px">'
     + opts.map(function (x) {
       var have = al.filter(function (a) { return a.item_id === x.id && studs.some(function (s) { return s.id === a.student_id; }); }).length;
       return '<label class="inv-pick"><input type="checkbox" value="' + esc(x.id) + '"><span class="sp">' + esc(x.name) + ' <small class="muted">' + (x.share === "own" ? "个人专属 · " : "") + "可用 " + (x.counted ? x.avail : "?") + (have ? " · 已经有 " + have + " 人" : "") + '</small></span>每人 <input type="number" min="1" max="9" value="1" data-q="' + esc(x.id) + '" style="width:56px"></label>';
@@ -754,7 +754,7 @@ async function invOccSheet() {
     + '<label>名称</label><input id="ivOl" maxlength="40" placeholder="例如：电子宠物还没拆">'
     + '<label>零件</label><div id="ivOr"></div><div class="inv-bomrow"><select id="ivOn"><option value="">＋ 加一样…</option>' + opts.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name) + "（可用 " + (o.counted ? o.avail : "?") + "）</option>"; }).join("") + "</select></div>"
     + '<label>占到哪天（可以不填）</label><input id="ivOu" type="date">'
-    + '<div class="acts"><button class="btn" id="ivOok">✔ 记下</button><button class="btn ghost" onclick="closeSheets()">取消</button></div><div id="ivOm" class="err" style="display:none"></div>');
+    + '<div class="acts"><button class="btn" id="ivOok">记下</button><button class="btn ghost" onclick="closeSheets()">取消</button></div><div id="ivOm" class="err" style="display:none"></div>');
   function paint() {
     b.querySelector("#ivOr").innerHTML = rows.map(function (r, i) { return '<div class="inv-bomrow"><span style="flex:1">' + esc(invItem(r.item).name) + '</span><input type="number" min="0" step="1" data-i="' + i + '" value="' + r.qty + '"><button class="btn ghost sm" data-del="' + i + '">✕</button></div>'; }).join("") || '<div class="muted">还没有零件</div>';
     b.querySelectorAll("#ivOr input").forEach(function (x) { x.oninput = function () { rows[+x.getAttribute("data-i")].qty = x.value; }; });
@@ -804,7 +804,7 @@ async function invBuyLoad() {
   if (days === "fin") { var f = a.fin || ((INV.buy && INV.buy.fins) || [])[0]; days = f ? Math.max(7, Math.round((new Date(f) - new Date(todayMYT())) / 864e5) + 1) : 14; }
   var r = await sb.rpc("inv_purchase", { p_days: days });
   if (!$("invBuy")) return;
-  if (r.error) { box.innerHTML = '<div class="card"><div class="err">' + esc(/inv_purchase/.test(r.error.message || "") ? "还没跑 setup4a.sql。" : friendlyDbError(r.error)) + "</div></div>"; return; }
+  if (r.error) { box.innerHTML = '<div class="card">' + errState(/inv_purchase/.test(r.error.message || "") ? "还没跑 setup4a.sql" : r.error, "invBuyLoad()") + "</div>"; return; }
   INV.buy = r.data; box.innerHTML = invBuyHTML();
 }
 function invBuyHTML() {

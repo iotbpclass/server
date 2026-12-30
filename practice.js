@@ -71,7 +71,7 @@ function prKey(e, el) {
 async function prLoad() {
   var r;
   try { r = await sb.rpc("my_practice"); } catch (e) { r = { error: e }; }
-  if (r.error || !r.data || !r.data.ok) return null;
+  if (r.error || !r.data || !r.data.ok) { PR.err = r.error || (r.data && r.data.error) || ""; return null; }
   PR.data = r.data;
   return r.data;
 }
@@ -109,9 +109,9 @@ async function stuPrac() {
   var d = await prLoad();
   if ((typeof sessionAlive === "function" && !sessionAlive(epoch)) || location.hash.indexOf("#/s/prac") !== 0) return;
   var el = $("prMain"); if (!el) return;
-  if (!d) { el.innerHTML = '<div class="card"><div class="err">' + esc(prT("读不到语法练习，等一下再试。", "Couldn't load. Try again later.")) + "</div></div>"; return; }
+  if (!d) { el.innerHTML = '<div class="card">' + errState(PR.err, "stuPrac()") + "</div>"; return; }
   var ws = d.weeks || [];
-  if (!ws.length) { el.innerHTML = '<div class="card"><div class="empty">' + esc(prT("老师还没开放语法练习。", "No syntax practice is open yet.")) + "</div></div>"; return; }
+  if (!ws.length) { el.innerHTML = '<div class="card">' + emptyState("bot2", prT("老师还没开放语法练习", "No syntax practice is open yet")) + "</div>"; return; }
   var want = (location.hash.split("/")[3] || "");
   var first = ws.filter(function (w) { return w.week === want; })[0] || ws.filter(function (w) { return prTodo(w); })[0] || ws[0];
   var rest = ws.filter(function (w) { return w !== first; });
@@ -234,9 +234,9 @@ async function pagePrac() {
   var h = moreSeg("prac", ip);
   if (T.pracReady === false) { app.innerHTML = h + '<div class="card"><div class="err">还没跑 setup_practice.sql。</div></div>'; return; }
   var list = pracClasses();
-  if (!list.length) { app.innerHTML = h + '<div class="card"><div class="empty">还没有语法练习（L1 没有）。</div></div>' + pracBankBox(); return; }
+  if (!list.length) { app.innerHTML = h + '<div class="card">' + emptyState("none", "还没有语法练习", "L1 没有语法练习。") + "</div>" + pracBankBox(); return; }
   var want = typeof qgCid === "function" ? qgCid() : "";
-  if (want && !list.some(function (c) { return c.id === want; })) { app.innerHTML = h + '<div class="card"><div class="empty">' + esc((findClass(want) || {}).level || "这个 Level") + " 没有语法练习。</div></div>" + pracBankBox(); return; }
+  if (want && !list.some(function (c) { return c.id === want; })) { app.innerHTML = h + '<div class="card">' + emptyState("none", ((findClass(want) || {}).level || "这个 Level") + " 没有语法练习") + "</div>" + pracBankBox(); return; }
   if (!PR.cid || !list.some(function (c) { return c.id === PR.cid; })) PR.cid = list[0].id;
   var c = findClass(PR.cid), weeks = pracWeeksOf(c.level);
   if (!PR.week || weeks.indexOf(PR.week) < 0) PR.week = weeks.indexOf(c.week) >= 0 ? c.week : (weeks.filter(function (w) { return weekNum(w) <= weekNum(c.week); }).pop() || weeks[0]);
@@ -247,7 +247,7 @@ async function pagePrac() {
   var r;
   try { r = await sb.rpc("practice_class_view", { p_class: PR.cid, p_week: PR.week }); } catch (e) { r = { error: e }; }
   if (location.hash !== "#/t/prac" || !$("prTMain")) return;
-  if (r.error || !r.data || !r.data.ok) { $("prTMain").innerHTML = '<div class="card"><div class="err">' + esc(r.error ? friendlyDbError(r.error) : "读不到") + "</div></div>"; return; }
+  if (r.error || !r.data || !r.data.ok) { $("prTMain").innerHTML = '<div class="card">' + errState(r.error || (r.data && r.data.error), "pagePrac()") + "</div>"; return; }
   PR.view = r.data;
   $("prTMain").innerHTML = pracViewHTML(c, PR.week, r.data);
 }

@@ -107,7 +107,7 @@ function resNavHTML(tab, ip) {
 
 function crsDraw() {
   var el = $("crsMain"); if (!el) return;
-  if (CRS.err) { el.innerHTML = '<div class="card"><div class="err">' + esc(CRS.err) + "</div></div>"; return; }
+  if (CRS.err) { el.innerHTML = '<div class="card">' + errState(CRS.err, "pageCourse()") + "</div>"; return; }
   var lv = CRS.lv, h = "";
 
   // ---- 课程表来源 ----
@@ -253,7 +253,7 @@ function crsEdit(wk) {
     + '<div><label>类型</label><select id="ceKind"' + dis + ">" + ["", "作品", "技能", "其他"].map(function (k) { return '<option value="' + k + '"' + (k === (r.kind || "") ? " selected" : "") + ">" + (k || "—") + "</option>"; }).join("") + "</select></div></div>"
     + '<label>学到什么（给家长看，上过的周也可以改）</label><input id="ceLearn" maxlength="120" placeholder="例如：超声波测距 · if / else · 串口除错" value="' + esc((CRS.learn || {})[wk] || "") + '">'
     + '<label>备注（只有老师看得到）</label><textarea id="ceNote" maxlength="1000" rows="2"' + dis + ">" + esc(r.note || "") + "</textarea>"
-    + '<div class="acts"><button class="btn" id="ceSave">✔ 存</button><button class="btn ghost" onclick="closeSheets()">取消</button></div>');
+    + '<div class="acts"><button class="btn" id="ceSave">存</button><button class="btn ghost" onclick="closeSheets()">取消</button></div>');
   var sv = b.querySelector("#ceSave"); if (!sv) return;
   sv.onclick = async function () {
     sv.disabled = true;
@@ -336,7 +336,7 @@ function crsCfgSheet() {
     + '<div class="sub">在 IoT 账号的 Apps Script「部署 → 网页应用程式」拿网址；token 是跑 setupToken 印出来的那串。存在数据库里只有老师看得到，不会放进 GitHub。</div>'
     + '<label>网页应用程式网址（…/exec）</label><input id="cfgUrl" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(c.url || "") + '">'
     + '<label>token</label><input id="cfgTok" type="password" autocomplete="off" placeholder="' + (c.token ? "（已经存了，不改就留空）" : "") + '">'
-    + '<div class="acts"><button class="btn" id="cfgSave">✔ 存</button><button class="btn ghost" onclick="closeSheets()">取消</button></div>');
+    + '<div class="acts"><button class="btn" id="cfgSave">存</button><button class="btn ghost" onclick="closeSheets()">取消</button></div>');
   b.querySelector("#cfgSave").onclick = async function () {
     var url = b.querySelector("#cfgUrl").value.trim(), tok = b.querySelector("#cfgTok").value.trim() || c.token || "";
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) { toast("网址不对：要 https://script.google.com/macros/s/…/exec", true); return; }
@@ -458,7 +458,7 @@ function crsRelBtnHTML(c) {
   var n = crsOpenN(c, c.week), h = "";
   var done = ch.slice(0, n).map(crsTaskLabel).join("、");
   if (n < ch.length) h += '<button class="btn" onclick="crsRelToggle(' + jsq(c.id) + "," + jsq(c.week) + "," + jsq(ch[n]) + ',true)" title="'
-    + esc((done ? "已开放：" + done + "。" : "程序还没开放。") + "按一下让学生在「📚 资源」看得到 " + crsTaskLabel(ch[n]) + "（不按的话，上课隔天全部自动开）") + '">🔓 开放 ' + esc(crsTaskLabel(ch[n])) + "</button>";
+    + esc((done ? "已开放：" + done + "。" : "程序还没开放。") + "按一下让学生在「📚 资源」看得到 " + crsTaskLabel(ch[n]) + "（不按的话，上课隔天全部自动开）") + '">开放 ' + esc(crsTaskLabel(ch[n])) + "</button>";
   else h += '<span class="tc-status" title="' + esc("已开放：" + done) + '"><span></span>✅ ' + esc(c.week) + " 程序全开了</span>";
   if (n > 0) h += '<button class="btn ghost sm" onclick="crsRelToggle(' + jsq(c.id) + "," + jsq(c.week) + "," + jsq(ch[n - 1]) + ',false)" title="' + esc("已开放：" + done) + '">↩ 收回 ' + esc(crsTaskLabel(ch[n - 1])) + "</button>";
   return h;

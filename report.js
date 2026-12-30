@@ -248,7 +248,7 @@ function repTabHTML(c) {
   var ip = infoPair("每个月<b>最后一堂课上完</b>，这里会亮红点。<br>流程：点学生 → 看一下、改一改（总结、照片、老师的话）→ <b>✅ 审核好了</b> → 全部审核完按 <b>📨 一键发送</b>（会一个一个打开 WhatsApp，讯息和链接都写好了，你按送出就好）。<br>"
     + "家长点链接就看得到，不用登入；链接 <b>90 天</b>后失效，随时可以关掉。<br>月报内容：出席、每周的总结、作品照片（硬件）、老师的话。系统帮你翻译的是固定的字（标题、出席…），你写的总结、老师的话照你写的显示，作品名字目前只有中文。<br>作品周显示作品名字；技能周显示「打基础，准备做（下一个作品）」。");
   var h = '<div class="row" style="margin-top:10px"><b>' + esc(c.name) + "</b> 的家长月报 " + ip.btn + "</div>" + ip.box;
-  if (!months.length) return h + '<div class="card"><div class="empty">这个班还没有上过课的日期。开始上课以后，每个月会在这里出月报。</div></div>';
+  if (!months.length) return h + '<div class="card">' + emptyState("none", "这个班还没有上过课", "开始上课以后，每个月会在这里出月报。") + "</div>";
   var m = REP.month[c.id];
   if (!m || months.indexOf(m) < 0) m = REP.month[c.id] = dueM[0] || months[0];
   h += '<div class="seg" style="margin-top:8px;flex-wrap:wrap">' + months.map(function (x) {
@@ -257,7 +257,7 @@ function repTabHTML(c) {
   var list = repEligible(c, m), ready = repMonthReady(c, m);
   var nOk = 0, nSent = 0, nSkip = 0, nTodo = 0, firstTodo = null;
   list.forEach(function (s) { var r = repRow(s.id, m), st = r ? r.status : "draft"; if (st === "ok") nOk++; else if (st === "sent") nSent++; else if (st === "skip") nSkip++; else { nTodo++; if (!firstTodo) firstTodo = s; } });
-  if (!list.length) return h + '<div class="card"><div class="empty">' + esc(repMonthLabel(m, "zh")) + " 还没有学生上过课。</div></div>";
+  if (!list.length) return h + '<div class="card">' + emptyState("none", repMonthLabel(m, "zh") + " 还没有学生上过课") + "</div>";
   var lbl = repMonthLabel(m, "zh").replace(/^\d+ 年 /, "");
   if (nTodo) h += '<div class="nextbar t-warn"><div class="sp"><b>' + esc(lbl) + "月报：还有 " + nTodo + " 份没审核</b><div class=\"muted\">" + (ready ? "这个月的课上完了，看一下就可以发" : "这个月还有课，可以先审核已经上过的") + "（审核好了 " + nOk + " · 发了 " + nSent + "）</div></div>"
     + '<button class="btn sm rp-btn-hot" onclick="repOpen(' + jsq(firstTodo.id) + "," + jsq(m) + ')">▶ 开始审核</button></div>';
@@ -659,7 +659,7 @@ async function stuParent() {
   var r = await sb.rpc("my_parent_view");
   if (location.hash !== "#/s/parent") return;
   if (r.error || !r.data || !r.data.ok) {
-    app.innerHTML = whoHTML() + stuBackMore() + '<div class="card">' + emptyState("error", en ? "Couldn't load" : "载入不了", esc(r.error && /my_parent_view/.test(r.error.message || "") ? (en ? "Ask your teacher to run setup_v899_parent_view.sql." : "请老师跑 setup_v899_parent_view.sql。") : (r.data && r.data.error) || friendlyDbError(r.error || {}))) + "</div>";
+    app.innerHTML = whoHTML() + stuBackMore() + '<div class="card">' + errState(r.error && /my_parent_view/.test(r.error.message || "") ? (en ? "Ask your teacher to run setup_v899_parent_view.sql" : "请老师跑 setup_v899_parent_view.sql") : r.error || (r.data && r.data.error), "stuParent()") + "</div>";
     return;
   }
   PV.d = r.data; if (!PV.lang) PV.lang = en ? "en" : "zh";

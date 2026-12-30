@@ -106,7 +106,7 @@ async function stuGames() {
   if (!MYGAMES) app.innerHTML = '<div class="card"><div class="loading"><i></i><i></i><i></i></div></div>';
   var res = await Promise.all([sb.rpc("my_games"), sb.rpc("my_pet")]);
   if (location.hash !== "#/s/games") return;
-  if (res[0].error) { app.innerHTML = '<div class="card"><div class="err">' + esc(friendlyDbError(res[0].error)) + "</div></div>"; return; }
+  if (res[0].error) { app.innerHTML = '<div class="card">' + errState(res[0].error, "stuGames()") + "</div>"; return; }
   MYGAMES = res[0].data;
   var pd = res[1].data || {}, p = pd.pet;
   var order = {};
@@ -118,7 +118,7 @@ async function stuGames() {
     ? '<span class="pv">' + IOTPET.svg(p, { size: 64 }) + '</span><div class="sp"><b>' + esc(p.name) + '</b> <span class="muted">' + esc(gx("g_mypet")) + '</span><div>' + (p.hospital ? esc(cT("休息中", "Resting")) : hpHearts(p)) + "　⚡ " + p.bones + "</div></div><span>›</span>"
     : '<span class="pv" style="font-size:44px">🥚</span><div class="sp"><b>' + esc(gx("g_adopt")) + "</b>" + (pd.stars ? '<div class="muted">⭐ ' + pd.stars + " → " + (pd.stars * 10) + " ⚡</div>" : "") + "</div><span>›</span>") + "</div>";
   if (!MYGAMES.has_class) h += '<div class="card"><div class="err">' + esc(gx("g_noclass")) + "</div></div>";
-  else if (!list.length) h += '<div class="card"><div class="empty">' + botArt(3) + esc(gx("g_none")) + "</div></div>";
+  else if (!list.length) h += '<div class="card">' + emptyState("bot3", gx("g_none")) + "</div>";
   h += '<div class="v85-game-grid">';
   list.forEach(function (g) {
     var stars = g.total ? "⭐ " + g.stars + " / " + g.total : "⭐ " + g.stars;
@@ -264,7 +264,7 @@ async function playPage() {
     $("plBox").appendChild(f);
     PLAY.frame = f;
   } catch (e) {
-    $("plBox").innerHTML = '<div class="card"><div class="err">' + esc(gx("g_fail") + friendlyDbError(e)) + "</div></div>";
+    $("plBox").innerHTML = '<div class="card">' + errState(e) + "</div>";
   }
 }
 function paintPlayMe() {
@@ -319,7 +319,7 @@ async function petLoad(){
   if(PET_ACTION){if(view)view.innerHTML='<div class="g4-notice">'+cT('操作处理中，请稍后刷新。','Action pending. Refresh in a moment.')+' <button class="btn ghost" onclick="petLoad()">↻ Refresh</button></div>';return;}
   try{r=await sb.rpc("my_pet");}catch(e){r={error:e};}
   if(!sessionAlive(epoch) || $("petView")!==view || location.hash!=="#/s/pet") return;
-  PD=r.error?null:r.data; petDraw(); if(typeof socAfterPetLoad==='function') socAfterPetLoad();
+  PD=r.error?{ok:false,error:r.error}:r.data; petDraw(); if(typeof socAfterPetLoad==='function') socAfterPetLoad();
 }
 var PET_ACTION=null;
 function petActionLive(a){return sessionAlive(a.epoch) && PET_ACTION===a && location.hash==="#/s/pet" && $("petView")===a.view && PD===a.model;}
@@ -636,7 +636,7 @@ function petDraw(){
   if(window.PetRoom4B)PetRoom4B.stop(false);
   var v=document.getElementById('petView');
   if(!v) return;
-  if(!PD || !PD.ok){ v.innerHTML='<div class="empty">'+cT('读不到宠物资料，请重试。','Unable to load companion data.')+'</div><button class="btn wide" onclick="petLoad()">↻ '+cT('重试','Retry')+'</button>'; return; }
+  if(!PD || !PD.ok){ v.innerHTML=errState(PD&&PD.error,'petLoad()'); return; }
   var p=PD.pet;
   if(!p){
     v.innerHTML=(PD.actionUnconfirmed?'<div class="g4-notice">'+cT('请先刷新核对领养状态。','Refresh to check the adoption status.')+' <button class="btn ghost sm" onclick="petLoad()">↻ Refresh</button></div>':"")+'<h1>🐾 '+cT('领养你的宠物','Adopt your companion')+' '+tipI(cT('选一只，帮它取名字。作品验收、当堂问答、语法小游戏都会喂它：拿星星给它能量，过 Boss 关让它健康。','Pick one and give it a name. Project checks, class quizzes and syntax games all feed it: stars become energy, and beating Boss levels keeps it healthy.'))+'</h1><p class="sub">'+(PD.stars?cT('你已经有 '+PD.stars+' 颗星，领养后马上换成 '+(PD.stars*10)+' ⚡！','You already have '+PD.stars+' stars — they turn into '+(PD.stars*10)+' ⚡ right after adopting!'):'')+(PD.pending_bones?cT(' 老师还奖励了你 '+PD.pending_bones+' ⚡，领养后一起给你！',' Your teacher also gave you '+PD.pending_bones+' ⚡ — you get it after adopting!'):'')+((PD.pending_items||[]).length?cT(' 你还拿到 '+PD.pending_items.length+' 件专属装扮，领养后马上穿上！',' You also earned '+PD.pending_items.length+' exclusive outfit(s) — worn right after adopting!'):'')+'</p>'+
@@ -841,7 +841,7 @@ async function pageGames(quick) {   // quick：刚按了开关，清单已经在
   var app = $("app");
   if (!quick) {
     app.innerHTML = moreSeg("games") + '<div class="card"><div class="loading"><i></i><i></i><i></i></div></div>';
-    try { await loadGamesCatalog(true); } catch (e) { app.innerHTML = moreSeg("games") + '<div class="card"><div class="err">' + esc(friendlyDbError(e)) + "</div></div>"; return; }
+    try { await loadGamesCatalog(true); } catch (e) { app.innerHTML = moreSeg("games") + '<div class="card">' + errState(e, "pageGames()") + "</div>"; return; }
   }
   if (location.hash !== "#/t/games") return;
   var ip = infoPair("右边的开关 = 开放给上面选的那个班。只列出<b>那个 Level</b> 的游戏，照每一课教的顺序排；左边的 <b>W8</b> = 教到 W8（那几个语法都教过了）才适合开。<br>有底色的 = 这一课该开的。这次不想开，按 ⋯ →「这一课不开」，黄点就会不见。<br>体验班什么游戏都可以开；新开的体验班会自动打开 1–5。<br>学生在「小游戏」玩，只看得到自己班开放的游戏。");
@@ -849,7 +849,7 @@ async function pageGames(quick) {   // quick：刚按了开关，清单已经在
   var h = moreSeg("games", ip);
   if (!COURSE || !COURSE.game_weeks) h += '<div class="nextbar t-warn"><div class="sp"><b>还没有 course.json ' + tipI("没有 course.json（或里面没有 game_weeks），游戏没办法照课的顺序排。去「设定」上传 course.json。") + '</b></div><button class="btn ghost sm" onclick="go(\'#/t/settings\')">去设定</button></div>';
   var c = classesByNow().filter(function (x) { return !x.archived && (typeof qgCid !== "function" || x.id === qgCid()); })[0];
-  if (!c) h += '<div class="card"><div class="empty">还没有班。先去时间表开班。</div></div>';
+  if (!c) h += '<div class="card">' + emptyState("none", "还没有班", "先去时间表开班。") + "</div>";
   else {
     var demo = isDemoCls(c), list = gamesForLevel(demo ? DEMO_LEVEL : c.level, GZ.games), on = c.games || [], gd = typeof gamesDue === "function" ? gamesDue(c) : [];
     var nOn = list.filter(function (g) { return on.indexOf(g.id) >= 0; }).length, name = demo ? "体验班" : c.level;
@@ -1047,7 +1047,7 @@ function starsShell() {
 }
 async function starsLoad(force) {
   var j;
-  try { j = await starsFetch(); } catch (e) { if (!SD) $("app").innerHTML = moreSeg("stars") + '<div class="card"><div class="err">' + esc(friendlyDbError(e)) + "</div></div>"; return; }
+  try { j = await starsFetch(); } catch (e) { if (!SD) $("app").innerHTML = moreSeg("stars") + '<div class="card">' + errState(e, "pageStars()") + "</div>"; return; }
   if (location.hash !== "#/t/stars") return;
   var sig = JSON.stringify(j);
   if (!force && sig === SLAST && $("rank")) return;
@@ -1427,7 +1427,8 @@ async function pagePetShop() {
   h += '<div class="card ps-sale" id="psSale"><div class="loading"><i></i><i></i><i></i></div></div><div class="seg ps-fam" id="psFam"></div><div id="psMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
   $("app").innerHTML = h;
   var r = await sb.from("pet_items").select("*").order("sort");
-  if (r.error) { $("psMain").innerHTML = '<div class="card"><div class="err">' + esc(friendlyDbError(r.error)) + "</div></div>"; return; }
+  if (!$("psMain")) return;   // 读到一半去了别页
+  if (r.error) { $("psSale").remove(); $("psFam").remove(); $("psMain").innerHTML = '<div class="card">' + errState(r.error, "pagePetShop()") + "</div>"; return; }
   PSHOP.rows = r.data || [];
   var rs = await sb.from("pet_sale").select("*").eq("id", 1).maybeSingle();
   PSHOP.sale = rs.error ? null : rs.data; psSaleDraw();
@@ -1492,7 +1493,7 @@ var PSK = { cid: "" };
 async function pagePetSkills() {
   if (typeof qgSync === "function") qgSync();
   var psel = typeof qgCid === "function" ? findClass(qgCid()) : null;
-  if (psel && psel.demo) { $("app").innerHTML = moreSeg("petskills") + '<div class="card"><div class="empty">体验班没有宠物技能纪录。</div></div>'; return; }
+  if (psel && psel.demo) { $("app").innerHTML = moreSeg("petskills") + '<div class="card">' + emptyState("none", "体验班没有宠物技能纪录") + "</div>"; return; }
   var list = T.classes.filter(function (c) { return !c.archived && !c.demo; });
   if (!PSK.cid || !findClass(PSK.cid)) {
     var live = list.filter(function (c) { return typeof inClassToday === "function" && inClassToday(c); })[0];
@@ -1502,11 +1503,11 @@ async function pagePetSkills() {
   var h = moreSeg("petskills", ip);
   h += '<div id="pskMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
   $("app").innerHTML = h;
-  if (!PSK.cid) { $("pskMain").innerHTML = '<div class="card"><div class="empty">还没有班。</div></div>'; return; }
+  if (!PSK.cid) { $("pskMain").innerHTML = '<div class="card">' + emptyState("none", "还没有班", "先去时间表开班。") + "</div>"; return; }
   var cid = PSK.cid, epoch = SESSION_EPOCH, r;
   try { r = await sb.rpc("teacher_pet_skills", { p_class: cid }); } catch (e) { r = { error: e }; }
   if (!sessionAlive(epoch) || PSK.cid !== cid || !$("pskMain")) return;
-  if (r.error || !r.data || !r.data.ok) { $("pskMain").innerHTML = '<div class="card"><div class="err">' + esc(r.error ? friendlyDbError(r.error) : (r.data && r.data.error) || "读不到") + '</div><div class="muted" style="margin-top:6px">如果是「找不到函数」，要先在 Supabase 跑 setup_v92_teacher_skills.sql。</div></div>'; return; }
+  if (r.error || !r.data || !r.data.ok) { $("pskMain").innerHTML = '<div class="card">' + errState(r.error || (r.data && r.data.error), "pagePetSkills()", "是不是还没跑 setup_v92_teacher_skills.sql？") + "</div>"; return; }
   $("pskMain").innerHTML = pskDraw(r.data);
   var wr = document.querySelector("#pskMain .psk-wrap"); if (wr) wr.scrollLeft = wr.scrollWidth;   // 课很多的时候，先看最近的几课
 }
@@ -1516,7 +1517,7 @@ function pskWorst(d) {   // 最多人快忘 / 忘了的三课
 function pskNeedText(w) { return (w.soon ? w.soon + " 人快忘" : "") + (w.soon && w.gone ? " · " : "") + (w.gone ? w.gone + " 人忘了" : ""); }
 function pskDraw(d) {
   var W = d.weeks || [], S = d.students || [], n = S.length;
-  if (!n) return '<div class="card"><div class="empty">这个班还没有学生。</div></div>';
+  if (!n) return '<div class="card">' + emptyState("none", "这个班还没有学生") + "</div>";
   // 1) 最多人快忘的几课
   var worst = pskWorst(d);
   var h = '<div class="qa-2"><div class="qa-l"><div class="card psk-top"><h3>先复习这几课</h3>'
