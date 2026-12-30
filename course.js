@@ -455,7 +455,7 @@ async function crsScan(restart) {
     CRS.scan = { state: "done", unmatched: j.unmatched || [], errors: j.errors || [],
       msg: "扫好了（" + Math.round((Date.now() - t0) / 1000) + " 秒）：对进 " + res.n + " 个文件" + ((j.unmatched || []).length ? "，认不出 " + j.unmatched.length + " 个" : "")
         + (stuClosed ? " · " + stuClosed + " 个学生文件还没开链接" : "") + (teaOpen ? " · 🚨 " + teaOpen + " 个老师文件链接开着" : "") };
-    await crsLoad(); crsDraw();
+    if ($("crsMain")) { await crsLoad(); crsDraw(); crsScanPaint(); }   // 按钮要放回来：不然扫完一次就按不到第二次
     return;
   }
   CRS.busy = false;
