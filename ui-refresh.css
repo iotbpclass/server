@@ -346,7 +346,7 @@ html.dark .petpg .p4b-cottage{--room-back:#514656;--room-wall:#675a65;--room-sid
 /* Phase 4B V4 — animals stay in their original SVG style. Suppress the
    mobile browser's large rectangular tap feedback, not keyboard focus. */
 .petpg .p4b-room .petwalk,.petpg .p4b-room .petwalk *,
-.petpg .p4b-room>svg.bg,.petpg .room.hosp .petwalk{
+.petpg .p4b-room>svg.bg{
   -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none
 }
 .petpg .p4b-room .p4b-actor:focus:not(:focus-visible){outline:none}
@@ -1781,7 +1781,6 @@ body[data-p51-role=s] #app #palView .fcode{color:var(--accent)}
   body[data-p51-role=s] #app .chalpg .ccard[class*=v85-]>.ic{width:62px;height:62px;flex-basis:62px;background-size:52px}
   body[data-p51-role=s] #app .quizpg :is(#quizView,#dailyView) .score{flex-wrap:wrap}
   body[data-p51-role=s] #app .quizpg :is(#quizView,#dailyView) .score::after{width:48px;height:48px}
-  body[data-p51-role=s] #app #palView .ftop{flex-wrap:wrap}
   body[data-p51-role=s] #app #palView .fmain{flex:1 1 120px}
   body[data-p51-role=s] #app #quizView .bt-ch{grid-template-columns:minmax(0,1fr)}
   body[data-p51-role=s] #app .v85-game-grid .gamerow{grid-template-columns:54px minmax(0,1fr) auto;padding:10px;gap:8px}
@@ -2095,7 +2094,7 @@ body:has(#app .v861-layer:not([hidden])){overflow:hidden}
 .v888-ph img{width:150px;height:112px;object-fit:cover;border-radius:10px;border:1px solid var(--line,#e3e6ee);background:var(--soft,#f3f4f8);display:block}
 .v888-star{justify-content:center;white-space:nowrap}
 .v888-star.on{background:#fff4cc;border-color:#f0c64a;color:#8a5a00}
-html[data-theme=dark] .v888-star.on{background:#4a3a0e;border-color:#a8822a;color:#ffd978}
+html.dark .v888-star.on{background:#4a3a0e;border-color:#a8822a;color:#ffd978}
 .v888-wk{border-top:1px solid var(--line,#e3e6ee);padding-top:8px;margin-top:10px}
 .v888-wk h3{margin:0 0 4px;font-size:15px}
 .v888-sub{margin:4px 0 6px}
@@ -2235,3 +2234,40 @@ body[data-p51-role=s] #app .quizpg :is(#quizView,#dailyView) .res{margin:6px 0 0
 .tkt{border-top:1px solid var(--line);padding:12px 0}.tkt .h{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}.tkt .h b{font-size:15px}.tkt .h small{color:var(--ink2);font-size:12.5px}.tkt .h .sd{margin-left:auto;white-space:normal}.tkt .h+.tkw{margin-top:8px}.tkt:has(.tkw){padding-bottom:4px}
 .tkw{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:52px;padding:5px 0;box-sizing:border-box;border-top:1px dashed var(--line)}.tkw .wk{font-family:var(--mono);font-weight:800;color:var(--accent);font-size:14px;position:relative;top:-2px}.tkw .t{font-size:14.5px;font-weight:600;overflow-wrap:anywhere;line-height:1.4}.tkw .t em,.tkw .t small{font-style:normal;display:block;font-size:12.5px;font-weight:700;margin-top:2px;color:var(--ink2)}.tkw .t em{color:var(--bad)}.tkw .bs{display:flex;gap:6px}.tkw .btn{min-height:40px;margin:0;white-space:nowrap}
 @media(max-width:359px){.tkw{grid-template-columns:50px minmax(0,1fr) auto}}
+
+/* v240 学生的互动：宠物、徽章、图鉴、好友（房间、宠物图、商店图没有动） */
+.so-d{padding:2px 14px;margin:12px 0}.so-d .ch-r{border-top:0;padding:10px 0}
+.so-hub{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--accent-soft);border-radius:16px;padding:10px 12px;margin-bottom:12px}.so-hub .v84-avatar{width:52px!important;height:52px!important;object-fit:contain;background:var(--panel);border-radius:14px}.so-hub .n{display:flex;align-items:center;gap:2px;min-width:0}.so-hub .n b{font-size:18px;min-width:0;overflow-wrap:anywhere;line-height:1.3}.so-hub small{display:block;color:var(--ink2);font-size:12.5px}.so-hub .r{display:flex;align-items:center;gap:8px}.so-e{font-weight:800;font-size:16px;white-space:nowrap}
+.so-ib{all:unset;box-sizing:border-box;cursor:pointer;width:40px;height:40px;border-radius:11px;display:inline-grid;place-items:center;color:var(--accent);flex:none}.so-ib.bx{border:1px solid var(--line);background:var(--panel)}.so-ib .ui-glyph{width:18px;height:18px}.so-ib:hover{background:var(--panel2)}.so-ib:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.so-rest{position:absolute;right:12px;top:12px;z-index:5;background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:5px 12px;font-size:12.5px;font-weight:700}
+body[data-p51-role=s] #petView .p4b-controls{grid-template-columns:minmax(0,1fr)}
+.so-hb{border:1px solid color-mix(in srgb,var(--bad) 35%,var(--line));border-radius:16px;padding:14px;margin:12px 0;background:var(--panel)}.so-hb>b{font-size:15px}.so-hb p{margin:3px 0 10px;font-size:13px;color:var(--ink2)}.so-hb .z{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.so-hb button{min-height:56px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);font:inherit;font-size:14px;font-weight:700;color:var(--ink);line-height:1.35;cursor:pointer;padding:6px}.so-hb button:hover{border-color:var(--accent)}.so-hb button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.so-hb button small{display:block;font-weight:600;color:var(--ink2);font-size:12.5px}
+.so-weak{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px}.so-weak .sd{white-space:normal;font-size:13.5px}
+.so-hp{display:flex;align-items:center;gap:10px;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 14px;font-size:14px}.so-hp .hp{flex:1;display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;min-width:0}body .so-hp .hp .hpb{flex:1;min-width:0;width:auto;max-width:none!important;height:10px;margin:0}
+.so-h{display:flex;align-items:center;gap:8px;margin:18px 0 8px}.so-h h3{margin:0;font-size:16px;min-width:0}.so-h .mm{margin-left:auto;font-size:13px;font-weight:700;color:var(--ink2);white-space:nowrap}
+body[data-p51-role=s] #petView .tabs.so-t{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}body[data-p51-role=s] #petView .tabs.so-t button{border-width:1px;margin:0}body[data-p51-role=s] #petView .shop .item>button{min-height:40px}
+.so-c,body[data-p51-role=s] #petView .so-c{border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0 0;background:var(--panel)}.so-c>.so-h{margin:0 0 10px}
+.so-l{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;margin:10px 0 12px;min-height:24px}.so-l .btn{margin:0 0 0 auto;min-height:40px}
+.so-s{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:48px;border-top:1px solid var(--line)}.so-s .wk{font-family:var(--mono);font-weight:800;color:var(--accent);font-size:14px;position:relative;top:-2px}.so-s .t{font-size:14.5px;font-weight:600;overflow-wrap:anywhere;line-height:1.4}
+.so-more{border-top:1px solid var(--line)}.so-more>.fh{min-height:48px;padding:0}.so-more>.fh b{font-size:14px;color:var(--accent)}.so-more>.fh>.fv{margin-left:auto}.so-more>.fb>.fbi>.fbp{padding:0}
+.so-bar{height:8px;border-radius:9px;background:var(--line2);overflow:hidden;margin:10px 0}.so-bar i{display:block;height:100%;background:var(--accent);border-radius:9px}.so-p{margin:0;font-size:13px;color:var(--ink2);line-height:1.55}
+.so-f{margin-top:12px}.so-f>.fb>.fbi>.fbp{padding:0 14px 14px}.so-lg{display:grid;grid-template-columns:82px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5}.so-lg small{font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums;padding-top:2px}.so-how{margin:0;padding:0 0 0 18px;font-size:14px;line-height:1.65}.so-how li+li{margin-top:6px}
+.inv-shop{margin-top:12px!important;padding:14px!important}.inv-shop .btn{min-height:40px;white-space:nowrap}
+.so-hd{display:flex;align-items:center;gap:8px}.so-hd h1{margin:0;flex:1;min-width:0}.so-hd .n{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.so-r{display:flex;align-items:center;gap:8px 10px;font-size:14px;min-height:40px;flex-wrap:wrap}.so-r[hidden]{display:none}.so-r .btn{margin:0;min-height:40px}.so-r .sp{flex:1}.so-r .muted{font-size:13px}
+.so-sel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.so-sel select{margin:0;min-height:44px;width:100%;min-width:0;padding:0 4px 0 10px;font-size:14px;text-overflow:ellipsis}
+.so-qs{padding:2px 14px}.so-q{display:flex;align-items:center;gap:8px;min-height:64px;flex-wrap:wrap}.so-q+.so-q{border-top:1px solid var(--line)}.so-q .c{flex:1 1 130px;min-width:0;display:grid;gap:2px;justify-items:start}.so-q b{font-size:15px;overflow-wrap:anywhere}.so-q .sd{white-space:normal}.so-q .btn{margin:0;min-height:44px}
+.so-code{display:flex;align-items:center;gap:10px}.so-code .fcode{margin:0;font-size:24px}.so-code .btn{margin:0 0 0 auto;min-height:44px}
+body[data-p51-role=s] #app #palView .mates .chip{min-height:42px}body[data-p51-role=s] #app :is(#palView,#visitView) .fquick button{min-height:44px}body[data-p51-role=s] #app #palView .ftop .btn{min-height:44px}
+@media(max-width:560px){
+  body[data-p51-role=s] #app :is(#bdgView,#visitView) .bdg-grid,body[data-p51-role=s] #app #partView .pgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  body[data-p51-role=s] #app :is(#bdgView,#visitView) .bdg{padding:20px 5px 10px}body[data-p51-role=s] #app :is(#bdgView,#visitView) .bdg b{font-size:13.5px}body[data-p51-role=s] #app :is(#bdgView,#visitView) .bdg small{font-size:12px;line-height:1.35}
+  body[data-p51-role=s] #app :is(#bdgView,#visitView) .bdg .ic{width:64px;height:68px;font-size:26px}
+  body[data-p51-role=s] #app #partView .pcard{padding:8px 5px 10px}body[data-p51-role=s] #app #partView .so-f>.fb>.fbi>.fbp{padding:0 10px 12px}
+}
+@media(max-width:350px){.so-hub{gap:8px;padding:10px}.so-e{font-size:15px}.so-hub .r{gap:4px}}
+html.dark .petpg .item button.off{background:var(--line);color:var(--ink2)}
+.so-lv{font-size:13px;font-weight:700;color:var(--ink2);text-align:right;overflow-wrap:anywhere}
+@media(max-width:350px){.so-hub .v84-avatar{width:42px!important;height:42px!important}.so-hub .n .so-ib{width:30px}}
+body[data-p51-role=s] #app #palView .ftop{flex-wrap:nowrap}body[data-p51-role=s] #app #palView .fmain{min-width:0;overflow-wrap:anywhere}
+@media(max-width:380px){body[data-p51-role=s] #app #palView .ftop{gap:8px}body[data-p51-role=s] #app #palView .fpet{width:56px;height:56px}body[data-p51-role=s] #app #palView .fpet svg{width:56px;height:56px}body[data-p51-role=s] #app #palView .ftop .btn{padding:0 10px}}

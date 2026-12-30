@@ -1043,7 +1043,7 @@ async function dailySubmit(){
     if(sessionAlive(epoch)&&$("dailyView")===view){DBUSY=false;dailyDraw(true);}
   }
 }
-async function refreshDailyBanner(onPet) {
+async function refreshDailyBanner() {
   var el = $("dailyBanner");
   if (!el || !ME || ME.role !== "student") return;
   var epoch=SESSION_EPOCH,r;
@@ -1057,7 +1057,6 @@ async function refreshDailyBanner(onPet) {
     el.innerHTML=v861ActivityHTML("daily","daily",v861Text("每日 3 题","Daily 3"),detail,!s.ok||r.error?"idle":s.done?"done":"open");return;
   }
   if (!s.ok) { el.innerHTML = ""; return; }
-  if (el.closest(".chalpg")) { el.innerHTML = chalRow("daily", dT("每日 3 题", "Daily 3"), "", s.done ? "ok" : "", s.done ? dT("今天做完了", "Done today") + (s.streak ? " · " + dT("连续 " + s.streak + " 天", s.streak + "-day streak") : "") : dT("还没做 · 答对有 ⚡", "Not done · right answers = ⚡") + (s.due ? " · " + dT(s.due + " 题复习", s.due + " to review") : ""), "#/s/daily"); return; }
-  if (s.done) { el.innerHTML = onPet ? '<div class="card qbanner done" onclick="go(\'#/s/daily\')"><span class="ic">✅</span><div class="sp"><b>' + dT("今天的 3 题做完了", "Today's 3 done") + '</b><div class="muted">' + (s.streak ? "🔥 " + dT("连续 " + s.streak + " 天", s.streak + "-day streak") : "") + '</div></div><span>›</span></div>' : ""; return; }
-  el.innerHTML = '<div class="card qbanner daily" onclick="go(\'#/s/daily\')"><span class="ic">📝</span><div class="sp"><b>' + dT("今天的 3 题还没做", "Today's 3 questions are waiting") + '</b><div class="muted">' + dT("答对有 ⚡", "Right answers = ⚡") + (s.due ? " · 🔁 " + dT(s.due + " 题复习", s.due + " to review") : "") + (s.streak ? " · 🔥 " + dT("连续 " + s.streak + " 天", s.streak + "-day streak") : "") + "</div></div><span>›</span></div>";
+  var row = chalRow("daily", dT("每日 3 题", "Daily 3"), "", s.done ? "ok" : "", s.done ? dT("今天做完了", "Done today") + (s.streak ? " · " + dT("连续 " + s.streak + " 天", s.streak + "-day streak") : "") : dT("还没做 · 答对有 ⚡", "Not done · right answers = ⚡") + (s.due ? " · " + dT(s.due + " 题复习", s.due + " to review") : ""), "#/s/daily");
+  el.innerHTML = el.closest(".chalpg") ? row : '<div class="card so-d">' + row + "</div>";
 }

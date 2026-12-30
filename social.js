@@ -25,8 +25,8 @@ var SOC_SAY = [["你好！", "Hi!"], ["早安", "Good morning"], ["晚安", "Goo
   ["你的房间好酷", "Your room is cool"], ["你的宠物好凶 😎", "Your pet looks fierce 😎"], ["谢谢你的礼物", "Thanks for the gift"],
   ["一起打 Boss！", "Let's beat the Boss!"], ["今天交 Code 了吗？", "Submitted your code today?"], ["我卡住了，救命 😵", "I'm stuck, help 😵"],
   ["我过关了！", "I passed!"], ["下堂课见", "See you next class"], ["生日快乐 🎂", "Happy birthday 🎂"], ["新年快乐 🧧", "Happy New Year 🧧"], ["哈哈哈", "Hahaha"]];
-var BADGE_GROUPS = [["code", "📤 交 Code、上课", "📤 Code & class"], ["chal", "🧩 挑战页", "🧩 Challenges"], ["boss", "⚔️ Boss 战", "⚔️ Boss battles"],
-  ["pet", "🐾 宠物", "🐾 Pet"], ["friend", "🤝 好友", "🤝 Friends"]];
+var BADGE_GROUPS = [["code", "交 Code、上课", "Code & class"], ["chal", "挑战页", "Challenges"], ["boss", "Boss 战", "Boss battles"],
+  ["pet", "宠物", "Pet"], ["friend", "好友", "Friends"]];
 var TIER_NM = [null, ["铜", "Bronze"], ["银", "Silver"], ["金", "Gold"]];
 var POKE_LINES = {
   pet: [["今天也要加油哦！", "Let's do great today!"], ["我好想你～", "I missed you~"], ["摸摸头！", "Head pats!"], ["交 Code 了吗？", "Did you submit your code?"], ["我们是最强的！", "We're the strongest!"], ["再陪我玩一下", "Play with me a bit more"]],
@@ -144,16 +144,11 @@ function socSetDot(n) { var d = document.getElementById("socDot"); if (!d) retur
 
 function bondBar(p) {
   var lv = p.bond_lv || 1, b = p.bond || 0, today = (PD && PD.bond_today) || 0;
-  var tip = sT("<b>❤️ 亲密度</b>：你跟自己宠物的感情，一天最多 +6：<br>· 当天第一次打开宠物页 +1<br>· 喂它（每天前 2 次）+1<br>· 每日 3 题做完 +1<br>· 交 Code、侦探 / 接线过关 +1（每天最多 +2）<br>3 天没来，之后每天 −1，但不会掉级。每升一级解锁新东西；可以按自己的节奏学习。",
-    "<b>❤️ Bond</b>: up to +6 a day — open the pet page, feed it (2×), finish Daily 3, submit code or pass a challenge (2×). After 3 days away it drops 1 a day, but never below your current level.");
-  var h = '<div class="bondbar"><div class="bb-top"><b>❤️ ' + sT("亲密度", "Bond") + " Lv" + lv + "「" + esc(bondName(lv)) + "」</b>" + tipI(tip) + '<span class="bb-today">' + sT("今天", "Today") + " +" + today + "/6</span></div>";
-  if (lv >= 10) h += '<div class="xpbar"><i style="width:100%"></i></div><small>' + sT("满级了！你们是灵魂伙伴 ✨", "Max level! You're soulmates ✨") + "</small>";
-  else {
-    var cur = BOND_NEED[lv - 1], nxt = BOND_NEED[lv], u = BOND_UNLOCK[lv];
-    h += '<div class="xpbar"><i style="width:' + Math.max(0, Math.min(100, Math.round((b - cur) / (nxt - cur) * 100))) + '%"></i></div><small>' + sT("再 ", "") + Math.max(0,nxt - b) + sT(" 点升到 Lv", " more to Lv") + (lv + 1) + "「" + esc(bondName(lv + 1)) + "」 · " + sT("解锁：", "Unlocks: ") + esc(sT(u[0], u[1])) + "</small>";
-  }
-  if (lv >= 10) h += '<span class="bondtitle">✨ ' + esc(sT("灵魂伙伴", "Soulmates")) + "</span>";
-  return h + "</div>";
+  var tip = sT("<b>亲密度</b>：你跟自己宠物的感情，一天最多 +6：<br>· 当天第一次打开宠物页 +1<br>· 喂它（每天前 2 次）+1<br>· 每日 3 题做完 +1<br>· 交 Code、侦探 / 接线过关 +1（每天最多 +2）<br>3 天没来，之后每天 −1，但不会掉级。每升一级解锁新东西；可以按自己的节奏学习。",
+    "<b>Bond</b>: up to +6 a day — open the pet page, feed it (2×), finish Daily 3, submit code or pass a challenge (2×). After 3 days away it drops 1 a day, but never below your current level.");
+  var top = lv >= 10, cur = BOND_NEED[lv - 1], nxt = BOND_NEED[lv], u = BOND_UNLOCK[lv];
+  return '<div class="so-c"><div class="so-h"><h3>' + sT("亲密度", "Bond") + " Lv" + lv + " " + esc(bondName(lv)) + "</h3>" + tipI(tip) + '<span class="mm">' + sT("今天", "Today") + " +" + today + ' / 6</span></div><div class="so-bar"><i style="width:' + (top ? 100 : Math.max(0, Math.min(100, Math.round((b - cur) / (nxt - cur) * 100)))) + '%"></i></div><p class="so-p">'
+    + (top ? sT("满级了，你们是灵魂伙伴 ✨", "Max level — you're soulmates ✨") : sT("再 " + Math.max(0, nxt - b) + " 点升 Lv" + (lv + 1) + "：", Math.max(0, nxt - b) + " more to Lv" + (lv + 1) + ": ") + esc(sT(u[0], u[1]))) + "</p></div>";
 }
 
 var POKE_N = 0;
@@ -251,22 +246,27 @@ async function stuBadges() {
   bdgDraw();
   if (SB.new && SB.new.length) socCelebrate(SB.new);
 }
+// 徽章说明存在数据库，几句旧讲法（周、挑1、住院）在这里换成现在的讲法
+function bdgDesc(d) {
+  if (LANG === "en") return String(d.den || d.d || "").replace("in hospital", "worn out").replace("hospital", "rest");
+  return String(d.d || "").replace("同一周基础、挑1、挑2 全部过关", "同一课三个任务都过关").replace("挑战1", "挑战 1").replace("挑战2", "挑战 2").replace("住院后", "累倒后");
+}
+function bdgDay(x) { var t = String(x).slice(0, 10), y = todayMYT().slice(0, 4); return (t.slice(0, 4) === y ? "" : t.slice(0, 4) + "/") + Number(t.slice(5, 7)) + "/" + Number(t.slice(8, 10)); }
 function bdgDraw() {
   var el = $("bdgView"); if (!el || !SB) return;
   var defs = SB.defs, have = SB.have || {}, n = Object.keys(have).length, changed = JSON.stringify(SB.pick) !== JSON.stringify(SB.show || []);
-  var h = '<div class="row" style="justify-content:space-between"><h1 style="margin:0">🏅 ' + sT("我的徽章", "My badges") + " " + tipI(sT("拿到的徽章会亮起来；金徽章有 🎁 专属装扮。<br>点一下拿到的徽章可以选 <b>⭐ 展示</b>（最多 3 个），好友来参观时会先看到。好友进你房间也看得到你全部的徽章。", "Earned badges light up; gold ones come with a 🎁 exclusive item. Tap earned badges to pick up to 3 to ⭐ show off — friends see them first when they visit.")) + '</h1><span class="pill acc">' + n + " / " + defs.length + "</span></div>";
-  h += '<div class="g4-hero"><div><small>'+sT("成就档案","Achievement collection")+'</small><h2>'+n+' / '+defs.length+'</h2><div class="g4-meter"><i style="width:'+(defs.length?Math.min(100,n/defs.length*100):0)+'%"></i></div></div><div><b>'+sT("展示徽章","Featured badges")+' · '+SB.pick.length+'/3</b><small>'+sT("点击已获得的徽章选择或取消展示，记得保存。","Tap earned badges to feature or remove them, then save.")+'</small></div></div>';
-  h += '<div class="bdg-show">'  + (SB.pick.length ? SB.pick.map(function (id) { var d = defs.filter(function (x) { return x.id === id; })[0]; return d ? '<span class="bdg-chip">⭐ ' + d.ic + " " + esc(sT(d.nm, d.en)) + "</span>" : ""; }).join("") : '<span class="muted">' + sT("⭐ 还没选展示的徽章", "⭐ No badges picked to show yet") + "</span>")
-    + (changed ? '<button class="btn sm" onclick="bdgSave()" ' + (SB.saving?"disabled":"") + '>💾 ' + sT("存展示", "Save") + "</button>" : "") + "</div>";
+  var h = '<div class="so-hd"><h1>🏅 ' + sT("我的徽章", "My badges") + " " + tipI(sT("拿到的徽章会亮起来。<br>点亮起来的徽章，可以选最多 3 个给好友看；好友来参观时会先看到这几个，也看得到你全部的徽章。", "Earned badges light up. Tap them to pick up to 3 to show friends — they see those first when they visit.")) + '</h1><span class="n">' + n + " / " + defs.length + '</span></div><div class="so-bar"><i style="width:' + (defs.length ? Math.min(100, n / defs.length * 100) : 0) + '%"></i></div>';
+  h += '<div class="so-r"><b>' + sT("给好友看的 ", "Shown to friends ") + SB.pick.length + " / 3</b>" + (SB.pick.length ? SB.pick.map(function (id) { var d = defs.filter(function (x) { return x.id === id; })[0]; return d ? '<span class="bdg-chip">' + d.ic + " " + esc(sT(d.nm, d.en)) + "</span>" : ""; }).join("") : '<span class="muted">' + sT("点亮起来的徽章来选", "Tap an earned badge to pick it") + "</span>")
+    + (changed ? '<button type="button" class="btn sm" onclick="bdgSave()" ' + (SB.saving ? "disabled" : "") + ">" + sT("存起来", "Save") + "</button>" : "") + "</div>";
   BADGE_GROUPS.forEach(function (g) {
     var list = defs.filter(function (d) { return d.g === g[0]; }); if (!list.length) return;
     var got = list.filter(function (d) { return have[d.id]; }).length;
-    h += '<h3 style="margin:16px 2px 0">' + esc(sT(g[1], g[2])) + ' <span class="muted">' + got + "/" + list.length + '</span></h3><div class="bdg-grid">' + list.map(function (d) {
+    h += '<div class="so-h"><h3>' + esc(sT(g[1], g[2])) + '</h3><span class="muted">' + got + " / " + list.length + '</span></div><div class="bdg-grid">' + list.map(function (d) {
       var on = !!have[d.id], it = d.item && typeof itemOf === "function" ? itemOf(d.item) : null, pk = SB.pick.indexOf(d.id) >= 0;
-      return '<button type="button" class="bdg t' + d.t + (on ? " on" : " off") + '" aria-pressed="'+pk+'"' + (on?"":" disabled") + (on ? ' onclick="bdgPick(' + jsq(d.id) + ')"' : "") + '><span class="tier">' + esc(sT(TIER_NM[d.t][0], TIER_NM[d.t][1])) + "</span>" + (pk ? '<span class="pick">⭐</span>' : "")
-        + '<span class="ic">' + (on ? d.ic : "🔒") + "</span><b>" + esc(sT(d.nm, d.en)) + "</b><small>" + esc(sT(d.d, d.den)) + "</small>"
-        + (on ? '<small style="color:var(--ok)">✓ ' + esc(String(have[d.id]).slice(0, 10)) + "</small>" : "")
-        + (it ? '<span class="gift">🎁 ' + esc(it.ic + " " + it.nm) + "</span>" : "") + "</button>";
+      return '<button type="button" class="bdg t' + d.t + (on ? " on" : " off") + '" aria-pressed="'+pk+'"' + (on?"":" disabled") + (on ? ' onclick="bdgPick(' + jsq(d.id) + ')"' : "") + '><span class="tier">' + esc(sT(TIER_NM[d.t][0], TIER_NM[d.t][1])) + "</span>" + (pk ? '<span class="pick">✓</span>' : "")
+        + '<span class="ic">' + (on ? d.ic : "🔒") + "</span><b>" + esc(sT(d.nm, d.en)) + "</b><small>" + esc(bdgDesc(d)) + "</small>"
+        + (on ? '<small style="color:var(--ok)">✓ ' + esc(bdgDay(have[d.id])) + "</small>" : "")
+        + (it ? '<span class="gift">' + sT("送 ", "Gift: ") + esc(it.ic + " " + it.nm) + "</span>" : "") + "</button>";
     }).join("") + "</div>";
   });
   el.innerHTML = h;
@@ -333,44 +333,44 @@ function palFriend(fid) { return SF && SF.friends.filter(function (f) { return f
 function palDraw() {
   var v = $("palView"); if (!v || !SF) return;
   var h = "";
-  if (SF.off) h += '<div class="nextbar t-warn"><div class="sp"><b>⏸ ' + sT("老师暂时关了好友功能", "Friends are paused by the teacher") + '</b><div class="muted">' + sT("好友还在，但现在不能加好友、送礼、帮喂、发讯息。", "Your friends are still here, but adding, gifts, feeding and messages are paused.") + "</div></div></div>";
+  if (SF.off) h += '<div class="nextbar t-warn"><div class="sp"><b>' + sT("老师暂时关了好友功能", "Friends are paused by the teacher") + '</b><div class="muted">' + sT("好友还在，但现在不能加好友、送礼、帮喂、发讯息。", "Your friends are still here, but adding, gifts, feeding and messages are paused.") + "</div></div></div>";
+  // 别人想加我：放最上面，要他按
+  if (SF.requests.length) h += '<div class="card so-qs">' + SF.requests.map(function (q) {
+    return '<div class="so-q"><div class="c"><b>' + esc(q.name) + "</b>" + stuDot("", sT("想加你做好友", "wants to be friends") + (q.cls && ME && q.cls !== ME.class_name ? " · " + q.cls : "")) + '</div><button type="button" class="btn sm" onclick="palAnswer(' + jsq(q.fid) + ',true)">' + sT("同意", "Accept") + '</button><button type="button" class="btn ghost sm" onclick="palAnswer(' + jsq(q.fid) + ',false)">' + sT("不要", "No") + "</button></div>";
+  }).join("") + "</div>";
   // 我的好友码 + 加好友
-  h += '<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="muted">' + sT("我的好友码", "My friend code") + " " + tipI(sT("把好友码给同 Level 的同学，他输入以后，你按同意就成为好友。<br><b>好友码不是 PIN！</b>PIN 是登入用的，绝对不要给别人。", "Give this code to classmates in your Level. When they enter it and you accept, you're friends.<br><b>This is NOT your PIN!</b> Never share your PIN.")) + '</div><div class="fcode">' + esc(SF.code || "—") + '</div></div><button class="btn ghost sm" onclick="palCopy()">📋 ' + sT("复制", "Copy") + "</button></div>";
-  h += '<label style="margin-top:10px">' + sT("输入同学的好友码", "Enter a classmate's code") + '</label><div class="row" style="flex-wrap:nowrap"><input id="palCode" maxlength="8" placeholder="KQ4821" style="text-transform:uppercase;font-family:var(--mono);letter-spacing:2px;flex:1;min-width:0" ' + (SF.off ? "disabled" : "") + '><button class="btn" style="width:auto;margin:0;white-space:nowrap;flex:none" onclick="palAdd()" ' + (SF.off ? "disabled" : "") + ">" + sT("申请", "Send") + "</button></div>";
+  h += '<div class="card"><div class="so-code"><div><div class="muted">' + sT("我的好友码", "My friend code") + " " + tipI(sT("把好友码给同 Level 的同学，他输入以后，你按同意就成为好友。<br><b>好友码不是 PIN！</b>PIN 是登入用的，绝对不要给别人。", "Give this code to classmates in your Level. When they enter it and you accept, you're friends.<br><b>This is NOT your PIN!</b> Never share your PIN.")) + '</div><div class="fcode">' + esc(SF.code || "—") + '</div></div><button type="button" class="btn ghost sm" onclick="palCopy()">' + sT("复制", "Copy") + "</button></div>";
+  h += '<label for="palCode" style="margin-top:10px">' + sT("输入同学的好友码", "Enter a classmate's code") + '</label><div class="row" style="flex-wrap:nowrap"><input id="palCode" maxlength="8" placeholder="KQ4821" style="text-transform:uppercase;font-family:var(--mono);letter-spacing:2px;flex:1;min-width:0" ' + (SF.off ? "disabled" : "") + '><button class="btn" style="width:auto;margin:0;white-space:nowrap;flex:none" onclick="palAdd()" ' + (SF.off ? "disabled" : "") + ">" + sT("申请", "Send") + "</button></div>";
   if (SF.mates.length && !SF.off) h += '<div class="muted" style="margin-top:10px">' + sT("同班同学（点一下申请）", "Classmates (tap to request)") + '</div><div class="mates">' + SF.mates.map(function (m) { return '<button class="chip" onclick="palAddMate(' + jsq(m.sid) + "," + jsq(m.name) + ')">＋ ' + esc(m.name) + "</button>"; }).join("") + "</div>";
   h += "</div>";
-  // 别人申请我
-  if (SF.requests.length) h += '<div class="card glow"><h3 style="margin-top:0">📨 ' + sT("有人想加你", "Friend requests") + "</h3>" + SF.requests.map(function (q) {
-    return '<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line2)"><div><b>' + esc(q.name) + '</b> <span class="muted">' + esc(q.cls) + '</span></div><div class="row"><button class="btn sm" onclick="palAnswer(' + jsq(q.fid) + ',true)">✓ ' + sT("同意", "Accept") + '</button><button class="btn ghost sm" onclick="palAnswer(' + jsq(q.fid) + ',false)">✕</button></div></div>';
-  }).join("") + "</div>";
   // 我的好友
-  h += '<h2 style="margin:16px 2px 0">🤝 ' + sT("我的好友", "My friends") + ' <span class="muted">' + SF.friends.length + "</span> " + tipI(sT("<b>🤝 友情值</b>：同一对好友每天最多 +5，不会掉。<br>🎁 送礼 +3（用你的 ⚡ 买装扮 / 家具送他；你每天最多送 3 次，同一个人 1 次）<br>🍖 帮喂 +2（用你的 ⚡ 买食物喂他的宠物，同一个人每天 1 次；住院的不能喂）<br>💬 表情 / 短句 +1（同一个人每天只算 2 次）<br>友情值升级可以申请<b>称呼</b>（兄弟、闺蜜…），对方同意才生效，任何一方都可以解除。", "<b>🤝 Friendship</b>: max +5 per pair per day, never drops. 🎁 Gift +3 (3 a day, 1 per friend) · 🍖 Feed +2 (1 per friend a day) · 💬 Emoji/phrase +1 (counts twice per friend a day). Level up to unlock titles — both must agree.")) + "</h2>";
-  if (!SF.friends.length) h += '<div class="card"><div class="empty">' + botArt(0) + sT("还没有好友。把你的好友码给同学，或者点上面的同班同学 👆", "No friends yet. Share your code or tap a classmate above 👆") + "</div></div>";
+  h += '<h2 style="margin:16px 2px 0">' + sT("我的好友", "My friends") + ' <span class="muted">' + SF.friends.length + "</span> " + tipI(sT("<b>友情值</b>：同一对好友每天最多 +5，不会掉。<br>送礼 +3（用你的 ⚡ 买玩具、家具送他；你每天最多送 3 次，同一个人 1 次）<br>帮喂 +2（用你的 ⚡ 买食物喂他的宠物，同一个人每天 1 次；在休息的不能喂）<br>表情、短句 +1（同一个人每天只算 2 次）<br>友情值升级可以申请<b>称呼</b>（兄弟、闺蜜…），对方同意才生效，任何一方都可以解除。", "<b>Friendship</b>: max +5 per pair per day, never drops. Gift +3 (3 a day, 1 per friend) · Feed +2 (1 per friend a day) · Emoji/phrase +1 (counts twice per friend a day). Level up to unlock titles — both must agree.")) + "</h2>";
+  if (!SF.friends.length) h += '<div class="card"><div class="empty">' + botArt(0) + sT("还没有好友。把你的好友码给同学，或者点上面的同班同学。", "No friends yet. Share your code or tap a classmate above.") + "</div></div>";
   h += '<div class="v85-friends-grid">';
   SF.friends.forEach(function (f) {
     var cur = FR_NEED[f.lv - 1], pct = f.next ? Math.round((f.pts - cur) / (f.next - cur) * 100) : 100, off = SF.off;
     var canT = !f.title && !f.title_req && !off && Object.keys(SF.titles).some(function (k) { return f.lv >= SF.titles[k][1]; });
     h += '<div class="fcard' + (f.title ? " titled" : "") + '"><div class="ftop"><div class="fpet">' + (f.title ? '<span class="ftag">🏷️</span>' : "") + palPetSVG(f.pet, 70) + '</div><div class="fmain"><b style="font-size:17px">' + esc(f.name) + "</b>" + (f.title ? '<span class="ftitle">' + esc(frTitle(SF.titles, f.title)) + "</span>" : "")
-      + "<small>" + (f.same_cls ? "" : esc(f.cls) + " · ") + "🤝 Lv" + f.lv + (f.title ? "" : "「" + esc(frName(f.lv)) + "」") + " · " + f.pts + (f.next ? " / " + f.next : "") + " · " + sT("今天", "today") + " +" + f.today_pts + "/5</small>"
-      + '<div class="bar"><i style="width:' + pct + '%"></i></div>' + (canT ? '<button class="fcan" onclick="palTitleSheet(' + jsq(f.fid) + ')">🏷️ ' + sT("可以申请称呼了！", "You can pick a title!") + "</button>" : "") + "</div>"
-      + '<button class="btn sm" onclick="go(\'#/s/visit/' + f.fid + '\')">🏠 ' + sT("参观", "Visit") + "</button>"
+      + "<small>" + (f.same_cls ? "" : esc(f.cls) + " · ") + "Lv" + f.lv + (f.title ? "" : " " + esc(frName(f.lv))) + "<br>" + f.pts + (f.next ? " / " + f.next : "") + " · " + sT("今天", "today") + " +" + f.today_pts + " / 5</small>"
+      + '<div class="bar"><i style="width:' + pct + '%"></i></div>' + (canT ? '<button class="fcan" onclick="palTitleSheet(' + jsq(f.fid) + ')">' + sT("可以申请称呼了", "You can pick a title") + "</button>" : "") + "</div>"
+      + '<button class="btn sm" onclick="go(\'#/s/visit/' + f.fid + '\')">' + sT("参观", "Visit") + "</button>"
       + dots(f.name, [["🏷️ " + sT("称呼", "Title"), function () { palTitleSheet(f.fid); }, "", f.title ? sT("现在是「", "Now: 「") + frTitle(SF.titles, f.title) + sT("」· 换一个或解除", "」· change or remove") : f.title_req ? sT("申请中，等对方同意", "Waiting for reply") : sT("友情 Lv", "Friendship Lv") + f.lv + sT("：看看可以申请什么", ": see what you can pick")],
           ["🗑️ " + sT("删除好友", "Remove friend"), function () { palRemove(f.fid); }, "red", sT("友情值和称呼会一起不见", "Friendship points and title will be lost")]]) + "</div>";
     if (f.title_req) {
-      h += '<div class="freq">🏷️ ' + (f.title_mine ? sT("你申请了「", "You asked for 「") + esc(frTitle(SF.titles, f.title_req)) + sT("」，等 ", "」, waiting for ") + esc(f.name) + sT(" 同意", "")
-        : esc(f.name) + sT(" 想跟你变成「", " wants to be 「") + esc(frTitle(SF.titles, f.title_req)) + "」" + '<button class="btn sm" onclick="palTitleAnswer(' + jsq(f.fid) + ',true)">✓ ' + sT("好啊", "Yes") + '</button><button class="btn ghost sm" onclick="palTitleAnswer(' + jsq(f.fid) + ',false)">' + sT("不要", "No") + "</button>") + "</div>";
+      h += '<div class="freq">' + (f.title_mine ? sT("你申请了「", "You asked for 「") + esc(frTitle(SF.titles, f.title_req)) + sT("」，等 ", "」, waiting for ") + esc(f.name) + sT(" 同意", "")
+        : esc(f.name) + sT(" 想跟你变成「", " wants to be 「") + esc(frTitle(SF.titles, f.title_req)) + "」" + '<button class="btn sm" onclick="palTitleAnswer(' + jsq(f.fid) + ',true)">' + sT("好啊", "Yes") + '</button><button class="btn ghost sm" onclick="palTitleAnswer(' + jsq(f.fid) + ',false)">' + sT("不要", "No") + "</button>") + "</div>";
     }
-    h += '<div class="fquick"><button ' + (off ? 'class="off" disabled' : "") + ' onclick="palSaySheet(' + jsq(f.fid) + ')">💬 ' + sT("打招呼", "Say hi") + "</button>"
-      + '<button class="' + (off || !f.gift_ok || !SF.gifts_left ? "off" : "") + '" ' + (off ? "disabled" : "") + ' onclick="palGiftSheet(' + jsq(f.fid) + ')">🎁 ' + sT("送礼", "Gift") + (f.gift_ok ? "" : " ✓") + "</button>"
-      + '<button class="' + (off || !f.feed_ok ? "off" : "") + '" ' + (off ? "disabled" : "") + ' onclick="palFeedSheet(' + jsq(f.fid) + ')">🍖 ' + sT("帮喂", "Feed") + (f.feed_ok ? "" : " ✓") + "</button></div></div>";
+    h += '<div class="fquick"><button ' + (off ? 'class="off" disabled' : "") + ' onclick="palSaySheet(' + jsq(f.fid) + ')">' + sT("打招呼", "Say hi") + "</button>"
+      + '<button class="' + (off || !f.gift_ok || !SF.gifts_left ? "off" : "") + '" ' + (off ? "disabled" : "") + ' onclick="palGiftSheet(' + jsq(f.fid) + ')">' + sT("送礼", "Gift") + (f.gift_ok ? "" : " ✓") + "</button>"
+      + '<button class="' + (off || !f.feed_ok ? "off" : "") + '" ' + (off ? "disabled" : "") + ' onclick="palFeedSheet(' + jsq(f.fid) + ')">' + sT("帮喂", "Feed") + (f.feed_ok ? "" : " ✓") + "</button></div></div>";
   });
   h += "</div>";
-  if (SF.sent.length) h += '<div class="card" style="margin-top:10px"><div class="muted">⏳ ' + sT("等对方同意", "Waiting for reply") + "</div>" + SF.sent.map(function (q) { return '<div class="row" style="justify-content:space-between;padding:5px 0"><b>' + esc(q.name) + '</b><button class="btn ghost sm" onclick="palRemove(' + jsq(q.fid) + ',true)">' + sT("取消", "Cancel") + "</button></div>"; }).join("") + "</div>";
+  if (SF.sent.length) h += '<div class="card so-qs" style="margin-top:12px">' + SF.sent.map(function (q) { return '<div class="so-q"><div class="c"><b>' + esc(q.name) + "</b>" + stuDot("off", sT("等对方同意", "Waiting for reply")) + '</div><button type="button" class="btn ghost sm" onclick="palRemove(' + jsq(q.fid) + ',true)">' + sT("取消", "Cancel") + "</button></div>"; }).join("") + "</div>";
   // 动态
   var evs = SF.events.filter(function (e) { return evText(e, SF.titles); });
   var unseen = evs.filter(function (e) { return !e.mine && !e.seen; }).length;
-  h += foldHTML("pal_ev", unseen > 0, "📬 " + sT("动态", "Activity") + (unseen ? ' <span class="pill acc">' + unseen + " " + sT("新", "new") + "</span>" : ""),
-    evs.length ? '<div class="evlist">' + evs.map(function (e) { return '<div class="ev' + (!e.mine && !e.seen ? " new" : "") + '"><span>' + evText(e, SF.titles) + (e.pts > 0 ? ' <span class="pill ok">+' + e.pts + " 🤝</span>" : "") + "</span><small>" + esc(socAgo(e.at)) + "</small></div>"; }).join("") + "</div>" : '<div class="empty">' + sT("还没有动态", "Nothing yet") + "</div>", "card", unseen > 0);
+  h += foldHTML("pal_ev", unseen > 0, "<b>" + sT("动态", "Activity") + "</b><small>" + (unseen ? unseen + sT(" 则新的", " new") : evs.length || "") + "</small>",
+    evs.length ? '<div class="evlist">' + evs.map(function (e) { return '<div class="ev' + (!e.mine && !e.seen ? " new" : "") + '"><span>' + evText(e, SF.titles) + (e.pts > 0 ? ' <span class="pill ok">+' + e.pts + "</span>" : "") + "</span><small>" + esc(socAgo(e.at)) + "</small></div>"; }).join("") + "</div>" : '<div class="empty">' + sT("还没有动态", "Nothing yet") + "</div>", "card ch-old so-f", unseen > 0);
   v.innerHTML = h;
 }
 function palCopy() {
@@ -461,7 +461,7 @@ function palFeedSheet(fid) {
   if (!f.pet) { toast(sT("对方还没领养宠物", "They haven't adopted a pet yet"), true); return; }
   if (!SF.my_pet) { toast(sT("你要先领养宠物", "Adopt a pet first"), true); return; }
   if (!f.feed_ok) { toast(sT("今天已经帮他喂过了，明天再来", "Already fed today"), true); return; }
-  if (f.pet.hospital) { toast(f.pet.name + sT(" 在住院，要它的主人自己做题接它回家", " is in hospital — its owner has to rescue it"), true); return; }
+  if (f.pet.hospital) { toast(f.pet.name + sT(" 在休息，要它的主人自己做题才会起床", " is resting — only its owner can wake it"), true); return; }
   if (f.pet.hp >= 100) { toast(f.pet.name + sT(" 已经饱饱的了", " is already full"), true); return; }
   var fam = IOTPET.isBot(f.pet) ? "bot" : "pet", bones = SF.my_pet.bones;
   var list = IOTPET.ITEMS.filter(function (it) { return it.slot === "food" && (!it.fam || it.fam === fam); });
@@ -517,30 +517,28 @@ async function stuVisit() {
 }
 function visitDraw() {
   var v = $("visitView"); if (!v || !SV) return;
-  var p = SV.pet, f = palFriend(SV.fid), h = '<div class="visit-hd"><button class="btn ghost sm" onclick="go(\'#/s/pals\')">←</button><h1 style="margin:0;color:#5a3a10">🏠 ' + esc(SV.name) + sT(" 的房间", "'s room") + "</h1>"
-    + (SV.title ? '<span class="ftitle big">🏷️ ' + esc(frTitle(SF && SF.titles, SV.title)) + "</span>" : "") + '<span class="pill">🤝 Lv' + SV.lv + (SV.title ? "" : "「" + esc(frName(SV.lv)) + "」") + "</span></div>";
-  if (!p) h += '<div class="empty">' + esc(SV.name) + sT(" 还没领养宠物 🥚", " hasn't adopted a pet yet 🥚") + "</div>";
+  var p = SV.pet, f = palFriend(SV.fid), h = '<button type="button" class="st-back" onclick="go(\'#/s/pals\')">‹ ' + sT("好友", "Friends") + '</button><div class="so-hd"><h1>🏠 ' + esc(SV.name) + sT(" 的房间", "'s room") + '</h1><span class="so-lv">' + (SV.title ? esc(frTitle(SF && SF.titles, SV.title)) + " · " : "") + "Lv" + SV.lv + " " + esc(frName(SV.lv)) + "</span></div>";
+  if (!p) h += '<div class="empty">' + esc(SV.name) + sT(" 还没领养宠物", " hasn't adopted a pet yet") + "</div>";
   else {
     var hr = new Date().getHours(), keep = window.ROOM_STAGE;
     window.ROOM_STAGE = p.stage;
     var room;
-    try { room = roomSVG(p.hospital, hr, p.wear, p.name, p.room, false, IOTPET.isBot(p)); } finally { window.ROOM_STAGE = keep; }
-    h += '<div class="room' + (p.hospital ? " hosp" : " p4b-visit "+(IOTPET.isBot(p)?"p4b-tech":"p4b-cottage")+(hr<7||hr>=18?" p4b-night":"")) + ((p.bond_lv || 1) >= 5 ? " neon" : "") + '">' + room + '<div class="petlayer"><div class="petwalk' + (p.hospital || IOTPET.moodOf(p) === "weak" ? " still" : "") + '">' + (p.hospital?IOTPET.svg(p, { size: 300 }):PetRoom4B.character(p,false)) + "</div></div></div>";
-    h += '<div class="pbar"><div><small>' + sT("宠物", "Pet") + '</small><div class="pname"><b>' + esc(p.name) + "</b>" + ((p.bond_lv || 1) >= 8 ? '<span class="bondico">💠</span>' : "") + '</div><small style="margin-top:4px">' + esc(IOTPET.spName(p.species) + " · " + IOTPET.stageName(p, p.stage)) + "</small></div>"
-      + "<div><small>" + sT("健康", "Health") + '</small><div class="hp">' + hpHearts(p) + "</div>" + (p.hospital ? "<small>🏥 " + sT("住院中", "In hospital") + "</small>" : "") + "</div>"
-      + "<div><small>❤️ " + sT("亲密度", "Bond") + "</small><b>Lv" + (p.bond_lv || 1) + "</b><small>" + esc(bondName(p.bond_lv || 1)) + "</small></div></div>";
+    try { room = roomSVG(hr, p.wear, p.name, p.room, false, IOTPET.isBot(p)); } finally { window.ROOM_STAGE = keep; }
+    h += '<div class="room' + (p.hospital ? " p4b-room " : " p4b-visit ") + (IOTPET.isBot(p)?"p4b-tech":"p4b-cottage")+(hr<7||hr>=18?" p4b-night":"") + ((p.bond_lv || 1) >= 5 ? " neon" : "") + '">' + room + '<div class="petlayer"><div class="petwalk' + (p.hospital || IOTPET.moodOf(p) === "weak" ? " still" : "") + '" id="petEl">' + PetRoom4B.character(p,false) + "</div></div>" + (p.hospital ? '<svg class="p6-foreground" aria-hidden="true" viewBox="0 ' + PetRoom4B.top + " 800 " + PetRoom4B.height + '"></svg><span class="so-rest">' + sT("休息中", "Resting") + "</span>" : "") + "</div>";
+    h += '<div class="so-hub" style="grid-template-columns:minmax(0,1fr) auto;margin:12px 0"><div><div class="n"><b>' + esc(p.name) + "</b>" + ((p.bond_lv || 1) >= 8 ? '<span class="bondico">💠</span>' : "") + "</div><small>" + esc(IOTPET.spName(p.species) + " · " + IOTPET.stageName(p, p.stage)) + '</small></div><span class="so-lv">' + sT("亲密度", "Bond") + " Lv" + (p.bond_lv || 1) + " " + esc(bondName(p.bond_lv || 1)) + '</span></div><div class="so-hp" style="margin-bottom:12px"><b>' + sT("健康", "Health") + '</b><span class="hp">' + hpHearts(p) + "</span></div>";
   }
   // 好友互动
-  if (f && SF && !SF.off) h += '<div class="fquick" style="justify-content:center"><button onclick="palSaySheet(' + jsq(f.fid) + ')">💬 ' + sT("打招呼", "Say hi") + '</button><button class="' + (!f.gift_ok || !SF.gifts_left ? "off" : "") + '" onclick="palGiftSheet(' + jsq(f.fid) + ')">🎁 ' + sT("送礼", "Gift") + (f.gift_ok ? "" : " ✓") + '</button><button class="' + (!f.feed_ok ? "off" : "") + '" onclick="palFeedSheet(' + jsq(f.fid) + ')">🍖 ' + sT("帮喂", "Feed") + (f.feed_ok ? "" : " ✓") + "</button></div>";
+  if (f && SF && !SF.off) h += '<div class="fquick" style="justify-content:center"><button onclick="palSaySheet(' + jsq(f.fid) + ')">' + sT("打招呼", "Say hi") + '</button><button class="' + (!f.gift_ok || !SF.gifts_left ? "off" : "") + '" onclick="palGiftSheet(' + jsq(f.fid) + ')">' + sT("送礼", "Gift") + (f.gift_ok ? "" : " ✓") + '</button><button class="' + (!f.feed_ok ? "off" : "") + '" onclick="palFeedSheet(' + jsq(f.fid) + ')">' + sT("帮喂", "Feed") + (f.feed_ok ? "" : " ✓") + "</button></div>";
   // 徽章：先展示的 3 个，再全部
   var defs = SV.defs || [], have = SV.badges || {}, show = (p && p.badge_show) || [], ids = Object.keys(have);
-  h += '<div class="vbadges"><b>🏅 ' + esc(SV.name) + sT(" 的徽章", "'s badges") + " " + ids.length + " / " + defs.length + "</b>";
-  if (show.length) h += '<div class="bdg-show">' + show.map(function (id) { var d = defs.filter(function (x) { return x.id === id; })[0]; return d ? '<span class="bdg-chip">⭐ ' + d.ic + " " + esc(sT(d.nm, d.en)) + "</span>" : ""; }).join("") + "</div>";
+  h += '<div class="so-c"><div class="so-h"><h3>' + sT("徽章", "Badges") + '</h3><span class="mm">' + ids.length + " / " + defs.length + "</span></div>";
+  if (show.length) h += '<div class="bdg-show">' + show.map(function (id) { var d = defs.filter(function (x) { return x.id === id; })[0]; return d ? '<span class="bdg-chip">' + d.ic + " " + esc(sT(d.nm, d.en)) + "</span>" : ""; }).join("") + "</div>";
   h += ids.length ? '<div class="bdg-grid">' + defs.filter(function (d) { return have[d.id]; }).map(function (d) {
-    return '<div class="bdg on t' + d.t + '"><span class="tier">' + esc(sT(TIER_NM[d.t][0], TIER_NM[d.t][1])) + '</span><span class="ic">' + d.ic + "</span><b>" + esc(sT(d.nm, d.en)) + "</b><small>" + esc(sT(d.d, d.den)) + "</small></div>";
-  }).join("") + "</div>" : '<div class="muted" style="margin-top:6px">' + sT("还没有徽章", "No badges yet") + "</div>";
+    return '<div class="bdg on t' + d.t + '"><span class="tier">' + esc(sT(TIER_NM[d.t][0], TIER_NM[d.t][1])) + '</span><span class="ic">' + d.ic + "</span><b>" + esc(sT(d.nm, d.en)) + "</b><small>" + esc(bdgDesc(d)) + "</small></div>";
+  }).join("") + "</div>" : '<p class="so-p">' + sT("还没有徽章", "No badges yet") + "</p>";
   h += '</div><div id="visitParts"></div>';
   v.innerHTML = h;
+  if (p && p.hospital) PetRoom4B.mount(v, p, ROOMFREE, function () {}, null);   // 好友的宠物在休息：一样睡在它的小床上
   if (typeof partVisitHTML === "function") partVisitHTML(SV.fid).then(function (ph) { var bx = $("visitParts"); if (bx) bx.innerHTML = ph; });
 }
 
@@ -554,7 +552,7 @@ async function pageFriends() {
   if (!FA.lv) { var lv = (T && T.classes || []).filter(function (c) { return !c.archived && !c.demo; }).map(function (c) { return c.level; }); FA.lv = FA_LEVELS.filter(function (x) { return lv.indexOf(x) >= 0; })[0] || "L1"; }
   var ip = infoPair("<b>亲密度</b>（学生 ↔ 自己的宠物）：一天最多 +6；3 天没来每天 −1，不会掉级；10 级，Lv10 有金色光环。<br>"
     + "<b>好友</b>：同 Level 才能加（快车道自己一组），用好友码（2 个字母 + 4 个数字，跟 PIN 不一样）或同班同学列表申请，对方同意才算。不能打字，只有固定表情和短句。<br>"
-    + "送礼 / 帮喂用学生自己的 ⚡；每人每天最多送 3 次礼，同一个人 1 次；帮喂同一个人每天 1 次；住院的不能帮喂。友情值同一对每天最多 +5，不会掉。<br>"
+    + "送礼 / 帮喂用学生自己的 ⚡；每人每天最多送 3 次礼，同一个人 1 次；帮喂同一个人每天 1 次；在休息的不能帮喂。友情值同一对每天最多 +5，不会掉。<br>"
     + "称呼（兄弟、闺蜜…）要友情值够、对方同意；任何一方都可以解除。<br>"
     + "<b>关掉某个 Level</b>：好友还在，但不能加、送、喂、说、改称呼。<br>"
     + "看「学生」的送 / 收：送很多、几乎没收到的（黄色），留意是不是被要求进贡。<br>这一页跟着上面选的班的 Level。同 Level 不同班也能做朋友，别班的会写班名。<br>测试工具在「设定 → 功能测试」。");
@@ -648,7 +646,7 @@ async function pageTests() {
   var tst = studs.filter(function (x) { return /测试|test/i.test(x.name); })[0];
   var b = function (label, js, red) { return '<button class="btn ghost sm' + (red ? " b-stop" : "") + '" type="button" onclick="' + js + '">' + label + "</button>"; }, row = function (t, tp, body) { return '<div class="ts-r"><b>' + t + (tp ? tipI(tp) : "") + "</b><div>" + body + "</div></div>"; };
   var h = moreSeg("tests", ip) + '<div class="card g2-tb"><div class="ts-hd"><b>用哪个学生试</b><select id="tsStu" aria-label="用哪个学生试"><option value="">— 先选学生 —</option>' + studs.map(opt).join("") + '</select><span class="muted">会直接改他的资料，用测试学生</span></div>'
-    + row("宠物", "", b("打到住院", "ptDo('hosp')", 1) + b("健康 30%", "ptDo('hp30')") + b("健康 100%", "ptDo('hp100')") + b("过一天（饿 3%）", "ptDo('day')") + b("能量 +500", "ptDo('bones')"))
+    + row("宠物", "", b("健康 0%（休息中）", "ptDo('hosp')", 1) + b("健康 30%", "ptDo('hp30')") + b("健康 100%", "ptDo('hp100')") + b("过一天（饿 3%）", "ptDo('day')") + b("能量 +500", "ptDo('bones')"))
     + row("亲密度", "看 10 级解锁效果：Lv2 挥手、Lv4 转圈、Lv5 霓虹边框、Lv6 得意脸、Lv7 跳舞、Lv8 💠、Lv9 Boss 入场特效、Lv10 金色光环。", b("+100", "faTest('bond100')") + b("满级", "faTest('bond_max')") + b("归零", "faTest('bond0')", 1))
     + row("零件碎片", "「集满这套」= 给他自己 Level 那一套每种刚好够合成的碎片（快车道给 L1 套），再登入学生页一张一张按合成，最后一张会送套装家具。<br>「重置挑战」= 这一课的侦探和接线可以再做一次。", b("+5 片", "pzTest('f5')") + b("集满这套", "pzTest('set')") + b("清空图鉴", "pzTest('clear')", 1) + b("重置这一课的挑战", "pzTest('chal')"))
     + row("友情值", "要先有一对已经同意的好友。加满就可以试申请称呼。", pairs.length ? '<select id="faPair" aria-label="哪一对好友">' + pairs.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(nm[p.a] || "?") + " ⇄ " + esc(nm[p.b] || "?") + "（" + p.pts + "）</option>"; }).join("") + "</select>" + b("+50", "faTest('fr50')") + b("满级", "faTest('fr_max')") : '<span class="muted">还没有好友。先用两个测试学生互加。</span>')

@@ -109,11 +109,11 @@ var PFL = { set: "", r: "", st: "" };
 function pflBarHTML(V) {
   var sets = partSetsFor(V.level).filter(function (lv) { return V.defs.some(function (d) { return d.set === lv; }); });
   var o = function (v, t, cur) { return '<option value="' + esc(v) + '"' + (cur === v ? " selected" : "") + ">" + esc(t) + "</option>"; };
-  return '<div class="pfl-bar card flat"><div class="pfl-grid">'
-    + '<div><label for="pflSet">' + pT("套装", "Set") + '</label><select id="pflSet" data-nodirty onchange="PFL.set=this.value;pflApply()">' + o("", pT("全部套装", "All sets"), PFL.set) + sets.map(function (lv) { var x = PART_SETS.filter(function (s) { return s[0] === lv; })[0]; return o(lv, x ? pT(x[1], x[2]) : lv, PFL.set); }).join("") + "</select></div>"
-    + '<div><label for="pflR">' + pT("稀有度", "Rarity") + '</label><select id="pflR" data-nodirty onchange="PFL.r=this.value;pflApply()">' + o("", pT("全部", "All"), PFL.r) + [1, 2, 3].map(function (r) { return o(String(r), pT(RARE[r].zh, RARE[r].en), PFL.r); }).join("") + "</select></div>"
-    + '<div><label for="pflSt">' + pT("状态", "Status") + '</label><select id="pflSt" data-nodirty onchange="PFL.st=this.value;pflApply()">' + o("", pT("全部", "All"), PFL.st) + o("made", pT("✓ 已合成", "✓ Built"), PFL.st) + o("ready", pT("✨ 可以合成", "✨ Ready"), PFL.st) + o("col", pT("🧩 收集中", "🧩 Collecting"), PFL.st) + o("lock", pT("🔒 还没解锁", "🔒 Locked"), PFL.st) + "</select></div>"
-    + '</div><div class="row" style="margin-top:6px"><small class="muted" id="pflCount" role="status"></small><span class="sp"></span><button type="button" class="btn ghost sm" id="pflClr" onclick="pflReset()" hidden>' + pT("清除筛选", "Clear") + "</button></div></div>";
+  var sel = function (id, k, lab, list) { return '<select id="' + id + '" data-nodirty aria-label="' + lab + '" onchange="PFL.' + k + '=this.value;pflApply()">' + list + "</select>"; };
+  return '<div class="so-sel">' + sel("pflSet", "set", pT("套装", "Set"), o("", pT("全部套装", "Set: all"), PFL.set) + sets.map(function (lv) { var x = PART_SETS.filter(function (s) { return s[0] === lv; })[0]; return o(lv, x ? pT(x[1], x[2]) : lv, PFL.set); }).join(""))
+    + sel("pflR", "r", pT("稀有度", "Rarity"), o("", pT("全部稀有度", "Rarity"), PFL.r) + [1, 2, 3].map(function (r) { return o(String(r), pT(RARE[r].zh, RARE[r].en), PFL.r); }).join(""))
+    + sel("pflSt", "st", pT("状态", "Status"), o("", pT("全部状态", "Status"), PFL.st) + o("made", pT("已合成", "Built"), PFL.st) + o("ready", pT("可以合成", "Ready"), PFL.st) + o("col", pT("收集中", "Collecting"), PFL.st) + o("lock", pT("还没解锁", "Locked"), PFL.st))
+    + '</div><div class="so-r" id="pflOn" hidden><small class="muted" id="pflCount" role="status"></small><button type="button" class="btn ghost sm" id="pflClr" onclick="pflReset()">' + pT("清除筛选", "Clear") + "</button></div>";
 }
 function pflApply() {
   var n = 0, tot = 0;
@@ -125,11 +125,14 @@ function pflApply() {
   });
   document.querySelectorAll("#partView .pset").forEach(function (f) {
     var any = !!f.querySelector(".pcard[data-pid]:not([hidden])"); f.hidden = !any;
-    if (any && (PFL.set || PFL.r || PFL.st) && f.classList.contains("fold") && !f.classList.contains("open")) { var hd = f.querySelector(".fh"); if (hd) hd.click(); }
+    // 筛选时先帮他打开，清掉筛选就收回去（以前会记成「一直打开」）
+    var act = !!(PFL.set || PFL.r || PFL.st), hd = f.querySelector(".fh");
+    if (any && act && !f.classList.contains("open")) { f.classList.add("open"); f.dataset.pf = "1"; if (hd) hd.setAttribute("aria-expanded", "true"); }
+    else if (!act && f.dataset.pf) { f.classList.remove("open"); delete f.dataset.pf; if (hd) hd.setAttribute("aria-expanded", "false"); }
   });
   var on = !!(PFL.set || PFL.r || PFL.st);
   if ($("pflCount")) $("pflCount").textContent = on ? pT("显示 " + n + " / " + tot + " 种", "Showing " + n + " / " + tot) : pT("共 " + tot + " 种零件", tot + " parts");
-  if ($("pflClr")) $("pflClr").hidden = !on;
+  if ($("pflOn")) $("pflOn").hidden = !on;
   if ($("pflEmpty")) $("pflEmpty").hidden = n > 0;
 }
 function pflReset() { PFL = { set: "", r: "", st: "" }; ["pflSet", "pflR", "pflSt"].forEach(function (id) { if ($(id)) $(id).value = ""; }); pflApply(); }

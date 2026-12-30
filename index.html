@@ -507,9 +507,6 @@ html.dark .petpg .adoptgrp{color:var(--mut)}
 .petpg .petwalk.still{animation:none}
 .petpg .petwalk svg{height:100%;width:auto}
 @keyframes pwalk{0%,100%{transform:translateX(0)}25%{transform:translateX(-28%)}30%{transform:translateX(-28%) scaleX(-1)}55%{transform:translateX(24%) scaleX(-1)}60%{transform:translateX(24%)}}
-.petpg .room.hosp .petlayer{bottom:29%;height:42%}
-.petpg .blanket{position:absolute;inset:0;pointer-events:none}
-.petpg .blanket svg{width:100%;height:100%;display:block}
 .petpg .say{position:absolute;left:50%;top:10%;transform:translateX(-50%);background:#fff;border:3px solid #5a3a10;border-radius:16px;padding:6px 14px;font-weight:900;font-size:18px;color:#5a3a10;white-space:nowrap;animation:spop .25s ease-out}
 @keyframes spop{from{transform:translateX(-50%) scale(.6);opacity:0}}
 .petpg .hearts-fly{position:absolute;left:50%;bottom:40%;font-size:26px;animation:hfly 1.2s ease-out forwards;pointer-events:none}
@@ -526,7 +523,6 @@ html.dark .petpg .adoptgrp{color:var(--mut)}
 .salebn{display:flex;align-items:center;gap:14px;margin:0 0 12px;padding:16px 18px;border-radius:20px;cursor:pointer;color:#3b1d00;background:linear-gradient(110deg,#facc15,#fb923c 55%,#f43f5e);box-shadow:0 8px 24px rgba(244,63,94,.35);animation:salepulse 2.4s ease-in-out infinite}.salebn .sb-l{font-size:40px;line-height:1}.salebn .sb-m{flex:1;display:flex;flex-direction:column}.salebn .sb-m b{font-size:26px;font-weight:900;letter-spacing:1px}.salebn .sb-m span{font-weight:700;font-size:14px}.salebn .sb-r{font-weight:900;background:rgba(255,255,255,.75);padding:8px 14px;border-radius:999px;white-space:nowrap}
 @keyframes salepulse{50%{transform:scale(1.015);box-shadow:0 10px 30px rgba(244,63,94,.5)}}@media (prefers-reduced-motion:reduce){.salebn{animation:none}}
 .hpb{display:inline-block;width:56px;height:8px;border-radius:6px;background:rgba(148,163,184,.3);overflow:hidden;vertical-align:middle}.hpb i{display:block;height:100%;border-radius:6px}
-.petpg .hospban{background:#fff1f2;border:2px solid #fda4af;color:#9f1239;border-radius:14px;padding:12px 14px;margin-top:12px;font-weight:700;line-height:1.6}
 .petpg .weakban{background:#fff7ed;border:2px solid #fdba74;color:#9a3412;border-radius:14px;padding:10px 14px;margin-top:12px;font-weight:700}
 .petpg .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 8px}
 .petpg .tabs button{padding:7px 14px;border-radius:999px;border:2px solid #f1e3c8;background:#fff;font-weight:800;cursor:pointer;color:#5a3a10}
@@ -585,7 +581,6 @@ html.dark .petpg .tabs button.on{background:#f59e0b;border-color:#f59e0b;color:#
 html.dark .petpg .pbar small,html.dark .petpg .item small,html.dark .petpg .log small,html.dark .petpg .tlab,html.dark .petpg .roombar small{color:var(--ink3)}
 html.dark .petpg .pbar b,html.dark .petpg .item b,html.dark .petpg .eb-tip,html.dark .petpg .eb-name{color:var(--ink)}
 html.dark .petpg .rules{background:rgba(96,165,250,.08);border-color:var(--line);color:var(--ink2)}
-html.dark .petpg .hospban{background:var(--bad-soft);border-color:var(--bad);color:var(--ink)}
 html.dark .petpg .weakban{background:var(--warn-soft);border-color:var(--warn);color:var(--ink)}
 html.dark .petpg .item.wearing{background:var(--ok-soft);border-color:var(--ok)}
 html.dark .petpg .xpbar{background:var(--line)}
@@ -1274,7 +1269,7 @@ html.dark .s2-warn{background:#3a3000;color:#ffe9a8;border-color:#7a6300}html.da
 @media (max-width:900px){.s2-cal .mc-grid{grid-auto-rows:56px}.s2-grid{grid-template-columns:1fr;gap:10px}.s2-left{display:contents}.s2-day{flex:none;order:1}.s2-cal{order:2}.s2-prog{order:3}.s2-time{order:4}.s2-head{gap:10px}.s2-tools{width:100%;flex-wrap:wrap}}
 #topbar{flex-wrap:nowrap!important}@media (max-width:520px){#topbar .ibtn:not(.v861-logout){width:40px!important;height:40px!important;min-width:40px!important;padding:0!important}#topbar .brand>span{font-size:15px;white-space:nowrap}#topbar .brand small{display:none}#topbar{gap:6px!important}}.chat-top{position:relative}.chat-top .chat-top-dot{display:none;position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--card,#fff)}.chat-top.has .chat-top-dot{display:block}
 </style>
-<link rel="stylesheet" href="ui-refresh.css?v=129">
+<link rel="stylesheet" href="ui-refresh.css?v=130">
 <!-- Version-paired navigation and icons: always load with this HTML, even with old cached base CSS. -->
 <style id="p51-critical">
 /* Phase 5.1: local, theme-aware line icons. Decorative; labels stay textual. */

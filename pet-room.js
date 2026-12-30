@@ -695,11 +695,11 @@
   }
   function character(p,classic){
     const id=species.includes(p.species)?p.species:'dog', stage=formStage(p);
-    const display=classic||p.hospital?p:{...p,wear:{...p.wear,toy:null}};
+    const display=classic?p:{...p,wear:{...p.wear,toy:null}};
     const old=window.IOTPET.svg(display,{size:300});
-    if(classic||p.hospital)return old;
+    if(classic)return old;
     const wear=wardrobe(p);
-    return old+(mechanical(id)?'<span class="p621-classic-standby">'+window.IOTPET.svg(display,{size:300,mood:'standby'})+'</span>':'')+`<span class="p5-art" style="--growth:1">${wearSVG("back",wear.back)}<img class="p5-sprite" src="${formAsset(id,stage)}" alt="" draggable="false" onerror="this.parentElement.classList.add('p5-missing');this.closest('.petwalk,.p5-adopt-art').classList.add('p5-fallback')">${wearSVG('front',wear.front)}</span>`;
+    return old+(mechanical(id)?'<span class="p621-classic-standby">'+window.IOTPET.svg(display,{size:300,mood:'standby'})+'</span>':'')+`<span class="p5-art" style="--growth:1">${wearSVG("back",wear.back)}<img class="p5-sprite" src="${p.hospital?base+'evolution/s'+stage+'/actions/'+id+'/sleep.webp':formAsset(id,stage)}" alt="" draggable="false" onerror="this.parentElement.classList.add('p5-missing');this.closest('.petwalk,.p5-adopt-art').classList.add('p5-fallback')">${wearSVG('front',wear.front)}</span>`;
   }
   // Atlas contract: 8 frames, each 192 x 192, common baseline; rows packed horizontally.
   const frameSize=192, frameCount=8, stride=9;
@@ -871,8 +871,8 @@
   function mount(view,p,slots,onPoke,evolution=null){
     stop(false);
     const room=view.querySelector('.p4b-room'),actor=view.querySelector('#petEl');
-    if(!room||!actor||p.hospital)return;
-    const scene=room.querySelector('svg.bg'),bot=room.classList.contains('p4b-tech'),weak=p.hp<=30;
+    if(!room||!actor)return;
+    const scene=room.querySelector('svg.bg'),bot=room.classList.contains('p4b-tech'),weak=p.hospital||p.hp<=30;   // 休息中（健康 0%）：睡在小床上，做题才会起床
     const control=view.querySelector('.p4b-controls'),reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
     const blocks=[],layers=[],lightSources=[{x:bot?255:238,y:270,rx:160,ry:88}];
     let restPoint={x:565,y:337},bed=null;
@@ -1078,7 +1078,12 @@
       if(n==='play'&&!weak){if(resting||transition)wake();onPoke();}
 
     });
-    if(weak){for(const n of ['pause','rest','play'])if(btn(n))btn(n).disabled=true;rest(true);}
+    if(weak){for(const n of ['pause','rest','play'])if(btn(n))btn(n).disabled=true;
+      if(p.hospital){
+        if(bed&&bed.open){returnPoint={...pos};seated=true;pos={...bed.seat};actor.classList.remove('p4b-left');}
+        else{const r=route(pos,restPoint,blocks);if(r.length)pos=r.at(-1);}
+      }
+      rest(true);}
     paint();light();classicLabel();pauseLabel();restLabel();(function clock(){later(()=>{const h=new Date().getHours(),n=h<7||h>=18;if(preferences.night===null&&n!==night){night=n;light();}clock();},60000);})();say(weak?L('休息中','Resting'):paused?L('已暂停','Paused'):L('自由走动','Free roaming'));showEvolution();frame=requestAnimationFrame(tick);
   }
   window.PetRoom4B={icon,say,askHTML,popup,closePopup,poseSrc,poseList,loadManifests,frameAnimator,celebrate:()=>{if(active&&active.celebrate)active.celebrate();},perform:(n,ms)=>!!(active&&active.perform&&active.perform(n,ms)),observeEvolution,evolutionMarkup,evolving:()=>!!(active&&active.evolving()),formStage,formAsset,evolutionGeometry,evolutionDetail,formPalettes,lighting,growth,faceFit,floorToy,toySpot,wardrobe,shopPreview,gait,gaitSVG,dockGeometry,motionFrame,actionPose,smoothPath,shell,bowl,depth,footprint,findSpot,layout,overlaps,wallOverlap,decoration,route,point,inside,valid,offset,character,mount,stop,top:TOP,height:HEIGHT,nightDefault(hr){return preferences.night===null?(hr<7||hr>=18):preferences.night;},react(kind){if(active)active.react(kind);},charge(){if(active)active.charge();}};

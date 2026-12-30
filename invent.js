@@ -51,23 +51,23 @@
   /* ---------------- 宠物页：发明商店 ---------------- */
   function shopHTML(petName) {
     if (ST.err === "demo") return "";
-    if (ST.err === "setup") return '<div class="card inv-shop"><h3>🛠️ ' + T("宠物发明", "Inventions") + '</h3><div class="muted">' + T("还没开放（老师要先跑 setup_v89_inventions.sql）。", "Not available yet.") + "</div></div>";
+    if (ST.err === "setup") return '<div class="card inv-shop"><h3>' + T("宠物发明", "Inventions") + '</h3><div class="muted">' + T("还没开放（老师要先跑 setup_v89_inventions.sql）。", "Not available yet.") + "</div></div>";
     if (!ST.list) return "";
     var show = ST.list.filter(function (x) { return x.owned || x.hint || (x.skill && x.skill.state !== "none"); });
     if (!show.length) return "";
-    var h = '<div class="card inv-shop" id="invShop"><div class="row" style="align-items:center"><h3 style="margin:0">🛠️ ' + T("宠物发明", "Inventions") + "</h3>"
+    var h = '<div class="card inv-shop" id="invShop"><div class="row" style="align-items:center"><h3 style="margin:0">' + T("宠物发明", "Inventions") + "</h3>"
       + (typeof tipI === "function" ? tipI(T("教会" + petName + "那一周的技能，再花能量，它就会做出一个会动的小作品，摆在房间里。<br>技能忘了，作品会坏掉；帮它复习就会自己修好。", "Teach " + petName + " the skill, then spend energy to build it. If the skill is forgotten the invention breaks — review to fix it.")) : "")
-      + '<span class="sp"></span><span class="pill">⚡ ' + ST.bones + "</span></div><div class=\"inv-grid\">";
+      + '</div><div class="inv-grid">';
     show.forEach(function (x) {
       var sk = x.skill || {}, st = sk.state || "none", topic = sk.topic || (x.hint && x.hint.topic) || "", wk = sk.week || (x.hint && x.hint.week) || "";
       var status, btn = "";
-      if (x.owned && st === "gone") status = '<span class="inv-st bad">⚠ ' + T("坏了：帮" + petName + "复习「" + topic + "」就会修好", "Broken — review “" + topic + "” to fix") + "</span>";
-      else if (x.owned) status = '<span class="inv-st ok">✅ ' + T("在房间里（按「布置」可以搬位置）", "In your room (use Arrange to move it)") + "</span>";
-      else if (st === "none") status = '<span class="inv-st lock">🔒 ' + T("先教会" + petName + " " + wk + "「" + topic + "」", "Teach " + wk + " “" + topic + "” first") + "</span>";
-      else if (st === "gone") status = '<span class="inv-st lock">🔒 ' + T(petName + "把「" + topic + "」忘了，先复习", "“" + topic + "” was forgotten — review first") + "</span>";
-      else { status = '<span class="inv-st">' + T("用上：", "Uses: ") + esc(wk + " " + topic) + "</span>"; btn = '<button type="button" class="btn sm inv-make"' + (ST.bones < x.price ? " disabled" : "") + ' onclick="INVENT.make(' + "'" + x.id + "'" + ',this)">🛠️ ' + T("做出来", "Build") + " · " + x.price + " ⚡</button>"; }
+      if (x.owned && st === "gone") status = '<span class="inv-st bad">' + T("坏了，复习「" + topic + "」就会修好", "Broken — review “" + topic + "” to fix") + "</span>";
+      else if (x.owned) status = '<span class="inv-st ok">' + T("在房间里", "In your room") + "</span>";
+      else if (st === "none") status = '<span class="inv-st lock">' + T("先教会 " + wk + "「" + topic + "」", "Teach " + wk + " “" + topic + "” first") + "</span>";
+      else if (st === "gone") status = '<span class="inv-st lock">' + T("忘了「" + topic + "」，先复习", "“" + topic + "” was forgotten — review first") + "</span>";
+      else { status = '<span class="inv-st">' + T("用上：", "Uses: ") + esc(wk + " " + topic) + "</span>"; btn = '<button type="button" class="btn sm inv-make"' + (ST.bones < x.price ? " disabled" : "") + ' onclick="INVENT.make(' + "'" + x.id + "'" + ',this)">' + T("做", "Build") + " · " + x.price + " ⚡</button>"; }
       h += '<div class="inv-card' + (x.owned ? " own" : "") + (st === "none" && !x.owned ? " locked" : "") + '"><div class="inv-thumb">' + render(x.id, { broken: broken(x), still: !x.owned }) + "</div>"
-        + '<b class="inv-nm">' + esc(x.ic + " " + name(x)) + "</b>" + (x.owned ? "" : '<small class="muted">' + x.price + " ⚡</small>") + status + btn + "</div>";
+        + '<b class="inv-nm">' + esc(name(x)) + "</b>" + (x.owned ? "" : '<small class="muted">' + x.price + " ⚡</small>") + status + btn + "</div>";
     });
     return h + "</div></div>";
   }
@@ -153,15 +153,15 @@
     MV.err = ""; MV.list = d.items || []; MV.stage = d.stage || 0; ST.bones = d.bones != null ? d.bones : ST.bones; return MV;
   }
   function movesHTML(petName) {
-    if (MV.err === "setup") return '<div class="card inv-shop"><h3>💃 ' + T("学新动作", "New moves") + '</h3><div class="muted">' + T("还没开放（老师要先跑 setup_v892_moves.sql）。", "Not available yet.") + "</div></div>";
+    if (MV.err === "setup") return '<div class="card inv-shop"><h3>' + T("学新动作", "New moves") + '</h3><div class="muted">' + T("还没开放（老师要先跑 setup_v892_moves.sql）。", "Not available yet.") + "</div></div>";
     if (!MV.list) return "";
-    var h = '<div class="card inv-shop" id="mvShop"><div class="row" style="align-items:center"><h3 style="margin:0">💃 ' + T("学新动作", "New moves") + "</h3>"
+    var h = '<div class="card inv-shop" id="mvShop"><div class="row" style="align-items:center"><h3 style="margin:0">' + T("学新动作", "New moves") + "</h3>"
       + (typeof tipI === "function" ? tipI(T("花能量教" + petName + "跳舞。学会了按「▶ 跳给我看」，它就会在房间里表演；点它的时候也会偶尔跳一下。", "Spend energy to teach " + petName + " a dance. Tap ▶ to watch it perform.")) : "")
-      + '<span class="sp"></span><span class="pill">⚡ ' + ST.bones + '</span></div><div class="mv-grid">';
+      + '</div><div class="mv-grid">';
     MV.list.forEach(function (x) {
       var nm = T(x.nm, MV_EN[x.id] || x.nm), btn;
       if (x.learned) btn = '<button type="button" class="btn sm" onclick="INVENT.play(' + "'" + x.id + "'" + ')">▶ ' + T("跳给我看", "Perform") + "</button>";
-      else if (MV.stage < x.stage) btn = '<span class="inv-st lock">🔒 ' + T("长到「" + x.stage_nm + "」才学得会", "Grows to “" + x.stage_nm + "” first") + "</span>";
+      else if (MV.stage < x.stage) btn = '<span class="inv-st lock">' + T("「" + x.stage_nm + "」才学得会", "Grows to “" + x.stage_nm + "” first") + "</span>";
       else btn = '<button type="button" class="btn ghost sm"' + (ST.bones < x.price ? " disabled" : "") + ' onclick="INVENT.learn(' + "'" + x.id + "'" + ',this)">' + T("学", "Learn") + " · " + x.price + " ⚡</button>";
       h += '<div class="mv-card' + (x.learned ? " own" : "") + (!x.learned && MV.stage < x.stage ? " locked" : "") + '"><span class="mv-ic mv-demo-' + x.id + '">' + x.ic + '</span><b>' + esc(nm) + "</b>" + btn + "</div>";
     });
@@ -275,22 +275,21 @@
     
     /* 商店 */
     ".inv-shop h3{font-size:17px}.inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}",
-    ".inv-card{border:1px solid var(--line,#e6e1f2);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:4px;background:var(--card,#fff)}",
+    ".inv-card{border:1px solid var(--line,#e6e1f2);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:4px;background:var(--panel)}",
     ".inv-card.locked .inv-thumb{opacity:.55}.inv-thumb{background:linear-gradient(#fdf8f1,#f4e9db);border-radius:10px;display:flex;justify-content:center;align-items:flex-end;height:132px;overflow:hidden}",
     ".inv-thumb .inv{height:118px;width:auto;margin-bottom:6px}.inv-thumb .inv.inv-radar{height:auto;width:96%}",
-    ".inv-nm{font-size:14px}.inv-st{font-size:12px;color:var(--mute,#7a7396);line-height:1.4}.inv-st.ok{color:#2e8a4f}.inv-st.bad{color:#a86200;font-weight:700}.inv-st.lock{color:var(--mute,#7a7396)}",
+    ".inv-nm{font-size:14px}.inv-st{font-size:12px;color:var(--ink2);line-height:1.4}.inv-st.ok{color:var(--ok)}.inv-st.bad{color:var(--warn);font-weight:700}.inv-st.lock{color:var(--ink2)}",
     ".inv-make{margin-top:4px}",
-    "html[data-theme=dark] .inv-thumb{background:linear-gradient(#2c2a3a,#24222f)}",
+    "html.dark .inv-thumb{background:linear-gradient(#2c2a3a,#24222f)}",
     /* 学新动作：卡片 */
     ".mv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin-top:10px}",
-    ".mv-card{border:1px solid var(--line,#e6e1f2);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;background:var(--card,#fff)}",
-    ".mv-card.own{border-color:#b9e3c6;background:linear-gradient(#fff,#f2fbf5)}.mv-card.locked{opacity:.6}.mv-card b{font-size:14px}",
+    ".mv-card{border:1px solid var(--line,#e6e1f2);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;background:var(--panel)}",
+    ".mv-card.own{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}.mv-card.locked{opacity:.6}.mv-card b{font-size:14px}",
     ".mv-ic{font-size:30px;display:inline-block;transform-origin:50% 100%}.mv-card:hover .mv-ic{animation:mvJelly .9s ease-in-out}",
-    "html[data-theme=dark] .mv-card.own{background:linear-gradient(#24302a,#1f2a24)}",
     ".mv-bar{display:flex;gap:8px;align-items:center;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}.mv-bar::-webkit-scrollbar{display:none}",
-    ".mv-bar-t{font-size:20px;flex:none}.mv-chip{flex:none;border:1px solid var(--line,#e6e1f2);background:var(--card,#fff);border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px;cursor:pointer;color:inherit;box-shadow:0 2px 6px rgba(60,40,120,.08)}",
+    ".mv-bar-t{font-size:20px;flex:none}.mv-chip{flex:none;border:1px solid var(--line,#e6e1f2);background:var(--panel);border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px;cursor:pointer;color:inherit;box-shadow:0 2px 6px rgba(60,40,120,.08)}",
     "@keyframes mvNew{0%,100%{box-shadow:0 0 0 0 rgba(255,184,0,.55)}50%{box-shadow:0 0 0 8px rgba(255,184,0,0)}}.mv-chip.new{border-color:#f5b400;background:#fff6d6;animation:mvNew 1.2s ease-out 4}",
-    "html[data-theme=dark] .mv-chip.new{background:#4a3a0e}",
+    "html.dark .mv-chip.new{background:#4a3a0e}",
     /* 宠物：点一下压扁回弹（--sqx/--sqy 由 spring.js 控制） */
     ".petpg .p4b-room .p5-sprite{transform:scale(var(--p91-fit,1)) scale(var(--sqx,1),var(--sqy,1));transform-origin:50% 100%}",
     /* 学新动作：宠物在房间里表演 */

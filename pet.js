@@ -57,58 +57,6 @@
   var cssDone = false;
   function injectCSS(){ if(cssDone || typeof document==="undefined") return; cssDone=true; var s=document.createElement("style"); s.textContent=CSS; document.head.appendChild(s); }
 
-  function eyes(m, sp){
-    if(m==="happy") return '<path d="M74 98 q8 -10 16 0 M110 98 q8 -10 16 0" stroke="#2B1D14" stroke-width="4.5" fill="none" stroke-linecap="round"/>';
-    // 战斗脸（Boss 战用）：眉毛压下来、眼睛眯成三角
-    if(m==="fight") return '<path d="M68 85 L94 95 M132 85 L106 95" stroke="#2B1D14" stroke-width="6" stroke-linecap="round"/>'+
-      '<path d="M72 95 L92 101 Q85 111 75 105 Z M128 95 L108 101 Q115 111 125 105 Z" fill="#2B1D14"/><circle cx="84" cy="103" r="2.2" fill="#fff"/><circle cx="116" cy="103" r="2.2" fill="#fff"/>';
-    if(m==="hospital") return '<path d="M74 100 q8 6 16 0 M110 100 q8 6 16 0" stroke="#2B1D14" stroke-width="4" fill="none" stroke-linecap="round"/>';
-    // 得意脸（亲密度 Lv6 解锁）：半闭眼 + 一边眉毛挑高
-    if(m==="smug") return '<path d="M70 84 q12 -8 22 -2 M108 88 q10 -2 22 2" stroke="#2B1D14" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M73 99 h18 v3 q-9 7 -18 0 Z M109 99 h18 v3 q-9 7 -18 0 Z" fill="#2B1D14"/><path d="M73 99 h18 M109 99 h18" stroke="#2B1D14" stroke-width="3.5" stroke-linecap="round"/>';
-    if(m==="weak") return '<g><path d="M73 94 l17 4 M127 94 l-17 4" stroke="#2B1D14" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="82" cy="102" rx="6" ry="4.5" fill="#2B1D14"/><ellipse cx="118" cy="102" rx="6" ry="4.5" fill="#2B1D14"/></g>';
-    return '<g class="ip-blink"><ellipse cx="82" cy="99" rx="8" ry="9.5" fill="#2B1D14"/><ellipse cx="118" cy="99" rx="8" ry="9.5" fill="#2B1D14"/><circle cx="85" cy="95" r="3.2" fill="#fff"/><circle cx="121" cy="95" r="3.2" fill="#fff"/><circle cx="79.5" cy="103" r="1.4" fill="#fff" opacity=".7"/><circle cx="115.5" cy="103" r="1.4" fill="#fff" opacity=".7"/></g>';
-  }
-  function robotEyes(m, e){
-    e = e || "#7CFFB2";
-    if(m==="standby") return '';
-    if(m==="happy") return '<path d="M74 100 q8 -10 16 0 M110 100 q8 -10 16 0" stroke="'+e+'" stroke-width="5" fill="none" stroke-linecap="round"/>';
-    if(m==="fight") return '<g fill="'+e+'"><path d="M72 90 L92 98 L91 107 L73 104 Z M128 90 L108 98 L109 107 L127 104 Z"/></g>';
-    if(m==="hospital") return '<path d="M74 100 h16 M110 100 h16" stroke="'+e+'" stroke-width="4" stroke-linecap="round" opacity=".6"/>';
-    if(m==="smug") return '<g fill="'+e+'"><rect x="75" y="98" width="14" height="8" rx="3"/><rect x="111" y="98" width="14" height="8" rx="3"/></g><path d="M74 90 l16 -4 M110 86 l16 4" stroke="'+e+'" stroke-width="3" stroke-linecap="round"/>';
-    if(m==="weak") return '<g fill="#FFB74D"><rect x="74" y="98" width="16" height="6" rx="3"/><rect x="110" y="98" width="16" height="6" rx="3"/></g>';
-    return '<g class="ip-blink" fill="'+e+'"><rect x="75" y="90" width="14" height="18" rx="5"/><rect x="111" y="90" width="14" height="18" rx="5"/></g>';
-  }
-  function botMouth(m, e){ if(m==="standby") return ''; if(m==="smug") return '<path d="M90 114 q12 4 22 -4" stroke="'+e+'" stroke-width="3.5" fill="none" stroke-linecap="round"/>'; if(m==="fight") return '<path d="M86 115 l7 -5 l7 5 l7 -5 l7 5" stroke="'+e+'" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>'; return (m==="happy"||m==="ok") ? '<path d="M88 112 q12 8 24 0" stroke="'+e+'" stroke-width="3.5" fill="none" stroke-linecap="round"/>' : '<path d="M90 114 h20" stroke="'+e+'" stroke-width="3" opacity=".7"/>'; }
-  function botHead(sp, c, m){
-    var E=robotEyes(m,c.eye), M=botMouth(m,c.eye), blush='<circle cx="70" cy="126" r="5" fill="#FF8A80" opacity=".5"/><circle cx="130" cy="126" r="5" fill="#FF8A80" opacity=".5"/>';
-    if(sp==="mechdog") return '<path d="M60 70 Q60 56 74 56 H126 Q140 56 140 70 V116 Q140 132 124 132 H76 Q60 132 60 116 Z" fill="'+c.main+'" stroke="'+c.dark+'" stroke-width="3"/><rect x="68" y="72" width="64" height="44" rx="12" fill="'+c.scr+'"/>'+E+M+'<rect x="86" y="120" width="28" height="14" rx="6" fill="'+c.light+'" stroke="'+c.dark+'" stroke-width="2"/><ellipse cx="100" cy="124" rx="6" ry="4" fill="#212121"/>';
-    if(sp==="tank") return '<rect x="54" y="62" width="92" height="70" rx="12" fill="'+c.main+'" stroke="'+c.dark+'" stroke-width="3"/><path d="M58 70 h20 l-8 10 h-12 Z M126 122 h16 v6 h-22 Z" fill="'+c.dark+'" opacity=".35"/><rect x="66" y="74" width="68" height="44" rx="8" fill="'+c.scr+'"/>'+E+M+'<g fill="'+c.dark+'"><circle cx="62" cy="126" r="3"/><circle cx="138" cy="126" r="3"/><circle cx="62" cy="68" r="3"/><circle cx="138" cy="68" r="3"/></g>';
-    if(sp==="drone") return '<path d="M56 110 Q56 56 100 56 Q144 56 144 110 Q144 132 122 132 H78 Q56 132 56 110 Z" fill="'+c.main+'" stroke="'+c.dark+'" stroke-width="3"/><rect x="66" y="76" width="68" height="42" rx="18" fill="'+c.scr+'"/>'+E+M+'<rect x="66" y="122" width="68" height="5" rx="2.5" fill="'+c.acc+'"/>';
-    if(sp==="mecha") return '<path d="M62 64 L100 52 L138 64 L144 112 L120 134 H80 L56 112 Z" fill="'+c.main+'" stroke="'+c.dark+'" stroke-width="3" stroke-linejoin="round"/><path d="M66 84 H134 L127 114 H73 Z" fill="'+c.scr+'"/>'+E+'<path d="M88 122 h24 M91 127 h18" stroke="'+c.dark+'" stroke-width="2.5" stroke-linecap="round"/>';
-    return '<rect x="56" y="54" width="88" height="80" rx="22" fill="'+c.main+'" stroke="'+c.dark+'" stroke-width="3"/><rect x="66" y="72" width="68" height="48" rx="12" fill="'+c.scr+'"/>'+E+M+blush;
-  }
-  function botEars(sp, c){
-    if(sp==="mechdog") return '<g class="ip-earL"><path d="M66 62 L58 26 L92 56 Z" fill="'+c.dark+'"/><path d="M68 56 L64 36 L84 53 Z" fill="'+c.acc+'" opacity=".8"/></g><g class="ip-earR"><path d="M134 62 L142 26 L108 56 Z" fill="'+c.dark+'"/><path d="M132 56 L136 36 L116 53 Z" fill="'+c.acc+'" opacity=".8"/></g>';
-    if(sp==="tank") return '<g><path d="M124 62 V36" stroke="'+c.dark+'" stroke-width="4"/><rect x="117" y="28" width="16" height="9" rx="2" fill="'+c.dark+'"/><circle class="ip-ant" cx="80" cy="56" r="5" fill="'+c.acc+'"/><rect x="44" y="82" width="10" height="30" rx="3" fill="'+c.dark+'"/><rect x="146" y="82" width="10" height="30" rx="3" fill="'+c.dark+'"/></g>';
-    if(sp==="drone") return '<g><path d="M62 76 L28 56 M138 76 L172 56" stroke="'+c.dark+'" stroke-width="5" stroke-linecap="round"/><circle cx="28" cy="56" r="5" fill="'+c.dark+'"/><circle cx="172" cy="56" r="5" fill="'+c.dark+'"/><ellipse class="ip-rotor" cx="28" cy="50" rx="24" ry="4" fill="#90A4AE" opacity=".85"/><ellipse class="ip-rotor" cx="172" cy="50" rx="24" ry="4" fill="#90A4AE" opacity=".85"/><path d="M28 56 v-6 M172 56 v-6" stroke="'+c.dark+'" stroke-width="3"/></g>';
-    if(sp==="mecha") return '<g><path d="M56 78 L40 72 L42 112 L56 106 Z M144 78 L160 72 L158 112 L144 106 Z" fill="'+c.dark+'"/><path d="M100 58 L72 30 L96 52 Z M100 58 L128 30 L104 52 Z" fill="'+c.acc+'" stroke="#F9A825" stroke-width="1.5" stroke-linejoin="round"/><circle cx="100" cy="58" r="4.5" fill="'+c.eye+'"/></g>';
-    return '<g><path d="M100 50 V30" stroke="'+c.dark+'" stroke-width="4"/><circle class="ip-ant" cx="100" cy="26" r="7" fill="#FF7043"/><rect x="52" y="86" width="10" height="24" rx="4" fill="'+c.dark+'"/><rect x="138" y="86" width="10" height="24" rx="4" fill="'+c.dark+'"/></g>';
-  }
-  function botTail(sp, c){
-    if(sp==="mechdog") return '<g transform="translate(132 150)"><g class="ip-wag"><path d="M0 0 Q18 -8 20 -30" stroke="'+c.dark+'" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="7 3"/><circle cx="20" cy="-33" r="5" fill="'+c.acc+'"/></g></g>';
-    if(sp==="tank") return '<g transform="translate(140 132)"><rect x="0" y="0" width="8" height="26" rx="2" fill="'+c.dark+'"/><circle class="ip-z" cx="4" cy="-6" r="5" fill="#B0BEC5" opacity=".7"/><circle class="ip-z ip-z2" cx="6" cy="-6" r="4" fill="#CFD8DC" opacity=".7"/></g>';
-    if(sp==="drone"||sp==="mecha") return '';
-    return '<g transform="translate(134 160)"><g class="ip-wag"><path d="M0 0 q14 -4 16 -18" stroke="'+c.dark+'" stroke-width="4" fill="none"/><circle cx="16" cy="-20" r="5" fill="#FF7043"/></g></g>';
-  }
-  function botBody(sp, c){
-    var arms='<ellipse cx="76" cy="156" rx="10" ry="13" fill="'+c.main+'" stroke="'+c.dark+'" stroke-width="1.5"/><ellipse cx="124" cy="156" rx="10" ry="13" fill="'+c.main+'" stroke="'+c.dark+'" stroke-width="1.5"/>';
-    var panel='<rect x="80" y="138" width="40" height="26" rx="6" fill="'+c.light+'"/><circle cx="92" cy="151" r="4" fill="#FF7043"/><circle cx="108" cy="151" r="4" fill="#66BB6A"/>';
-    if(sp==="tank") return '<g class="ip-breathe"><rect x="62" y="130" width="76" height="40" rx="10" fill="'+c.main+'" stroke="'+c.dark+'" stroke-width="2"/>'+panel+'<rect x="48" y="166" width="104" height="24" rx="12" fill="#37474F"/><g fill="#90A4AE">'+[62,80,100,120,138].map(function(x){return '<circle cx="'+x+'" cy="178" r="6.5"/>';}).join('')+'</g><path d="M54 166 h92" stroke="#263238" stroke-width="3" stroke-dasharray="5 4"/></g>';
-    if(sp==="drone") return '<g class="ip-breathe"><ellipse cx="100" cy="150" rx="34" ry="24" fill="'+c.main+'" stroke="'+c.dark+'" stroke-width="2"/><rect x="86" y="142" width="28" height="16" rx="5" fill="'+c.scr+'"/><circle cx="100" cy="150" r="5" fill="'+c.acc+'" class="ip-ant"/><path d="M76 168 v12 M124 168 v12 M62 182 h30 M108 182 h30" stroke="'+c.dark+'" stroke-width="4" stroke-linecap="round"/></g>';
-    if(sp==="mecha") return '<g class="ip-breathe"><path d="M64 128 H136 L128 174 H72 Z" fill="'+c.main+'" stroke="'+c.dark+'" stroke-width="2.5" stroke-linejoin="round"/><path d="M80 134 L100 146 L120 134" stroke="'+c.light+'" stroke-width="3" fill="none"/><circle cx="100" cy="156" r="8" fill="'+c.eye+'" class="ip-ant"/><rect x="52" y="134" width="14" height="32" rx="4" fill="'+c.dark+'"/><rect x="134" y="134" width="14" height="32" rx="4" fill="'+c.dark+'"/><rect x="70" y="172" width="22" height="16" rx="3" fill="'+c.dark+'"/><rect x="108" y="172" width="22" height="16" rx="3" fill="'+c.dark+'"/></g>';
-    if(sp==="mechdog") return '<g class="ip-breathe"><ellipse cx="100" cy="150" rx="40" ry="31" fill="'+c.main+'" stroke="'+c.dark+'" stroke-width="1.5"/>'+panel+'<g fill="'+c.dark+'"><rect x="66" y="168" width="16" height="20" rx="4"/><rect x="118" y="168" width="16" height="20" rx="4"/></g><g fill="'+c.light+'"><rect x="64" y="182" width="20" height="7" rx="3"/><rect x="116" y="182" width="20" height="7" rx="3"/></g></g>';
-    return '<g class="ip-breathe"><ellipse cx="100" cy="150" rx="40" ry="33" fill="'+c.main+'"/>'+panel+arms+'<ellipse cx="80" cy="180" rx="14" ry="8" fill="'+c.light+'" stroke="'+c.dark+'" stroke-width="1.5"/><ellipse cx="120" cy="180" rx="14" ry="8" fill="'+c.light+'" stroke="'+c.dark+'" stroke-width="1.5"/></g>';
-  }
   function hat(id){
     switch(id){
       case "party": return '<g transform="translate(100 56)"><path d="M-20 0 L0 -44 L20 0 Z" fill="#E57373"/><path d="M-14 -12 L14 -12 M-8 -26 L8 -26" stroke="#FFF59D" stroke-width="4"/><circle cy="-46" r="6" fill="#FFD54F"/><ellipse rx="22" ry="5" fill="#C62828"/></g>';
@@ -200,77 +148,22 @@
     }
     return "";
   }
-  function ears(sp, m){
-    var c=SP[sp], droop = m==="weak"||m==="hospital";
-    if(sp==="dog") return '<g class="ip-earL"><path d="M62 62 Q38 66 40 108 Q58 104 70 76 Z" fill="'+c.dark+'" transform="'+(droop?'rotate(10 62 62)':'')+'"/></g><g class="ip-earR"><path d="M138 62 Q162 66 160 108 Q142 104 130 76 Z" fill="'+c.dark+'" transform="'+(droop?'rotate(-10 138 62)':'')+'"/></g>';
-    if(sp==="cat") return '<g class="ip-earL"><path d="M58 78 L62 38 L92 60 Z" fill="'+c.main+'"/><path d="M64 70 L66 48 L84 61 Z" fill="#F8BBD0"/></g><g class="ip-earR"><path d="M142 78 L138 38 L108 60 Z" fill="'+c.main+'"/><path d="M136 70 L134 48 L116 61 Z" fill="#F8BBD0"/></g>';
-    if(sp==="rabbit") return '<g class="ip-earL"><g transform="'+(droop?'rotate(-40 84 60)':'')+'"><ellipse cx="80" cy="30" rx="12" ry="34" fill="'+c.main+'" stroke="'+c.dark+'" stroke-width="2"/><ellipse cx="80" cy="32" rx="6" ry="24" fill="'+c.inner+'"/></g></g><g class="ip-earR"><g transform="'+(droop?'rotate(40 116 60)':'')+'"><ellipse cx="120" cy="30" rx="12" ry="34" fill="'+c.main+'" stroke="'+c.dark+'" stroke-width="2"/><ellipse cx="120" cy="32" rx="6" ry="24" fill="'+c.inner+'"/></g></g>';
-    return '<g><path d="M100 50 V30" stroke="'+c.dark+'" stroke-width="4"/><circle class="ip-ant" cx="100" cy="26" r="7" fill="#FF7043"/><rect x="52" y="86" width="10" height="24" rx="4" fill="'+c.dark+'"/><rect x="138" y="86" width="10" height="24" rx="4" fill="'+c.dark+'"/></g>';
-  }
-  function tail(sp){
-    var c=SP[sp];
-    if(sp==="dog") return '<g transform="translate(132 150)"><g class="ip-wag"><path d="M0 0 Q20 -6 22 -30" stroke="'+c.main+'" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="22" cy="-30" r="6" fill="'+c.light+'"/></g></g>';
-    if(sp==="cat") return '<g transform="translate(132 160)"><g class="ip-wag"><path d="M0 0 Q30 0 26 -30 Q24 -48 36 -54" stroke="'+c.main+'" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M28 -40 l8 -4 M26 -24 l9 -1" stroke="'+c.dark+'" stroke-width="4"/></g></g>';
-    if(sp==="rabbit") return '<g transform="translate(134 166)"><g class="ip-wag"><circle r="11" fill="#fff" stroke="'+c.dark+'" stroke-width="2"/></g></g>';
-    return '<g transform="translate(134 160)"><g class="ip-wag"><path d="M0 0 q14 -4 16 -18" stroke="'+c.dark+'" stroke-width="4" fill="none"/><circle cx="16" cy="-20" r="5" fill="#FF7043"/></g></g>';
-  }
-  // V9.4 Boss 战「战斗脸」（林伟航用 Gemini 画）：每种宠物画 s0、s2、s4，s1 借 s2、s3 借 s4；14 种全部画齐（2026-12-23）；缺图时退回一般图
   var FIGHT = {s0:"dog cat rabbit fox penguin owl robot mechdog tank drone mecha mechdino mechcrab orb", s2:"dog cat rabbit fox penguin owl robot mechdog tank drone mecha mechdino mechcrab orb", s4:"dog cat rabbit fox penguin owl robot mechdog tank drone mecha mechdino mechcrab orb"};
   function fightSrc(sp, st){
     var order = st<=0 ? [0] : st<=2 ? [2] : [4];
     for(var i=0;i<order.length;i++){ if((" "+FIGHT["s"+order[i]]+" ").indexOf(" "+sp+" ")>=0) return "assets/isometric/evolution/fight/s"+order[i]+"/"+sp+".webp"; }
     return null;
   }
+  // 每一只都用同一套新图：打 Boss 用战斗脸，休息中（健康 0%）用睡觉图。旧的手绘已经拿掉，不会再混到
   function svg(pet, opt){
     injectCSS(); opt = opt || {};
-    if(pet && opt.mood==="fight" && SP[pet.species]){
-      var fs = Math.max(0, Math.min(4, pet.stage!=null ? Number(pet.stage)||0 : stageOf(pet.xp||0))), src = fightSrc(pet.species, fs), fz = opt.size||200;
-      if(src) return '<svg class="ipet m-fight ipet-img" viewBox="0 0 192 192" width="'+fz+'" height="'+fz+'" aria-hidden="true"><image href="'+src+'" width="192" height="192" onerror="this.setAttribute(\'href\',\'assets/isometric/evolution/s'+fs+'/'+pet.species+'.webp\')"/></svg>';
-      if(!SP[pet.species].img) return '<svg class="ipet m-fight ipet-img" viewBox="0 0 192 192" width="'+fz+'" height="'+fz+'" aria-hidden="true"><image href="assets/isometric/evolution/s'+fs+'/'+pet.species+'.webp" width="192" height="192"/></svg>';
-    }
-    if(pet && SP[pet.species] && SP[pet.species].img){
-      var s2 = opt.stage!==undefined ? opt.stage : (pet.stage!=null ? Number(pet.stage)||0 : stageOf(pet.xp||0)), z = opt.size||200;
-      s2 = Math.max(0, Math.min(4, s2));
-      return '<svg class="ipet m-'+(opt.mood||moodOf(pet))+'" viewBox="0 0 192 192" width="'+z+'" height="'+z+'" aria-hidden="true"><image href="assets/isometric/evolution/s'+s2+'/'+pet.species+'.webp" width="192" height="192"'+(moodOf(pet)==='weak'||moodOf(pet)==='hospital'?' style="filter:saturate(.5)"':'')+'/></svg>';
-    }
-    var sp = SP[pet && pet.species] ? pet.species : "dog", c = SP[sp];
-    var m = opt.mood || moodOf(pet), st = opt.stage!==undefined ? opt.stage : stageOf((pet && pet.xp) || 0);
-    var sc = [0.72,0.8,0.88,0.95,1][st] || 1, w = (pet && pet.wear) || {};
-    var hatId = w.hat || (st>=4 && !w.hat && opt.autoHelmet!==false ? "" : "");
-    var head, body, nose = "";
-    var bot = !!c.bot;
-    body = bot ? botBody(sp, c) : '<g class="ip-breathe"><ellipse cx="100" cy="150" rx="40" ry="33" fill="'+c.main+'"/>'+
-      (sp==="robot" ? '<rect x="80" y="138" width="40" height="26" rx="6" fill="'+c.light+'"/><circle cx="92" cy="151" r="4" fill="#FF7043"/><circle cx="108" cy="151" r="4" fill="#66BB6A"/>' : '<ellipse cx="100" cy="158" rx="24" ry="20" fill="'+c.light+'"/>')+
-      '<ellipse cx="76" cy="156" rx="10" ry="13" fill="'+c.main+'" stroke="'+c.dark+'" stroke-width="1.5" opacity=".95"/><ellipse cx="124" cy="156" rx="10" ry="13" fill="'+c.main+'" stroke="'+c.dark+'" stroke-width="1.5" opacity=".95"/>'+
-      '<ellipse cx="80" cy="180" rx="14" ry="8" fill="'+c.light+'" stroke="'+c.dark+'" stroke-width="1.5"/><ellipse cx="120" cy="180" rx="14" ry="8" fill="'+c.light+'" stroke="'+c.dark+'" stroke-width="1.5"/></g>';
-    if(bot){
-      head = botHead(sp, c, m);
-    } else {
-      head = '<circle cx="100" cy="98" r="46" fill="'+c.main+'"/>'+
-        (sp==="dog" ? '<ellipse cx="124" cy="80" rx="14" ry="11" fill="'+c.dark+'" opacity=".55"/>' : "")+
-        (sp==="cat" ? '<path d="M92 56 l4 12 M100 54 v14 M108 56 l-4 12" stroke="'+c.dark+'" stroke-width="3.5" stroke-linecap="round"/>' : "")+
-        '<ellipse cx="100" cy="116" rx="24" ry="17" fill="'+c.light+'"/>'+eyes(m, sp)+
-        (m==="fight" ? "" : '<circle cx="66" cy="114" r="7" fill="#FF8A80" opacity=".5"/><circle cx="134" cy="114" r="7" fill="#FF8A80" opacity=".5"/>');
-      if(sp==="dog") nose = '<ellipse cx="100" cy="110" rx="8" ry="6" fill="'+c.nose+'"/><circle cx="102" cy="108" r="2" fill="#fff" opacity=".6"/>';
-      else nose = '<path d="M95 109 h10 l-5 6 Z" fill="'+c.nose+'"/>';
-      nose += m==="smug" ? '<path d="M100 115 v3 M92 121 q10 4 18 -4" stroke="#5D4037" stroke-width="2.5" fill="none" stroke-linecap="round"/>' : m==="fight" ? '<path d="M100 115 v3 M89 124 q11 -7 22 0" stroke="#5D4037" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M93 121.5 l2.5 5 l2.5 -4.2 Z" fill="#fff" stroke="#5D4037" stroke-width="1"/>' : (m==="weak"||m==="hospital") ? '<path d="M92 124 q8 -5 16 0" stroke="#5D4037" stroke-width="2.5" fill="none" stroke-linecap="round"/>' :
-        '<path d="M100 115 v3 M100 118 q-6 7 -11 2 M100 118 q6 7 11 2" stroke="#5D4037" stroke-width="2.5" fill="none" stroke-linecap="round"/>'+(m==="happy" ? '<path d="M95 121 q5 12 10 0 Z" fill="#FF7B93"/>' : "");
-      if(sp==="cat") nose += '<path d="M62 112 h-18 M62 118 l-17 4 M138 112 h18 M138 118 l17 4" stroke="'+c.dark+'" stroke-width="2" stroke-linecap="round"/>';
-      if(sp==="rabbit") nose += '<rect x="95" y="121" width="10" height="7" rx="2" fill="#fff" stroke="#D8CFC2"/>';
-    }
-    var extra = "";
-    if(m==="hospital") extra += '<g transform="translate(100 64)"><rect x="-34" y="-8" width="68" height="14" rx="6" fill="#fff" stroke="#E0E0E0"/><path d="M-4 -5 h8 M0 -9 v8" stroke="#E53935" stroke-width="3"/></g>';
-    if(m==="weak") extra += '<g transform="translate(146 70)"><path class="ip-sweat" d="M0 0 q-6 10 0 14 q6 -4 0 -14" fill="#81D4FA"/></g>';
-    if(m==="hospital"||opt.sleep) extra += '<g font-family="sans-serif" font-weight="900" fill="#7986CB"><text class="ip-z" x="146" y="56" font-size="16">z</text><text class="ip-z ip-z2" x="154" y="44" font-size="20">Z</text></g>';
-    var headY = (m==="weak"||m==="hospital") ? 8 : 0;
-    // 亲密度 Lv10：金色光环
-    if(pet && pet.bond_lv>=10 && opt.halo!==false && m!=="hospital") extra += '<g class="ip-halo"><ellipse cx="100" cy="'+(bot?34:40)+'" rx="30" ry="7" fill="none" stroke="#FFD54F" stroke-width="5"/><ellipse cx="100" cy="'+(bot?34:40)+'" rx="30" ry="7" fill="none" stroke="#FFF59D" stroke-width="1.5"/></g>';
-    var badge = st>=4 && !bot ? '<g transform="translate(84 150)"><circle r="8" fill="#FFD54F" stroke="#F9A825" stroke-width="2"/><text y="4" text-anchor="middle" font-size="9" font-weight="900" fill="#6D4C00" font-family="sans-serif">&#9733;</text></g>' : "";
-    var inner = '<ellipse cx="100" cy="186" rx="'+(46*sc)+'" ry="7" fill="#000" opacity=".14"/>'+
-      '<g class="ip-all"><g transform="translate(100 186) scale('+sc+') translate(-100 -186)">'+(bot?botTail(sp,c):tail(sp))+body+badge+
-      '<g transform="translate(0 '+headY+')"><g class="ip-bob">'+(bot?botEars(sp,c):ears(sp,m))+head+nose+face(w.face)+(m==="hospital"?"":hat(w.hat))+extra+'</g></g>'+neck(w.neck)+'</g></g>'+toy(w.toy);
-    var size = opt.size || 200;
-    return '<svg class="ipet m-'+m+(opt.cls?' '+opt.cls:'')+'" viewBox="0 0 200 200" width="'+size+'" height="'+size+'" role="img" aria-label="'+((pet&&pet.name)||c.nm)+'">'+inner+'</svg>';
+    var sp = pet && SP[pet.species] ? pet.species : "dog", z = opt.size || 200, m = opt.mood || moodOf(pet), dir = "assets/isometric/evolution/s";
+    var st = opt.stage!==undefined ? opt.stage : (pet && pet.stage!=null ? Number(pet.stage)||0 : stageOf((pet && pet.xp) || 0));
+    st = Math.max(0, Math.min(4, st));
+    var still = dir+st+"/"+sp+".webp", src = still;
+    if(m==="fight") src = fightSrc(sp, st) || still;
+    else if(pet && pet.hospital) { src = dir+st+"/actions/"+sp+"/sleep.webp"; m = "hospital"; }
+    return '<svg class="ipet ipet-img m-'+m+(opt.cls?' '+opt.cls:'')+'" viewBox="0 0 192 192" width="'+z+'" height="'+z+'" aria-hidden="true"><g class="ip-all"><image href="'+src+'" width="192" height="192"'+(src!==still?' onerror="this.setAttribute(\'href\',\''+still+'\')"':'')+'/></g></svg>';
   }
   function accessory(slot,id){ var f={hat:hat,neck:neck,face:face,back:back,toy:toy}; return Object.prototype.hasOwnProperty.call(f,slot)&&typeof id==="string"?f[slot](id):""; }
   window.IOTPET = {accessory:accessory,SP:SP, ITEMS:ITEMS, STAGES:STAGES, stageOf:stageOf, moodOf:moodOf, svg:svg, isBot:isBot, famOf:famOf, stageName:stageName, spName:spName};

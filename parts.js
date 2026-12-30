@@ -170,11 +170,10 @@ function partDraw() {
   var el = {}; (V.eligible || []).forEach(function (id) { el[id] = 1; });
   var have = V.have || {}, cards = Object.keys(have).filter(function (k) { return have[k].card; }).length;
   var frags = Object.keys(have).reduce(function (s, k) { return s + (have[k].n || 0); }, 0);
-  var h = '<div class="row" style="justify-content:space-between"><h1 style="margin:0">📖 ' + pT("零件图鉴", "Parts Collection") + " " + tipI(pT("<b>🧩 碎片怎么拿</b>：每日 3 题全对、侦探 / 接线过关、作品验收、当堂 Boss 打赢、小游戏 Boss 过关，都会随机掉 1 片（一天最多 8 片）。侦探 / 接线一次就过、打赢 Boss 比较容易掉稀有的。<br>只会掉<b>已经教过的</b>零件，没教到的会锁着。<br><b>合成</b>：普通 5 片、💎 稀有 8 片、🌟 传说 12 片。集满一整套送专属家具。<br><b>♻️ 重复的</b>：卡合成以后多出来的，3 片换 1 片随机碎片。<br>🎁 碎片可以送好友（算进送礼次数），不能交换。", "Finish activities to get random pieces (max 8 a day). Common 5 / Rare 8 / Legendary 12 pieces build a card. Complete a set for an exclusive item. Spare pieces: 3 → 1 random. You can gift pieces to friends.")) + "</h1>"
-    + '<span class="pill acc">' + cards + " / " + V.defs.length + "</span></div>"
-    + '<div class="muted" style="margin-top:4px">🧩 ' + pT("手上碎片 ", "Pieces ") + frags + "</div>";
-  var ready=V.defs.filter(function(d){return partProgress(have[d.id],d).ready;});
-  h+='<div class="g4-hero"><div><small>'+pT("学习收藏","Learning collection")+'</small><h2>'+cards+" / "+V.defs.length+'</h2><div class="g4-meter"><i style="width:'+(V.defs.length?Math.min(100,cards/V.defs.length*100):0)+'%"></i></div><small>'+pT("已合成零件卡","Built part cards")+'</small></div><div><b>'+pT("可合成","Ready to build")+' · '+ready.length+'</b><div class="g4-actions">'+ready.map(function(d){return '<button class="btn ghost sm" onclick="partOpen('+jsq(d.id)+')">'+partIc(d)+" "+esc(partName(d))+'</button>';}).join("")+'</div>'+(!ready.length?'<small>'+pT("学习时慢慢收集即可。","Collect naturally as you learn.")+'</small>':"")+'</div></div><div class="g4-actions"><button class="btn ghost" onclick="partGacha(PARTS.view.unseen || [])" '+((V.unseen||[]).length?"":"disabled")+'>🧩 '+pT("查看新碎片","View new pieces")+' · '+(V.unseen||[]).length+'</button><button class="btn ghost" onclick="stuParts(true)">↻ '+pT("刷新","Refresh")+'</button></div>';
+  var ready = V.defs.filter(function (d) { return partProgress(have[d.id], d).ready; }), fresh = (V.unseen || []).length;
+  var h = '<div class="so-hd"><h1>📖 ' + pT("零件图鉴", "Parts Collection") + " " + tipI(pT("<b>碎片怎么拿</b>：每日 3 题全对、侦探 / 接线过关、作品验收、当堂 Boss 打赢、小游戏 Boss 过关，都会随机掉 1 片（一天最多 8 片）。侦探 / 接线一次就过、打赢 Boss 比较容易掉稀有的。<br>只会掉<b>已经教过的</b>零件，没教到的会锁着。<br><b>合成</b>：普通 5 片、稀有 8 片、传说 12 片。集满一整套送专属家具。<br><b>重复的</b>：卡合成以后多出来的，3 片换 1 片随机碎片。<br>碎片可以送好友（算进送礼次数），不能交换。", "Finish activities to get random pieces (max 8 a day). Common 5 / Rare 8 / Legendary 12 pieces build a card. Complete a set for an exclusive item. Spare pieces: 3 → 1 random. You can gift pieces to friends.")) + '</h1><span class="n">' + cards + " / " + V.defs.length + '</span></div><div class="so-bar"><i style="width:' + (V.defs.length ? Math.min(100, cards / V.defs.length * 100) : 0) + '%"></i></div>'
+    + '<div class="so-r"><b>' + pT("碎片 " + frags + " 片", frags + " pieces") + "</b>" + (fresh ? '<button type="button" class="btn sm" onclick="partGacha(PARTS.view.unseen || [])">' + pT("看新的 " + fresh + " 片", "See " + fresh + " new") + "</button>" : "") + '<span class="sp"></span><button type="button" class="so-ib bx" onclick="stuParts(true)" title="' + pT("刷新", "Refresh") + '" aria-label="' + pT("刷新", "Refresh") + '">' + uiIcon("refresh") + "</button></div>";
+  if (ready.length) h += '<div class="so-r">' + stuDot("ok", pT("可以合成", "Ready to build")) + ready.map(function (d) { return '<button type="button" class="btn ghost sm" onclick="partOpen(' + jsq(d.id) + ')">' + esc(partName(d)) + "</button>"; }).join("") + "</div>";
   if (typeof pflBarHTML === "function") h += pflBarHTML(V);   // E05：套装 / 稀有度 / 状态筛选
   partSetsFor(V.level).forEach(function (lv, k) {
     var info = PART_SETS.filter(function (x) { return x[0] === lv; })[0];
@@ -183,8 +182,7 @@ function partDraw() {
     var got = list.filter(function (d) { return have[d.id] && have[d.id].card; }).length;
     var anyEl = list.some(function (d) { return el[d.id]; });
     var it = typeof itemOf === "function" ? itemOf(info[3]) : null, done = V.sets && V.sets[lv];
-    var head = '<div class="pset-hd"><h3>' + esc(pT(info[1], info[2])) + '</h3><span class="pill' + (done ? " ok" : "") + '">' + got + " / " + list.length + "</span>"
-      + (it ? '<span class="pill' + (done ? " ok" : "") + '">' + (done ? "✅ " : "🎁 ") + esc(it.ic + " " + it.nm) + "</span>" : "") + (anyEl ? "" : '<span class="pill">🔒 ' + pT("还没开始", "Not yet") + "</span>") + "</div>";
+    var head = "<b>" + esc(pT(info[1], info[2])) + "</b><small>" + got + " / " + list.length + (anyEl ? "" : " · " + pT("还没开始", "Not yet")) + (it && (done || anyEl) ? " · " + (done ? pT("送你了 ", "You got ") : pT("集满送 ", "Complete for ")) + esc(it.nm) : "") + "</small>";
     var body = '<div class="pgrid">' + list.map(function (d) {
       var hv = have[d.id] || { n: 0 }, need = partNeed(d.r), rc = RARE[d.r].c, lock = !el[d.id] && !hv.n && !hv.card;
       var cls = lock ? "lock" : hv.card ? "made" : hv.n >= need ? "ready" : "col";
@@ -193,9 +191,9 @@ function partDraw() {
       return '<button type="button" class="pcard ' + cls + '" data-pid="' + esc(d.id) + '" data-set="' + esc(d.set) + '" data-r="' + d.r + '" style="--rc:' + rc + '"' + (lock ? ' aria-label="' + esc(pT("还没解锁的零件", "Locked part")) + '" onclick="partOpenLocked(' + jsq(d.id) + ')"' : ' onclick="partOpen(' + jsq(d.id) + ')"') + '><span class="rdot"></span>' + (hv.card && hv.n >= 3 ? '<span class="dup">♻️</span>' : "")
         + '<span class="ic">' + partIc(d) + "</span><b>" + esc(lock ? "？？？" : partName(d)) + "</b><small>" + esc(sub) + "</small>"
         + (!lock && !hv.card ? '<div class="pbar2"><i style="width:' + Math.min(100, Math.round(hv.n / need * 100)) + '%"></i></div>' : "")
-        + (cls === "ready" ? '<small style="color:var(--warn);font-weight:900">✨ ' + pT("合成！", "Build!") + "</small>" : "") + "</button>";
+        + (cls === "ready" ? '<small style="color:var(--warn);font-weight:900">' + pT("可以合成", "Ready") + "</small>" : "") + "</button>";
     }).join("") + "</div>";
-    h += foldHTML("pset_" + lv, k === 0 || anyEl && got < list.length, head, body, "card pset", k === 0);
+    h += foldHTML("pset_" + lv, k === 0 || anyEl && got < list.length, head, body, "card pset ch-old so-f", k === 0);
   });
   h += '<div class="card" id="pflEmpty" hidden>' + (typeof emptyState === "function" ? emptyState("search", pT("没有符合的零件", "No parts match"), pT("换个条件，或清除筛选。", "Try other filters, or clear them.")) : "") + "</div>";
   v.innerHTML = h;
@@ -280,8 +278,8 @@ async function partVisitHTML(fid) {
   var r = await sb.rpc("friend_parts", { p_fid: fid });
   if (r.error || !r.data || !r.data.ok) return "";
   var cards = r.data.cards || [], sets = r.data.sets || [];
-  return '<div class="vbadges"><b>📖 ' + pT("零件图鉴 ", "Parts ") + cards.length + " / " + (PARTS.defs || []).length + "</b>"
-    + (sets.length ? '<div class="bdg-show">' + sets.map(function (lv) { var s = PART_SETS.filter(function (x) { return x[0] === lv; })[0]; return '<span class="bdg-chip">🏆 ' + esc(s ? pT(s[1], s[2]) : lv) + "</span>"; }).join("") + "</div>" : "")
-    + (cards.length ? '<div class="pchips">' + cards.map(function (k) { var d = PARTS.by[k]; return d ? '<span class="pchip" style="--rc:' + RARE[d.r].c + ';border-color:' + RARE[d.r].c + '">' + partIc(d) + " " + esc(partName(d)) + "</span>" : ""; }).join("") + "</div>" : '<div class="muted" style="margin-top:6px">' + pT("还没有零件卡", "No cards yet") + "</div>")
+  return '<div class="so-c"><div class="so-h"><h3>' + pT("零件图鉴", "Parts") + '</h3><span class="mm">' + cards.length + " / " + (PARTS.defs || []).length + "</span></div>"
+    + (sets.length ? '<div class="bdg-show">' + sets.map(function (lv) { var s = PART_SETS.filter(function (x) { return x[0] === lv; })[0]; return '<span class="bdg-chip">' + esc(s ? pT(s[1], s[2]) : lv) + "</span>"; }).join("") + "</div>" : "")
+    + (cards.length ? '<div class="pchips">' + cards.map(function (k) { var d = PARTS.by[k]; return d ? '<span class="pchip" style="--rc:' + RARE[d.r].c + ';border-color:' + RARE[d.r].c + '">' + partIc(d) + " " + esc(partName(d)) + "</span>" : ""; }).join("") + "</div>" : '<p class="so-p">' + pT("还没有零件卡", "No cards yet") + "</p>")
     + "</div>";
 }
