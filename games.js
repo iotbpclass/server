@@ -518,22 +518,22 @@ function roomSVG(hr, w, pname, room, editing, bot, night){
 function saleOn(it){ var s=PD&&PD.sale; return !!(s && s.pct>0 && (it.slot!=='food' || s.food)); }
 function salePrice(it){ return saleOn(it) ? Math.round(it.price*(100-PD.sale.pct)/100) : it.price; }
 function priceTxt(it){ return saleOn(it) ? '<s style="opacity:.6">'+it.price+'</s> '+salePrice(it) : String(it.price); }
-/* 成长：五个阶段 + 学会的课（快忘了、忘了的排前面；多过 5 课先收起来） */
+/* 成长：五个阶段 + 学会的技能（快忘了、忘了的排前面；多过 5 个先收起来） */
 function petGrowthHTML(p){
   var g=PetRoom4B.growth(p), skill=g.unit==='skill', next=g.stage<4?g.thresholds[g.stage+1]:0, list=((p.skills&&p.skills.list)||[]).slice(), ord={gone:0,soon:1,ok:2}, today=new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
   function when(d){var n=Math.round((Date.parse(d)-Date.parse(today))/864e5);return n<=0?cT('今天复习','Review today'):n===1?cT('明天复习','Review tomorrow'):cT(n+' 天后复习','Review in '+n+' days');}
-  var h='<section class="so-c p64-growth"><div class="so-h"><h3>'+cT('成长','Growth')+'</h3>'+tipI(skill?cT('学会 3／8／16／28 课就长大。每日 3 题、当堂问答答对，就学会那一课。<br>复习答对就记得更久（1 → 3 → 7 → 14 → 30 天）；太久没复习会慢慢忘记，不会扣健康。','It grows at 3 / 8 / 16 / 28 lessons learned. Right answers in Daily 3 and class quizzes teach it that lesson.<br>Right reviews keep it longer (1 → 3 → 7 → 14 → 30 days). Skip reviews and it slowly forgets — no health loss.'):cT('拿到的星星够了就长大。','It grows when you collect enough stars.'))+'<span class="mm">'+cT('阶段 ','Stage ')+(g.stage+1)+' / 5</span></div><div class="p64-stages">'+g.names.map(function(n,i){
-    return '<div class="p64-stage'+(i===g.stage?' current':i<g.stage?' reached':' future')+'"'+(i===g.stage?' aria-current="step"':'')+'><div class="p64-stage-art"><img alt="" src="'+g.images[i]+'" style="--stage-size:'+g.scales[i]+'"></div><b>'+esc(n)+'</b><small>'+g.thresholds[i]+(skill?cT(' 课',''):cT(' 星',' ★'))+'</small></div>';
-  }).join('')+'</div><div class="p64-progress-label"><span>'+(skill?cT('学会的课','Lessons learned'):cT('学习星星','Learning stars'))+'</span><b>'+esc(String(g.xp))+(next?' / '+next:'')+'</b></div>';
+  var h='<section class="so-c p64-growth"><div class="so-h"><h3>'+cT('成长','Growth')+'</h3>'+tipI(skill?cT('学会 3／8／16／28 个技能就长大。每一课一个技能，每日 3 题、当堂问答答对就学会。<br>复习答对就记得更久（1 → 3 → 7 → 14 → 30 天）；太久没复习会慢慢忘记，不会扣健康。','It grows at 3 / 8 / 16 / 28 skills. Each lesson has one skill; right answers in Daily 3 and class quizzes teach it.<br>Right reviews keep it longer (1 → 3 → 7 → 14 → 30 days). Skip reviews and it slowly forgets — no health loss.'):cT('拿到的星星够了就长大。','It grows when you collect enough stars.'))+'<span class="mm">'+cT('阶段 ','Stage ')+(g.stage+1)+' / 5</span></div><div class="p64-stages">'+g.names.map(function(n,i){
+    return '<div class="p64-stage'+(i===g.stage?' current':i<g.stage?' reached':' future')+'"'+(i===g.stage?' aria-current="step"':'')+'><div class="p64-stage-art"><img alt="" src="'+g.images[i]+'" style="--stage-size:'+g.scales[i]+'"></div><b>'+esc(n)+'</b><small>'+g.thresholds[i]+(skill?cT(' 个',''):cT(' 星',' ★'))+'</small></div>';
+  }).join('')+'</div><div class="p64-progress-label"><span>'+(skill?cT('学会的技能','Skills learned'):cT('学习星星','Learning stars'))+'</span><b>'+esc(String(g.xp))+(next?' / '+next:'')+'</b></div>';
   var pct=next?Math.max(0,Math.min(100,Math.round(g.xp/next*100))):100;
   h+='<div class="p64-progress" role="progressbar" aria-label="'+cT('当前阶段进度','Current stage progress')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div>';
   if(!g.skills) return h+'</section>';
-  if(!list.length) return h+'<p class="so-p">'+cT('还没学会任何一课。做每日 3 题，或上课时的当堂问答，就能教它。','Nothing learned yet. Do Daily 3 or a class quiz to teach it.')+'</p></section>';
+  if(!list.length) return h+'<p class="so-p">'+cT('还没学会任何技能。做每日 3 题，或上课时的当堂问答，就能教它。','Nothing learned yet. Do Daily 3 or a class quiz to teach it.')+'</p></section>';
   h+='<div class="so-l">'+stuDot('ok',cT('记得 ','Remembers ')+g.skills.ok)+(g.skills.soon?stuDot('',cT('快忘了 ','Fading ')+g.skills.soon):'')+(g.skills.gone?stuDot('off',cT('忘了 ','Forgot ')+g.skills.gone):'')+(g.skills.soon||g.skills.gone?'<button type="button" class="btn sm" onclick="go(\'#/s/daily\')">'+cT('去复习','Review')+'</button>':'')+'</div>';
   list.sort(function(a,b){return (ord[a.state]-ord[b.state])||(a.state==='ok'?String(a.due).localeCompare(String(b.due)):0)||(parseInt(String(a.week).slice(1),10)-parseInt(String(b.week).slice(1),10));});
   var rows=list.map(function(x){return '<div class="so-s"><span class="wk">'+esc(x.week)+'</span><span class="t">'+esc(x.topic&&x.topic!==x.week?x.topic:'')+'</span>'+(x.state==='ok'?stuDot('ok',when(x.due)):x.state==='soon'?stuDot('',cT('快忘了','Fading')):stuDot('off',cT('忘了','Forgot')))+'</div>';});
   h+=rows.slice(0,rows.length>6?5:6).join('');
-  if(rows.length>6) h+=foldHTML('pet_sk',false,'<b>'+cT('还有 '+(rows.length-5)+' 课',(rows.length-5)+' more')+'</b>',rows.slice(5).join(''),'so-more');
+  if(rows.length>6) h+=foldHTML('pet_sk',false,'<b>'+cT('还有 '+(rows.length-5)+' 个',(rows.length-5)+' more')+'</b>',rows.slice(5).join(''),'so-more');
   return h+'</section>';
 }
 /* 6.1 J05：日记是服务器写的中文 → EN 模式逐句换成英文（课程名字先保留中文） */
@@ -703,7 +703,7 @@ function petDraw(){
   var log=p.log||[], games=petHasGames();
   h+=foldHTML('pet_log',false,'<b>'+cT(esc(p.name)+(/[A-Za-z0-9]$/.test(p.name)?' ':'')+'的日记',esc(p.name)+"'s diary")+'</b><small>'+log.length+'</small>',log.length?log.map(function(x){ return '<div class="so-lg"><small>'+esc(x.t.slice(5,16).replace('-','/'))+'</small><span>'+esc(petLogText(x.msg))+'</span></div>'; }).join(''):'<p class="so-p">'+cT('还没有日记。','Nothing yet.')+'</p>','card ch-old so-f');
   h+=foldHTML('pet_how',false,'<b>'+cT('怎样照顾它、怎样赚 ⚡','Care and earning ⚡')+'</b>','<ul class="so-how">'+[
-    cT('<b>教它</b>：每日 3 题、当堂问答答对，它就学会那一课。学会 3／8／16／28 课就长大。','<b>Teach it</b>: right answers in Daily 3 and class quizzes teach it that lesson. It grows at 3 / 8 / 16 / 28 lessons.'),
+    cT('<b>教它</b>：每日 3 题、当堂问答答对，它就学会那一课的技能。学会 3／8／16／28 个就长大。','<b>Teach it</b>: right answers in Daily 3 and class quizzes teach it that lesson\'s skill. It grows at 3 / 8 / 16 / 28 skills.'),
     cT('<b>赚 ⚡</b>：作品验收，基础 +30，每个挑战 +20；侦探、接线一次就过 +20；每日 3 题、当堂问答每对 1 题 +3'+(games?'；小游戏 1 颗星 = 10':'')+'。','<b>Earn ⚡</b>: project check +30 for basic, +20 per challenge; case or wiring +20 first try; Daily 3 and class quiz +3 per right answer'+(games?'; mini games 10 per star':'')+'.'),
     cT('<b>健康</b>：每天 −3%。吃东西会回来，作品挑战过关 +10%'+(games?'，小游戏过 Boss +10%、没过 −10%':'')+'。当堂 Boss 战答错一题 −3%，大爆炸 −10%。','<b>Health</b>: −3% a day. Food brings it back; a passed project challenge gives +10%'+(games?'; a game boss +10%, losing −10%':'')+'. Class boss battle: −3% per wrong answer, −10% if it explodes.'),
     cT('<b>健康 0%</b>：它会睡着休息。每日 3 题答对 2 题，或侦探、接线过 1 关'+(games?'，或小游戏过 1 个 Boss':'')+'，就会起床。','<b>Health 0%</b>: it sleeps. Get 2 right in Daily 3, or pass a case or wiring challenge'+(games?', or beat a game boss':'')+', and it wakes up.'),

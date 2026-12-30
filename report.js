@@ -662,7 +662,12 @@ async function stuParent() {
     app.innerHTML = whoHTML() + stuBackMore() + '<div class="card">' + errState(r.error && /my_parent_view/.test(r.error.message || "") ? (en ? "Ask your teacher to run setup_v899_parent_view.sql" : "请老师跑 setup_v899_parent_view.sql") : r.error || (r.data && r.data.error), "stuParent()") + "</div>";
     return;
   }
-  PV.d = r.data; if (!PV.lang) PV.lang = en ? "en" : "zh";
+  PV.d = r.data;
+  // 技能名（老师在课程编辑写的）。读不到就用课名，页面照样出来
+  PV.sk = {}; var sk = await sb.from("course_learn").select("*").eq("level", PV.d.level);
+  if (location.hash !== "#/s/parent") return;
+  if (!sk.error) (sk.data || []).forEach(function (x) { PV.sk[x.week] = x.skill || ""; });
+  if (!PV.lang) PV.lang = en ? "en" : "zh";
   var ms = pvMonths(); if (!PV.m || ms.indexOf(PV.m) < 0) PV.m = ms[0] || repToday().slice(0, 7);
   pvDraw();
 }
@@ -693,7 +698,7 @@ function pvDraw() {
 (function () { var st = document.createElement("style"); st.textContent = ".pv .rp{--rp-acc:#6554ba;--rp-acc2:#8471d8}.pv .rp-hd{background:#5b4bb0;background-image:radial-gradient(420px 220px at 100% 0%,#7f6dd6,transparent 70%);color:#fff}.pv .rp-hd small{color:#e9e4ff}.pv .rp-hd .lv{color:#fff;border-color:rgba(255,255,255,.6)}.pv .rp-dot:is(.ok,.late,.make){background:#f3f0fd;border-color:#d3caf5;color:#5546a8}.pv .rp-learn{background:#f6f4fe;border-color:#dcd5f8}.pv .rp-learn b{color:#5546a8}.pv .rp-sum.no{display:none}.pv-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;max-width:720px;margin:0 auto 12px}.pv-bar .st-back{grid-column:1/-1;justify-self:start}.pv-bar select{width:100%;max-width:180px;min-height:46px;margin:0}.pv-bar .seg{margin:0}.pv-bar .seg button{min-height:40px;min-width:46px}@media(max-width:379px){.pv-bar select{padding-left:10px;padding-right:4px;font-size:15px}.pv-bar .seg button{padding-left:9px;padding-right:9px}}@media(max-width:339px){.pv-bar{grid-template-columns:minmax(0,1fr)}.pv-bar select{max-width:none}.pv-bar .seg{justify-self:start}}"; document.head.appendChild(st); })();
 
 // 宠物技能：只放「学会了什么」，不放答错、快忘了
-function pvSkillName(level, w) { return String(topicOf(level, w) || w).replace(/[（(]前段[）)]/, "").replace(/【[^】]*】/g, "").trim(); }
+function pvSkillName(level, w) { return String((PV.d && PV.d.level === level && (PV.sk || {})[w]) || topicOf(level, w) || w).replace(/[（(]前段[）)]/, "").replace(/【[^】]*】/g, "").trim(); }
 function pvWithSkills(html, words, d) {
   var D = PV.d, L = PV.lang, sk = D.skills || [], T = function (k) { return repT(L, k); };
   var mon = sk.filter(function (k) { return String(k.at || "").slice(0, 7) === PV.m; });
