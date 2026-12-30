@@ -244,9 +244,9 @@ async function pagePrac() {
   h += '<div id="prTMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>' + pracBankBox();
   app.innerHTML = h;
   var wk0 = document.querySelector(".pr-wks .on"); if (wk0) wk0.parentNode.scrollLeft = wk0.offsetLeft - 60;   // 手机排成一排，选中的那课要看得到
-  var r;
-  try { r = await sb.rpc("practice_class_view", { p_class: PR.cid, p_week: PR.week }); } catch (e) { r = { error: e }; }
-  if (location.hash !== "#/t/prac" || !$("prTMain")) return;
+  var r, cid0 = PR.cid, wk1 = PR.week;
+  try { r = await sb.rpc("practice_class_view", { p_class: cid0, p_week: wk1 }); } catch (e) { r = { error: e }; }
+  if (location.hash !== "#/t/prac" || !$("prTMain") || PR.cid !== cid0 || PR.week !== wk1) return;   // 换了班或换了课：慢回来的旧的不要
   if (r.error || !r.data || !r.data.ok) { $("prTMain").innerHTML = '<div class="card">' + errState(r.error || (r.data && r.data.error), "pagePrac()") + "</div>"; return; }
   PR.view = r.data;
   $("prTMain").innerHTML = pracViewHTML(c, PR.week, r.data);

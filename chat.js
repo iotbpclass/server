@@ -4,7 +4,9 @@
    · 讯息、附档都不能删；晚上 8 点到早上 8 点学生会看到「老师明天才会回」
    · 附档：.ino / .mblock / 照片 / 从我的 Code 挑一份；放在 chat-files（没有删除权限）
    ================================================================= */
-var CHAT = { msgs: [], inbox: [], sid: "", poll: null, busy: false, unreadAt: 0, key: "", drafts: {}, file: null, lib: null };
+var CHAT = { msgs: [], inbox: [], sid: "", poll: null, unreadAt: 0, key: "", drafts: {}, file: null, lib: null,
+  ctx: 0, av: 0, q: 0, qd: 0, sending: {}, comp: false, pend: null };
+// ctx：第几次打开的对话（换人就 +1，甲 → 乙 → 甲也算新的一次）；av：附档换过几次；q、qd：第几次读讯息、画到第几次；sending：哪几个对话正在传
 var CHAT_B = "chat-files";
 
 function chatKindOf(name) { var n = String(name || "").toLowerCase(); return /\.ino$|\.txt$|\.c$|\.cpp$|\.h$/.test(n) ? "ino" : /\.mblock$|\.sb3$/.test(n) ? "mblock" : /\.(jpe?g|png|webp|gif|heic)$/.test(n) ? "photo" : "other"; }
@@ -29,18 +31,37 @@ function chatFileIcon(kind) { return uiIcon(kind === "photo" ? "camera" : kind =
 // 打到一半的字按「跟谁讲」分开记；换一个学生，选好的附档就放掉（以前会跟着传给下一个学生）
 function chatKey(teacher) { return teacher ? "t|" + CHAT.sid : "s|" + (ME && ME.id); }
 function chatComposer(teacher) {
-  var k = chatKey(teacher); if (CHAT.key !== k) { CHAT.key = k; CHAT.file = null; CHAT.lib = null; }
+  var k = chatKey(teacher); if (CHAT.key !== k) { CHAT.key = k; CHAT.ctx++; CHAT.av++; CHAT.file = null; CHAT.lib = null; }
   return '<div class="chat-comp"><div id="chatPicked"></div><textarea id="chatIn" rows="1" maxlength="2000" aria-label="' + esc(teacher ? "回覆" : studentText("写给老师", "Write to your teacher")) + '" placeholder="' + esc(teacher ? "回覆……" : studentText("写给老师……", "Write to your teacher…")) + '">' + esc(CHAT.drafts[k] || "") + '</textarea>'
     + '<div class="chat-acts"><label class="btn ghost sm chat-up" tabindex="0" role="button" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click()}">' + uiIcon("plus") + (teacher ? "附档" : studentText("附档", "Attach")) + '<input type="file" id="chatFile" hidden accept=".ino,.txt,.c,.cpp,.h,.mblock,.sb3,image/*"></label>'
     + (teacher ? "" : '<button type="button" class="btn ghost sm" onclick="chatPickLib()">' + uiIcon("save") + studentText("我的 Code", "My Code") + "</button>")
     + '<span class="sp" style="flex:1"></span><button type="button" class="btn sm" id="chatSend" onclick="chatSend(' + (teacher ? "true" : "false") + ')">' + (teacher ? "传送" : studentText("传送", "Send")) + "</button></div></div>";
 }
 function chatHookFile() {
-  var f = $("chatFile"), t = $("chatIn"), k = CHAT.key; if (!f || !t) return;
-  f.onchange = function () { if (!f.files || !f.files[0]) return; CHAT.file = f.files[0]; CHAT.lib = null; chatChip(); };
+  var f = $("chatFile"), t = $("chatIn"), k = CHAT.key, c = CHAT.ctx; if (!f || !t) return;
+  f.onchange = function () {
+    var x = f.files && f.files[0]; if (!x) return;
+    if (CHAT.ctx !== c) { toast(chatText("你换了学生，刚才选的附档没有放进来", "Attachment not added"), true); return; }   // 选档案的时候换了人：不能跑去别人那里
+    CHAT.file = x; CHAT.lib = null; CHAT.av++; chatChip();
+  };
   t.oninput = function () { CHAT.drafts[k] = t.value; chatGrow(); };
-  chatChip(); chatGrow();
+  // 正在用中文输入法拼字的时候不要动输入框，拼完再清
+  CHAT.comp = false;
+  t.addEventListener("compositionstart", function () { CHAT.comp = true; });
+  t.addEventListener("compositionend", function () { CHAT.comp = false; CHAT.drafts[k] = t.value; chatFlush(); });
+  chatFlush(); chatChip(); chatGrow(); chatBtn();
 }
+function chatText(zh, en) { return ME && ME.role === "teacher" ? zh : studentText(zh, en); }
+function chatBtn() { var b = $("chatSend"); if (b) b.disabled = !!CHAT.sending[CHAT.key]; }   // 只锁正在传的那个对话，别的照样可以传
+// 传出去了：只清掉「传的那一句」。传送中又打的字留着（接在后面打的，留后面那段）
+function chatSent(key, raw) {
+  var t = CHAT.key === key ? $("chatIn") : null;
+  if (t && CHAT.comp) { CHAT.pend = { key: key, raw: raw }; return; }
+  var d = t ? t.value : CHAT.drafts[key] || "", rest = d.trim() === raw.trim() ? "" : raw && d.indexOf(raw) === 0 ? d.slice(raw.length).replace(/^\s+/, "") : d;
+  if (rest) CHAT.drafts[key] = rest; else delete CHAT.drafts[key];
+  if (t && t.value !== rest) { t.value = rest; chatGrow(); }
+}
+function chatFlush() { var p = CHAT.pend; if (!p) return; CHAT.pend = null; chatSent(p.key, p.raw); }
 function chatGrow() { var t = $("chatIn"); if (!t) return; t.style.height = "auto"; t.style.height = Math.min(132, Math.max(48, t.scrollHeight + 2)) + "px"; chatFit(); }
 // 选好的附档：写出来，按 ✕ 拿掉
 function chatChip() {
@@ -49,16 +70,16 @@ function chatChip() {
   p.innerHTML = a ? '<span class="chat-chip">' + chatFileIcon(a.kind) + "<b>" + esc(a.name) + '</b><button type="button" onclick="chatUnpick()" aria-label="' + esc(ME && ME.role === "teacher" ? "拿掉附档" : studentText("拿掉附档", "Remove attachment")) + '">' + uiIcon("close") + "</button></span>" : "";
   chatFit();
 }
-function chatUnpick() { CHAT.file = null; CHAT.lib = null; chatChip(); }
-async function chatUpload(sid, teacher) {
+function chatUnpick() { CHAT.file = null; CHAT.lib = null; CHAT.av++; chatChip(); }
+async function chatUpload(sid, teacher, file, lib) {   // file、lib：按传送那一刻选好的，传到一半换了也不影响
   var name, blob, kind;
-  if (CHAT.file) {
-    name = CHAT.file.name; kind = chatKindOf(name);
-    if (CHAT.file.size > 10 * 1048576) throw new Error(studentText("档案太大（最多 10 MB）", "File too large (max 10 MB)"));
-    blob = kind === "photo" && typeof clCompress === "function" ? await clCompress(CHAT.file) : CHAT.file;
+  if (file) {
+    name = file.name; kind = chatKindOf(name);
+    if (file.size > 10 * 1048576) throw new Error(studentText("档案太大（最多 10 MB）", "File too large (max 10 MB)"));
+    blob = kind === "photo" && typeof clCompress === "function" ? await clCompress(file) : file;
     if (kind === "photo") name = name.replace(/\.[^.]+$/, "") + ".jpg";
-  } else if (CHAT.lib) {
-    name = CHAT.lib.name; kind = CHAT.lib.kind; blob = CHAT.lib.blob;
+  } else if (lib) {
+    name = lib.name; kind = lib.kind; blob = lib.blob;
   } else return null;
   // 储存空间不收中文档名：路径只用英文数字，原本的名字存在 file_name
   var ext = (/\.([A-Za-z0-9]{1,8})$/.exec(name) || [])[1];
@@ -68,22 +89,26 @@ async function chatUpload(sid, teacher) {
   return { path: path, name: name, kind: kind };
 }
 async function chatSend(teacher) {
-  if (CHAT.busy) return;
-  var t = $("chatIn"), body = t ? t.value.trim() : "", sid = teacher ? CHAT.sid : (ME && ME.id), key = CHAT.key;
-  if (!body && !CHAT.file && !CHAT.lib) return;
-  CHAT.busy = true; var btn = $("chatSend"); if (btn) btn.disabled = true;
+  var key = CHAT.key; if (CHAT.sending[key]) return;
+  if (!CHAT.comp) chatFlush();
+  var t = $("chatIn"), raw = t ? t.value : "", body = raw.trim(), sid = teacher ? CHAT.sid : (ME && ME.id), file = CHAT.file, lib = CHAT.lib, ctx = CHAT.ctx, av = CHAT.av, epoch = SESSION_EPOCH;
+  if (!body && !file && !lib) return;
+  CHAT.sending[key] = true; chatBtn();
   try {
-    var up = await chatUpload(sid, teacher);
+    var up = await chatUpload(sid, teacher, file, lib);
     var r = teacher ? await sb.rpc("chat_reply", { p_student: sid, p_body: body, p_file_path: up && up.path, p_file_name: up && up.name, p_kind: up && up.kind })
                     : await sb.rpc("chat_send", { p_body: body, p_file_path: up && up.path, p_file_name: up && up.name, p_kind: up && up.kind });
     if (r.error) throw r.error;
     if (r.data && r.data.ok === false) throw new Error(r.data.error);
-    delete CHAT.drafts[key]; if (t) t.value = "";
-    if (CHAT.key === key) { chatUnpick(); chatGrow(); }
-    if (teacher) await chatThreadLoad(true); else await chatMyLoad(true);
+    if (!sessionAlive(epoch)) return;
+    chatSent(key, raw);
+    if (CHAT.ctx === ctx && CHAT.av === av) chatUnpick();   // 传送中又选了新的附档：留着
+    if (!teacher) await chatMyLoad(true); else if (CHAT.key === key) await chatThreadLoad(true); else chatInboxLoad();
   } catch (e) {
-    toast((/chat_|chat-files/.test(String(e && e.message)) ? "还没跑 setup_v9_chat.sql：" : "") + friendlyDbError(e), true);
-  } finally { CHAT.busy = false; btn = $("chatSend"); if (btn) btn.disabled = false; }
+    if (!sessionAlive(epoch)) return;
+    var s = teacher && CHAT.key !== key && typeof findStudent === "function" ? findStudent(sid) : null;   // 已经换去别人那里：讲明是给谁的
+    toast((s ? "给 " + s.name + " 的讯息没传出去" + (file || lib ? "，附档要重新选" : "") + "：" : "") + (/chat_|chat-files/.test(String(e && e.message)) ? "还没跑 setup_v9_chat.sql：" : "") + friendlyDbError(e), true);
+  } finally { delete CHAT.sending[key]; chatBtn(); }
 }
 
 /* ---------- 学生 ---------- */
@@ -106,8 +131,8 @@ function chatFit() {
 }
 window.addEventListener("resize", chatFit);
 async function chatMyLoad(scroll) {
-  var r = await sb.rpc("chat_my");
-  var el = $("chatList"); if (!el) return;
+  var q = ++CHAT.q, r = await sb.rpc("chat_my");
+  var el = $("chatList"); if (!el || q < CHAT.qd) return; CHAT.qd = q;   // 比较晚问的已经画了：慢回来的旧答案不要
   if (r.error || !r.data || !r.data.ok) {   // 网络断一下：已经载到的讯息留着，不盖掉；还没载到才写读不到
     if (!CHAT.msgs || !el.querySelector(".chat-b,.chat-empty")) { CHAT.sig = ""; el.innerHTML = errState(r.error && /chat_my/.test(r.error.message || "") ? "请老师跑 setup_v9_chat.sql" : r.error || (r.data && r.data.error), "chatMyLoad(true)"); }
     return;
@@ -120,8 +145,9 @@ async function chatMyLoad(scroll) {
   STU_DOTS.chat = false; chatStuDots();
 }
 async function chatPickLib() {
-  var L = (typeof CL !== "undefined" && CL.lib) || null;
+  var c = CHAT.ctx, L = (typeof CL !== "undefined" && CL.lib) || null;
   if (!L && typeof clLoad === "function") { try { L = await clLoad(); } catch (e) {} }
+  if (CHAT.ctx !== c || location.hash !== "#/s/chat") return;   // 清单还没读到就走了
   var files = ((L && L.files) || []).filter(function (f) { return f.kind !== "photo"; });
   if (!files.length) { toast(studentText("你的「我的 Code」还没有存东西", "Nothing saved in My Code yet")); return; }
   var b = openSheet("<h2>" + studentText("从我的 Code 挑一份", "Pick from My Code") + '</h2><div class="llist">' + files.map(function (f, i) {
@@ -129,15 +155,15 @@ async function chatPickLib() {
   }).join("") + "</div>");
   b.querySelectorAll("[data-i]").forEach(function (btn) {
     btn.onclick = async function () {
-      var f = files[+btn.getAttribute("data-i")], k = CHAT.key;
+      var f = files[+btn.getAttribute("data-i")], av = ++CHAT.av;   // 连着选两份：后面选的算
       try {
         var blob = f.kind === "ino" ? new Blob([f.code || ""], { type: "text/plain" }) : (f.file_path ? await clBlob(f.file_path) : null);
         if (!blob) throw new Error(studentText("读不到这一份", "Couldn't read this file"));
-        if (CHAT.key !== k) return;
+        if (CHAT.ctx !== c || CHAT.av !== av) return;
         CHAT.lib = { name: f.title + (f.kind === "mblock" ? ".mblock" : ".ino"), kind: f.kind === "mblock" ? "mblock" : "ino", blob: blob }; CHAT.file = null;
-        chatChip();
-        closeSheets();
-      } catch (e) { toast(friendlyDbError(e), true); }
+        CHAT.av++; chatChip();
+        b.close();
+      } catch (e) { if (CHAT.ctx === c && CHAT.av === av) toast(friendlyDbError(e), true); }
     };
   });
 }
@@ -182,7 +208,7 @@ async function chatOpen(sid) {
 }
 async function chatThreadLoad(scroll) {
   var sid = CHAT.sid; if (!sid) return;
-  var r = await sb.rpc("chat_thread", { p_student: sid }), el = $("chatList"); if (!el || CHAT.sid !== sid) return;   // 换了学生：慢回来的不要写到别人那里
+  var q = ++CHAT.q, r = await sb.rpc("chat_thread", { p_student: sid }), el = $("chatList"); if (!el || CHAT.sid !== sid || q < CHAT.qd) return; CHAT.qd = q;   // 换了学生：慢回来的不要写到别人那里
   if (r.error || !r.data) { if (!CHAT.tsig) el.innerHTML = errState(r.error, "chatThreadLoad(true)"); return; }
   var sig = JSON.stringify(r.data.msgs.map(function (m) { return m.id + (m.read_at ? 1 : 0); }));
   if (sig === CHAT.tsig && !scroll) return;

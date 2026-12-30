@@ -10,18 +10,20 @@ var PET_SEASONS = [["cny", "🧧 农历新年"], ["raya", "🪁 开斋节 Hari R
 function pinHTML(s, short) {   // short：工作台的小格子，字短一点，名字才放得下
   if (!s || !s.pin) return "";
   var nw = !s.pin_changed_at, lab = short ? (nw ? "未换" : "PIN") : nw ? "未换 PIN" : "••••••", up = PIN_UP[s.id];
-  up = up && up.h === location.hash && Date.now() < up.t;   // 正在看的时候画面自动刷新：接着显示，不会突然变回去
-  return '<span class="pin pin-h' + (nw ? " new" : "") + '" role="button" data-pin="' + esc(s.pin) + '" data-sid="' + esc(s.id || "") + '"' + (up ? ' data-hide="' + lab + '"' : "") + ' title="' + (nw ? "还没换自己的 PIN。" : "") + '点一下看 PIN" onclick="pinPeek(event,this)">' + (up ? esc(s.pin) : lab) + "</span>";
+  up = up && up.h === location.hash && Date.now() < up.t ? up : null;   // 正在看的时候画面自动刷新：接着显示，不会突然变回去
+  return '<span class="pin pin-h' + (nw ? " new" : "") + '" role="button" data-pin="' + esc(s.pin) + '" data-sid="' + esc(s.id || "") + '"' + (up ? ' data-hide="' + lab + '" data-k="' + up.k + '"' : "") + ' title="' + (nw ? "还没换自己的 PIN。" : "") + '点一下看 PIN" onclick="pinPeek(event,this)">' + (up ? esc(s.pin) : lab) + "</span>";
 }
-var PIN_UP = {};   // 正在看哪几个学生的 PIN（只算同一页、5 秒内）
-function pinHide(el) { if (!el || el.dataset.hide === undefined) return; delete PIN_UP[el.dataset.sid]; el.textContent = el.dataset.hide; delete el.dataset.hide; }
+var PIN_UP = {}, PIN_K = 0;   // 正在看哪几个学生的 PIN（只算同一页、5 秒内）；每点开一次一个号码，到时间只关自己那一次的
+window.addEventListener("hashchange", function () { PIN_UP = {}; });   // 换页就不算了，马上回来也要再点一次
+function pinHide(el) { if (!el || el.dataset.hide === undefined) return; el.textContent = el.dataset.hide; delete el.dataset.hide; delete el.dataset.k; }
 function pinPeek(ev, el) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
   var sid = el.dataset.sid;
-  if (el.dataset.hide !== undefined) { clearTimeout(el._pt); pinHide(el); return; }
-  el.dataset.hide = el.textContent; el.textContent = el.dataset.pin;
-  if (sid) PIN_UP[sid] = { h: location.hash, t: Date.now() + 5000 };
-  el._pt = setTimeout(function () { pinHide(el); if (sid) document.querySelectorAll('.pin-h[data-hide][data-sid="' + sid + '"]').forEach(pinHide); }, 5000);
+  if (el.dataset.hide !== undefined) { if (PIN_UP[sid] && String(PIN_UP[sid].k) === el.dataset.k) delete PIN_UP[sid]; pinHide(el); return; }
+  var k = ++PIN_K;
+  el.dataset.hide = el.textContent; el.dataset.k = k; el.textContent = el.dataset.pin;
+  if (sid) PIN_UP[sid] = { h: location.hash, t: Date.now() + 5000, k: k };
+  setTimeout(function () { if (PIN_UP[sid] && PIN_UP[sid].k === k) delete PIN_UP[sid]; document.querySelectorAll('.pin-h[data-k="' + k + '"]').forEach(pinHide); }, 5000);
 }
 function pinTag(x, short) {   // 老师页名字旁边的 PIN（投影时会藏起来）；short：短的「PIN」小标签
   var s = x && typeof x === "object" ? x : (x && typeof findStudent === "function" && T ? findStudent(x) : null);

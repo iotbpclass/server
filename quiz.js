@@ -230,21 +230,36 @@ async function pageQuiz() {
   if (!list.length) { app.innerHTML = h + '<div class="card">' + emptyState("none", "还没有班", "体验班没有当堂问答。") + "</div>" + bankBoxHTML(); return; }
   h += '<div id="qaMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>' + bankBoxHTML();
   app.innerHTML = h;
-  await qaLoad();
-  if (QA.autoRace) { QA.autoRace = false; if (QA.s && QA.s.open) openRace(); }
+  if (QA.of !== QA.cid + "|" + QA.week) QA.s = null;   // 换了班或换了课：旧的成绩先放掉
+  var fin = await qaLoad();   // 没有值 = 中途换了班或去了别页，由后面那一次接手
+  if (location.hash !== "#/t/quiz") QA.autoRace = false;
+  if (QA.autoRace && fin) { QA.autoRace = false; if (QA.s && QA.s.open) openRace(); }
 }
 async function qaLoad() {
   clearTimeout(QA.timer);
   if (location.hash !== "#/t/quiz" || !QA.cid) return;
-  var r = await sb.rpc("quiz_session_view", { p_class: QA.cid, p_week: QA.week });
-  if (location.hash !== "#/t/quiz") return;
-  if (r.error) { $("qaMain").innerHTML = '<div class="card">' + errState(r.error, "pageQuiz()", "是不是还没跑 setup3c.sql？") + "</div>"; return; }
-  var sig = JSON.stringify(r.data) + QA.cid, same = sig === QA.sig && !!document.querySelector("#qaMain .qa-2");
-  QA.s = r.data;
-  var lv = (qaCur() || {}).level;
-  if (lv && !(QA.enemies || {})[lv]) { var re = await sb.rpc("quiz_enemy_list", { p_level: lv }); if (!re.error) { QA.enemies = QA.enemies || {}; QA.enemies[lv] = re.data; } }
+  // 记住这一次问的是哪一班、哪一课。慢回来的旧答案一律不要：不改成绩、不改画面、不排下一次（后面那一次自己会排）
+  var cid = QA.cid, wk = QA.week, of = cid + "|" + wk, epoch = SESSION_EPOCH, q = QA.q = (QA.q || 0) + 1;
+  var late = function () { return q !== QA.q || !sessionAlive(epoch) || location.hash !== "#/t/quiz" || !$("qaMain"); };
+  var r = await sb.rpc("quiz_session_view", { p_class: cid, p_week: wk });
+  if (late()) return;
+  if (QA.cid !== cid || QA.week !== wk) return qaLoad();
+  if (r.error || !r.data) {
+    if (QA.of === of && document.querySelector("#qaMain .qa-2")) { QA.timer = setTimeout(qaLoad, 5000); return true; }   // 网络断一下：成绩留着，等一下再问
+    $("qaMain").innerHTML = '<div class="card">' + errState(r.error, "pageQuiz()", "是不是还没跑 setup3c.sql？") + "</div>"; return true;
+  }
+  var sig = JSON.stringify(r.data) + of, same = sig === QA.sig && !!document.querySelector("#qaMain .qa-2");
+  QA.s = r.data; QA.of = of;
+  var lv = (findClass(cid) || {}).level;
+  if (lv && !(QA.enemies || {})[lv]) {
+    var re = await sb.rpc("quiz_enemy_list", { p_level: lv });
+    if (!re.error) { QA.enemies = QA.enemies || {}; QA.enemies[lv] = re.data; }
+    if (late()) return;
+    if (QA.cid !== cid || QA.week !== wk) return qaLoad();
+  }
   if (!same && !$("qrace") && !document.querySelector("#modals .back")) { qaDraw(); QA.sig = sig; }   // 没有新答案就不重画：正在看的题目、解说、PIN 才不会每 4 秒收起来
   QA.timer = setTimeout(qaLoad, QA.s.open ? 4000 : 15000);
+  return true;
 }
 function pct(a, b) { return b ? Math.round(a * 100 / b) : 0; }
 // 老师解说收起来，要讲的时候才点开

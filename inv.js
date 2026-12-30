@@ -802,8 +802,8 @@ async function invBuyLoad() {
   var box = $("invBuy"); if (!box) return;
   var a = INV.d.alerts || {}, days = INV.buyDays || 14;
   if (days === "fin") { var f = a.fin || ((INV.buy && INV.buy.fins) || [])[0]; days = f ? Math.max(7, Math.round((new Date(f) - new Date(todayMYT())) / 864e5) + 1) : 14; }
-  var r = await sb.rpc("inv_purchase", { p_days: days });
-  if (!$("invBuy")) return;
+  var q = INV.bq = (INV.bq || 0) + 1, r = await sb.rpc("inv_purchase", { p_days: days });
+  if (!$("invBuy") || q !== INV.bq) return;
   if (r.error) { box.innerHTML = '<div class="card">' + errState(/inv_purchase/.test(r.error.message || "") ? "还没跑 setup4a.sql" : r.error, "invBuyLoad()") + "</div>"; return; }
   INV.buy = r.data; box.innerHTML = invBuyHTML();
 }

@@ -573,8 +573,8 @@ async function pageFriends() {
     + '<div id="faMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
   $("app").innerHTML = h;
   if (typeof partsDefs === "function") await partsDefs();
-  var r = await sb.rpc("friends_admin", { p_level: FA.lv });
-  if (!$("faMain")) return;   // 读到一半去了别页
+  var lv0 = FA.lv, r = await sb.rpc("friends_admin", { p_level: lv0 });
+  if (!$("faMain") || FA.lv !== lv0) return;   // 读到一半去了别页、换了班
   if (r.error) { $("faMain").innerHTML = '<div class="card">' + errState(/friends_admin/.test(r.error.message || "") ? "还没跑 setup3k.sql" : r.error) + "</div>"; return; }
   FA.d = r.data; faDraw();
 }

@@ -469,8 +469,8 @@ async function pageChal() {
     '<div class="muted" style="margin-bottom:8px">档案里有的 Level 会整个换掉，没有的不动 ' + tipI("上传新版 detective_bank.json（代码侦探）或 wiring_bank.json（接线）。学生的纪录不会被清掉。") + "</div>" + upRow("chtDet", "代码侦探", "det") + upRow("chtWire", "接线挑战", "wire")) + "</div>";
   $("app").innerHTML = h;
   if (!CHT.cid) { $("chtMain").innerHTML = '<div class="card">' + emptyState("none", "还没有班", "先去时间表开班。") + "</div>"; return; }
-  var r = await sb.rpc("chal_class_view", { p_class: CHT.cid });
-  var el = $("chtMain"); if (!el) return;
+  var cid = CHT.cid, r = await sb.rpc("chal_class_view", { p_class: cid });
+  var el = $("chtMain"); if (!el || CHT.cid !== cid) return;   // 换了班：慢回来的旧班不要盖上去
   if (r.error) { el.innerHTML = '<div class="card">' + errState(r.error, "pageChal()", "是不是还没跑 setup3i.sql？") + "</div>"; return; }
   var v = r.data, cw = weekNum(v.week || "W1");
   var lg = '<span class="g2-lg"><span><i class="g">★</i>一次就过</span><span><i class="g">✓</i>过了</span><span><i class="y">…</i>做到一半</span></span>', first = true;

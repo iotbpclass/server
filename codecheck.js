@@ -502,16 +502,16 @@ function ccRemRefreshAll() {
 // 学生资料 → 操作 →「Code 备注」：这个学生全部的备注
 async function ccRemStudent(sid) {
   var st = findStudent(sid); if (!st) return;
-  openSheet('<h2>📝 ' + esc(st.name) + " 的 Code 备注 " + tipI("你检查 Code 时写的备注，只有你看得到。最新的在最上面。") + '</h2><div id="ccRemStu" data-sid="' + esc(sid) + '"><div class="muted">载入中…</div></div>');
+  openSheet('<h2>' + esc(st.name) + " 的 Code 备注 " + tipI("你检查 Code 时写的备注，只有你看得到。最新的在最上面。") + '</h2><div id="ccRemStu" data-sid="' + esc(sid) + '"><div class="muted">载入中…</div></div>');
   var r = await sb.from("code_remarks").select("*").eq("student_id", sid).order("created_at", { ascending: false });
-  if (r.error) { var e = $("ccRemStu"); if (e) e.innerHTML = /code_remarks/.test(r.error.message || "") ? '<div class="muted">要先在 Supabase 跑 setup3t.sql</div>' : '<div class="err">' + esc(friendlyDbError(r.error)) + "</div>"; return; }
+  if (r.error) { var e = $("ccRemStu"); if (e && e.getAttribute("data-sid") === sid) e.innerHTML = /code_remarks/.test(r.error.message || "") ? '<div class="muted">要先在 Supabase 跑 setup3t.sql</div>' : '<div class="err">' + esc(friendlyDbError(r.error)) + "</div>"; return; }
   CC.rem["s:" + sid] = r.data || [];
   ccRemStudentDraw(sid);
 }
 function ccRemStudentDraw(sid) {
-  var box = $("ccRemStu"); if (!box) return;
+  var box = $("ccRemStu"); if (!box || box.getAttribute("data-sid") !== sid) return;   // 已经换看别的学生
   var L = CC.rem["s:" + sid] || [];
-  if (!L.length) { box.innerHTML = '<div class="muted">还没有备注。检查 Code 时，在 Code 下面的「📝 备注」写。</div>'; return; }
+  if (!L.length) { box.innerHTML = '<div class="muted">还没有备注。检查 Code 时，在 Code 下面的「备注」写。</div>'; return; }
   box.innerHTML = '<div class="cc-reml">' + L.map(function (r) {
     var sub = r.submission_id ? subById(r.submission_id) : null;
     return '<div class="cc-remw"><div class="cc-remwk"><b>' + esc(r.week || "") + "</b> · " + esc(r.task === "base" || r.task === "基础" ? "基础" : r.task || "") + (r.class_name ? ' <span class="muted">' + esc(r.class_name) + "</span>" : "") + '<span class="sp"></span>'
