@@ -27,7 +27,7 @@
   + ".detpg .stamp{display:inline-block;transform:rotate(-8deg);border:3px solid var(--ok);color:var(--ok);font-weight:900;padding:4px 14px;border-radius:10px;font-size:20px;letter-spacing:2px}"
   /* 接线 */
   + ".wirepg .bwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px}.wirepg .bwrap svg{min-width:820px}"
-  + ".wirepg svg.board{width:100%;height:auto;background:#060b16;border:1px solid var(--line);border-radius:16px;margin-top:10px;touch-action:manipulation}"
+  + ".wirepg svg.board{width:100%;height:auto;background:#eef1f7;border:1px solid var(--line);border-radius:16px;margin-top:10px;touch-action:manipulation}"
   + ".wirepg .hit,.wirepg .pp{cursor:pointer}.wirepg .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--ink3);margin-top:8px}.wirepg .legend i{display:inline-block;width:16px;height:6px;border-radius:3px;margin-right:4px;vertical-align:middle}"
   + ".wirepg .res{margin:0;padding-left:18px}.wirepg .res li{margin:4px 0}.wirepg .res .ok{color:var(--ok)}.wirepg .res .bad{color:var(--bad)}"
   + ".wtip{position:fixed;pointer-events:none;background:#0f172a;border:1px solid #22d3ee;color:#fff;font-weight:800;padding:6px 10px;border-radius:10px;font-size:14px;display:none;z-index:50}"
@@ -307,7 +307,7 @@ function wLayout() {
     y += 60;
   }
   var srcCard = src.filter(function (s) { return !s.part.rail; });
-  var laneTop = y + 14; y = laneTop + srcCard.length * 10 + 24;
+  var laneTop = y + 14, gap = 14; y = laneTop + srcCard.length * gap + 24;   // 线和线的距离：14 才分得开
   function lw(t) { var n = 0; String(t).split("").forEach(function (ch) { n += /[\u2E80-\uFFFF]/.test(ch) ? 13 : 8; }); return n; }
   var sps = cards.map(function (p) { return Math.max(44, Math.max.apply(null, p.pins.map(function (q) { return lw(q[0]); })) + 12); });
   var widths = cards.map(function (p, i) { return Math.max(150, p.pins.length * sps[i] + 30, lw(p.name) + 30); }), total = widths.reduce(function (a, b) { return a + b; }, 0) + (cards.length - 1) * 24;
@@ -321,10 +321,12 @@ function wLayout() {
   L.cards.forEach(function (c) {
     c.p.pins.forEach(function (pp, j) {
       var s = srcCard.filter(function (z) { return z.part === c.p && z.j === j; })[0];
-      L.pos[s.k] = [c.x + 15 + c.sp / 2 + j * c.sp, c.y]; L.lane[s.k] = laneTop + ci * 10; ci++;
+      L.pos[s.k] = [c.x + 15 + c.sp / 2 + j * c.sp, c.y]; L.lane[s.k] = laneTop + ci * gap; ci++;
     });
   });
   L.H = y + maxH + 20; L.sideX = bx1 + 26; L.topY = B.oy - 18;
+  // 从板子上面绕过去的线，零件越多绕得越高：上面要留够位置，不然会画出画面外
+  L.y0 = Math.min(0, L.topY - src.reduce(function (m, s) { return s.type === "pwr" ? m : Math.max(m, s.k); }, 0) * 10 - 12);
   WG.L = L; return L;
 }
 function wTarget(id) {
@@ -352,10 +354,10 @@ function wireSVG() {
   (WG.res || []).forEach(function (x) { st[x.key || x.pin] = x.ok ? "ok" : "bad"; });
   if (L.rail) {
     var R = L.rail;
-    s += '<rect x="' + R.x + '" y="' + R.y + '" width="' + R.w + '" height="46" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>';
+    s += '<rect x="' + R.x + '" y="' + R.y + '" width="' + R.w + '" height="46" rx="8" fill="#fff" stroke="#94a3b8"/>';
     s += '<line x1="' + (R.x + 26) + '" y1="' + (R.y + 4) + '" x2="' + (R.x + R.w - 10) + '" y2="' + (R.y + 4) + '" stroke="#ef4444" stroke-width="2"/><line x1="' + (R.x + 26) + '" y1="' + (R.y + 42) + '" x2="' + (R.x + R.w - 10) + '" y2="' + (R.y + 42) + '" stroke="#3b82f6" stroke-width="2"/>';
     s += '<text x="' + (R.x + 12) + '" y="' + (R.y + 17) + '" font-size="15" font-weight="900" fill="#ef4444">+</text><text x="' + (R.x + 12) + '" y="' + (R.y + 39) + '" font-size="15" font-weight="900" fill="#3b82f6">−</text>';
-    s += '<text x="' + (R.x + R.w / 2) + '" y="' + (R.y + 62) + '" text-anchor="middle" font-size="12" fill="#94a3b8">' + esc(cT("面包板电源轨：同一排的孔全部相通", "Breadboard power rail: holes in a row are connected")) + "</text>";
+    s += '<text x="' + (R.x + R.w / 2) + '" y="' + (R.y + 62) + '" text-anchor="middle" font-size="12" fill="#475569">' + esc(cT("面包板电源轨：同一排的孔全部相通", "Breadboard power rail: holes in a row are connected")) + "</text>";
   }
   L.cards.forEach(function (c) {
     var p = c.p;
@@ -383,13 +385,13 @@ function wireSVG() {
   L.holes.forEach(function (h) {
     var used = WG.w.some(function (w) { return w.to === h.id; });
     s += '<rect x="' + (h.x - 4) + '" y="' + (h.y - 4) + '" width="8" height="8" fill="' + (used ? "#fbbf24" : "#64748b") + '"/>';
-    if (glow) s += '<circle cx="' + h.x + '" cy="' + h.y + '" r="7" fill="none" stroke="#22d3ee" stroke-width="2" opacity=".6"/>';
+    if (glow) s += '<circle cx="' + h.x + '" cy="' + h.y + '" r="7" fill="none" stroke="#0891b2" stroke-width="2" opacity=".8"/>';
     s += '<circle class="hit" data-lab="' + esc(cT(h.lab === "+" ? "电源轨 +" : "电源轨 −", h.lab === "+" ? "Rail +" : "Rail −")) + '" cx="' + h.x + '" cy="' + h.y + '" r="9" fill="transparent" onclick="wPickB(\'' + h.id + '\')"/>';
   });
   L.src.forEach(function (sr) {
     var a = L.pos[sr.k], sel = WG.sel === sr.k, col = WC[sr.type] || "#facc15";
-    s += '<g class="pp" onclick="wPickP(' + sr.k + ')"><rect x="' + (a[0] - 10) + '" y="' + (a[1] - 10) + '" width="20" height="20" rx="4" fill="' + (sel ? "#fff" : "#222") + '" stroke="' + col + '" stroke-width="3"/><rect x="' + (a[0] - 3) + '" y="' + (a[1] - 3) + '" width="6" height="6" fill="#d4d4d8"/>';
-    if (sr.part.rail) s += '<text x="' + (a[0] - 16) + '" y="' + (a[1] + 5) + '" text-anchor="end" font-size="12" font-weight="800" fill="#cbd5e1">' + esc(sr.name) + "</text></g>";
+    s += '<g class="pp" onclick="wPickP(' + sr.k + ')"><rect x="' + (a[0] - 10) + '" y="' + (a[1] - 10) + '" width="20" height="20" rx="4" fill="' + (sel ? "#22d3ee" : "#222") + '" stroke="' + col + '" stroke-width="3"/><rect x="' + (a[0] - 3) + '" y="' + (a[1] - 3) + '" width="6" height="6" fill="#d4d4d8"/>';
+    if (sr.part.rail) s += '<text x="' + (a[0] - 16) + '" y="' + (a[1] + 5) + '" text-anchor="end" font-size="12" font-weight="800" fill="#334155">' + esc(sr.name) + "</text></g>";
     else s += '<text x="' + a[0] + '" y="' + (a[1] + 30) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">' + esc(sr.name) + "</text></g>";
   });
   return s;
@@ -405,7 +407,7 @@ function wireDraw() {
   h += '<div class="muted" style="font-size:15px">' + esc(sp[0].trim()) + "</div>";
   if (sp[1]) h += '<div class="msg hint" style="margin-top:8px;background:var(--panel2);border:1px solid var(--line)"><b>📋 ' + cT("任务单", "Task") + '</b><ul class="res" style="margin-top:4px">' + sp[1].replace(/。$/, "").split("；").map(function (t) { return "<li>" + esc(t.trim()) + "</li>"; }).join("") + "</ul></div>";
   h += '<div class="legend"><span><i style="background:#ef4444"></i>VCC</span><span><i style="background:#1f2937;outline:1px solid #64748b"></i>GND</span><span><i style="background:#facc15"></i>' + cT("讯号", "Signal") + '</span><span><i style="background:#22c55e"></i>SDA</span><span><i style="background:#3b82f6"></i>SCL</span></div>';
-  h += '<div class="bwrap"><svg class="board" viewBox="0 0 ' + Math.round(L.W) + " " + Math.round(L.H) + '">' + wireSVG() + "</svg></div>" + '<div class="muted" style="font-size:12px;margin-top:4px">' + cT("手机可以左右滑动看整块板子", "On phones, swipe sideways to see the whole board") + "</div>";
+  h += '<div class="bwrap"><svg class="board" viewBox="0 ' + Math.round(L.y0) + " " + Math.round(L.W) + " " + Math.round(L.H - L.y0) + '">' + wireSVG() + "</svg></div>" + '<div class="muted" style="font-size:12px;margin-top:4px">' + cT("手机可以左右滑动看整块板子", "On phones, swipe sideways to see the whole board") + "</div>";
   if (!WIRE.done) h += '<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn" onclick="wCheck()" ' + (WG.busy || WG.unconfirmed ? "disabled" : "") + ">✔ " + cT("检查接线", "Check") + '</button><button class="btn ghost" onclick="wUndo()">↶ ' + cT("拿掉最后一条", "Undo") + '</button><button class="btn ghost" onclick="wReset()">' + cT("重来", "Reset") + '</button><span class="sp"></span><span class="muted">' + (WG.sel === null ? cT("① 点零件的脚（下面）", "① Tap a part pin (below)") : cT("② 点板子或电源轨上要接的地方", "② Tap a board pin or rail hole")) + "</span></div>";
   h+='<div class="g4-wire-progress" role="status">'+cT("已连接 ","Connected ")+WG.w.length+" / "+L.src.length+'<div class="g4-meter"><i style="width:'+(L.src.length?Math.min(100,WG.w.length/L.src.length*100):0)+'%"></i></div></div>';
   if (WG.res) {
