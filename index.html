@@ -969,11 +969,6 @@ body.proj .pin,#qrace .pin,#projector .pin,.petwall .pin{display:none!important}
 
 
 
-/* V9.0 更多：一个面板、扁扁的列表（不要一项一张大卡 + 机器人） */
-body[data-p51-role=s] .p53-more{gap:0!important;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:4px 12px}
-body[data-p51-role=s] .p53-more button{border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;background:none!important;min-height:58px!important;padding:10px 2px!important;background-image:none!important}
-body[data-p51-role=s] .p53-more button:first-child{border-top:0!important}
-body[data-p51-role=s] .p53-more button::after,body[data-p51-role=s] .p53-more button::before{display:none!important}
 /* V9.0 列表面板（挑战页等）：每一项是扁扁一行，不再一项一张大卡 */
 body[data-p51-role=s] .sx-lh{display:flex;align-items:center;gap:8px;padding:0 2px 6px}
 body[data-p51-role=s] .sx-lh b{font-size:16px;flex:1}
@@ -1279,7 +1274,7 @@ html.dark .s2-warn{background:#3a3000;color:#ffe9a8;border-color:#7a6300}html.da
 @media (max-width:900px){.s2-cal .mc-grid{grid-auto-rows:56px}.s2-grid{grid-template-columns:1fr;gap:10px}.s2-left{display:contents}.s2-day{flex:none;order:1}.s2-cal{order:2}.s2-prog{order:3}.s2-time{order:4}.s2-head{gap:10px}.s2-tools{width:100%;flex-wrap:wrap}}
 #topbar{flex-wrap:nowrap!important}@media (max-width:520px){#topbar .ibtn:not(.v861-logout){width:40px!important;height:40px!important;min-width:40px!important;padding:0!important}#topbar .brand>span{font-size:15px;white-space:nowrap}#topbar .brand small{display:none}#topbar{gap:6px!important}}.chat-top{position:relative}.chat-top .chat-top-dot{display:none;position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--card,#fff)}.chat-top.has .chat-top-dot{display:block}
 </style>
-<link rel="stylesheet" href="ui-refresh.css?v=128">
+<link rel="stylesheet" href="ui-refresh.css?v=129">
 <!-- Version-paired navigation and icons: always load with this HTML, even with old cached base CSS. -->
 <style id="p51-critical">
 /* Phase 5.1: local, theme-aware line icons. Decorative; labels stay textual. */
@@ -1567,10 +1562,7 @@ body[data-p51-role=s] .st-step{padding-top:16px;border-top:1px solid var(--line)
 .p53-pagehead h1{margin:4px 0}
 #p53Resources [hidden],#p53FileEmpty[hidden]{display:none!important}
 .p53-code-actions{gap:10px;flex-wrap:wrap;padding:14px;margin:12px 0;background:var(--panel);border:1px solid var(--line);border-radius:16px}
-.p53-more{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-.p53-more button{min-width:0;overflow-wrap:anywhere;border-radius:16px}
-.p53-more .ui-glyph{color:var(--accent);margin-right:6px;vertical-align:middle}
-@media(min-width:760px){.p53-growth-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.p53-more{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:760px){.p53-growth-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:420px){.p53-avatar{width:34px;height:34px}.p53-who{padding:10px}.p53-today-next .sp{min-width:120px}.p53-today-next>.btn{width:100%}}
 /* ---------- 设定页（手机）：一层一层的分组列表 ---------- */
 .set-grp-h{font-size:13px;font-weight:800;color:var(--ink3);letter-spacing:.02em;margin:18px 6px 7px}
@@ -2153,11 +2145,20 @@ function stuNavActive(sp) {
   if (sp === "more" && ME && ME.finishing) return "take";
   return sp;
 }
-function stuMore() {
-  var it = [["chat", "message", studentText("问老师","Ask teacher"), studentText("有问题传讯息给老师，可以附 code 或照片","Message your teacher — attach code or a photo")], ["parent", "users", studentText("给家长看","For parents"), studentText("出席、每一课学了什么、作品照片","Attendance, lessons, work and photos")], ["files", "book", tx("nav_files"), t2("more_files_d")], ["code", "file", studentText("我的 Code","My Code"), studentText("保存的程序和提交记录","Saved code and submissions")], ["history", "chart", studentText("历年记录","Past years"), studentText("查看以前的学习记录","View previous learning records")], ["take", "box", t2("nav_take"), t2("more_take_d")], ["pin", "settings", studentText("改登入 PIN","Change login PIN"), studentText("换成你自己记得住的 6 位数字","Pick 6 digits you can remember")]];
-  $("app").innerHTML = whoHTML() + "<h1>⋯ " + esc(t2("more_h")) + '</h1><div class="actlist p53-more">'
-    + it.map(function (x) { var dt = typeof STU_DOTS === "object" && STU_DOTS[x[0]]; return '<button type="button" style="position:relative" onclick="' + (x[0] === "pin" ? "stuPinSheet()" : "go(\'#/s/" + x[0] + "\')") + '">' + uiIcon(x[1]) + " " + esc(x[2]) + (dt ? '<span class="segdot' + (typeof dt === "string" ? " d-" + dt : "") + '" style="top:12px;right:12px;width:10px;height:10px"></span>' : "") + "<small>" + esc(x[3]) + "</small></button>"; }).join("") + "</div>";
+function stuMoreRow(id, icon, title, state, act) {
+  return '<button type="button" class="smr"' + (id ? ' id="' + id + '"' : "") + ' onclick="' + act + '"><span class="a">' + uiIcon(icon) + '</span><span class="c"><b>' + esc(title) + "</b>" + state + '</span><span class="v" aria-hidden="true">›</span></button>';
 }
+function stuMoreTake() { return stuMoreRow("smTake", "box", studentText("作品带回家", "Take projects home"), typeof trMoreState === "function" && trMoreState() || "<small>" + esc(t2("more_take_d")) + "</small>", "go('#/s/take')"); }
+// 文件、我的 Code、历年：下面导航的「资源」「成长」就有，这里不重复放
+function stuMore() {
+  $("app").innerHTML = whoHTML() + "<h1>⋯ " + esc(t2("more_h")) + '</h1><div class="card smrs">'
+    + stuMoreRow("", "message", studentText("问老师", "Ask teacher"), STU_DOTS.chat ? stuDot("bad", studentText("老师回你了", "Your teacher replied")) : "<small>" + esc(studentText("有问题传讯息给老师，可以附 code 或照片", "Message your teacher — attach code or a photo")) + "</small>", "go('#/s/chat')")
+    + stuMoreTake()
+    + stuMoreRow("", "users", studentText("给家长看", "For parents"), "<small>" + esc(studentText("出席、每一课学了什么、作品照片", "Attendance, lessons, work and photos")) + "</small>", "go('#/s/parent')")
+    + stuMoreRow("", "lock", studentText("改登入 PIN", "Change login PIN"), "<small>" + esc(studentText("换成你自己记得住的 6 位数字", "Pick 6 digits you can remember")) + "</small>", "stuPinSheet()") + "</div>";
+  if (typeof trLoad === "function") trLoad().then(function () { var e = $("smTake"), h = stuMoreTake(); if (e && e.outerHTML !== h) e.outerHTML = h; });
+}
+function stuBackMore() { return ME && ME.finishing && /^#\/s\/take/.test(location.hash) ? "" : '<button type="button" class="st-back" onclick="go(\'#/s/more\')">‹ ' + esc(t2("more_h")) + "</button>"; }
 function stuPinSheet() {
   var T2 = function (zh, en) { return studentText(zh, en); };
   var b = openSheet("<h2>🔑 " + T2("改登入 PIN", "Change login PIN") + '</h2><div class="muted">' + T2("改了之后，下次登入就要用新的 PIN。老师那边看到的也会变成新的。", "Next time you log in, use the new PIN. Your teacher will see the new one too.") + "</div>"
@@ -3228,6 +3229,7 @@ async function refreshTeacher(quiet) {
   var ok = await loadTeacher();
   if (!quiet && ok) toast("✅ 刷新好了");
   if (ok) v55Net("ok-refreshed");
+  if (quiet && ok && location.hash === "#/t/chat") { paintNav("t", TEACHER_NAV, navActive(), navDots()); return ok; }   // 正在回学生讯息：不重画，那一页自己会读新的
   if (quiet && onLivePage()) return ok;
   if (ok || !document.querySelector("#modals .back")) route();   // V5.5：失败也重画一次，让「资料可能是旧的」的提示显示出来
   return ok;
@@ -5879,34 +5881,40 @@ async function stuTake() {
   if (ME.role === "student") { try { await clLoad(); } catch (e) {} try { await trLoad(true); } catch (e) {} }
   STU.th = r.data || { ok: false, error: r.error ? friendlyDbError(r.error) : "" };
   var j = STU.th, rt0 = j.ok ? ((LANG === "en" ? j.rule.rule_en : j.rule.rule) || "") : "";
-  var h = whoHTML() + "<h1>" + esc(t2("take_h")) + " " + (rt0 || (j.ok && j.allow_now) ? tipI((j.ok && j.allow_now ? esc(t2("take_sub")) + "<br>" : "") + (rt0 ? "📏 " + esc(rt0) : "")) : "") + "</h1>";
+  if (location.hash !== "#/s/take") return;   // 读到一半去了别页，不盖掉别页
+  var trOn = typeof TR === "object" && TR.s && (TR.s.rounds || []).length;   // 有成品化日期：每一次的作品都写在那一次下面
+  var tip = [j.ok && j.allow_now ? esc(t2("take_sub")) : "", esc(rt0), trOn ? esc(studentText("每次成品化前 3 个星期锁定，锁定前可以一直换。上一次锁定之后，就可以先选下一次。赠送作品不用选，也不占免费名额。", "Each pick locks 3 weeks before the finishing day; you can change it until then. Gift projects need no pick and don't use a free one.")) : ""].filter(Boolean).join("<br>");
+  var h = whoHTML() + stuBackMore() + "<h1>" + esc(t2("take_h")) + " " + (tip ? tipI(tip) : "") + "</h1>";
   if (!j.ok) { $("app").innerHTML = h + '<div class="card"><div class="err">' + esc(j.error || "") + "</div></div>"; return; }
 
-  var used = (j.records || []).filter(function (x) { return x.fee === "免费"; }).map(function (x) { return "<b>" + esc(x.week) + " " + esc(x.project) + "</b>"; }).join("、");
-  h += j.free_left <= 0 ? '<div class="card"><div class="err" style="margin:0">' + t2("free_used") + used + "<br>" + t2("free_used2") + "</div></div>"
-    : '<div class="card glow"><div class="okbox" style="margin:0">' + t2("free_left") + (used ? "<br>" + t2("used_on") + used : "") + "</div></div>";
+  var total = Math.max(1, Number(j.free_total) || 1), left = Math.max(0, j.free_left), slots = "";
+  for (var i = 0; i < Math.min(total, 6); i++) slots += i < total - left ? '<i class="u">' + uiIcon("box") + "</i>" : "<i></i>";
+  h += '<div class="card tkf"><b>' + esc(thFill(studentText("{P}免费 " + total + " 件", total + " free {P}"))) + '</b><span class="d" aria-hidden="true">' + slots + '</span><span class="n">' + esc(left ? studentText("还剩 " + left + " 件", left + " left") : studentText("用完了，再带要自费", "All used — more costs extra")) + "</span></div>";
   if (typeof trStudentHTML === "function") h += trStudentHTML();   // 成品化：每次选 1 件，前 3 周锁定
-  var trOn = typeof TR === "object" && TR.s && (TR.s.rounds || []).length;   // 有成品化轮次 → 旧的「这周的作品」不用了
-  if (!trOn) {
-  h += '<div class="card"><h2>' + t2("this_week") + '：<span class="mono" style="color:var(--accent)">' + esc(j.week) + "</span> " + esc(topicOf(j.level, j.week)) + "</h2>";
-  if (!j.allow_now) h += '<div class="row" style="margin:8px 0;gap:6px"><span class="pill">' + (LANG === "en" ? "Pick at finishing week" : "成品化周再挑") + "</span>" + tipI(t2("no_now")) + "</div>";
-  else if (!j.open) h += '<div class="empty">' + t2("not_open") + "</div>";
-  else if (j.current && (j.current.choice === "now" || j.current.choice === "picked")) h += '<div class="okbox">' + t2("chosen") + choiceText(j.current.choice) + "<br>" + t2("decided") + "</div>";
-  else if (j.allow_now) {
-    h += '<button class="file" style="width:100%;text-align:left;cursor:pointer;color:var(--ink)" onclick="chooseTake(\'now\')"><span class="fi">🏠</span><div class="sp"><b>' + t2("now_t") + '</b><div class="muted">' + (j.free_left <= 0 ? '<span style="color:var(--bad)">' + t2("now_paid") + "</span>" : t2("now_d")) + "</div></div></button>"
+  if (!trOn && j.allow_now) {
+    h += '<div class="card"><h2>' + t2("this_week") + '：<span class="mono" style="color:var(--accent)">' + esc(j.week) + "</span> " + esc(topicOf(j.level, j.week)) + "</h2>";
+    if (!j.open) h += '<div class="empty">' + t2("not_open") + "</div>";
+    else if (j.current && (j.current.choice === "now" || j.current.choice === "picked")) h += '<div class="okbox">' + t2("chosen") + choiceText(j.current.choice) + "<br>" + t2("decided") + "</div>";
+    else h += '<button class="file" style="width:100%;text-align:left;cursor:pointer;color:var(--ink)" onclick="chooseTake(\'now\')"><span class="fi">🏠</span><div class="sp"><b>' + t2("now_t") + '</b><div class="muted">' + (j.free_left <= 0 ? '<span style="color:var(--bad)">' + t2("now_paid") + "</span>" : t2("now_d")) + "</div></div></button>"
       + '<div class="row" style="margin-top:8px;gap:6px"><span class="muted">' + t2("later_t") + "</span>" + tipI(t2("later_d")) + "</div>";
-  } else h += '<div class="row" style="margin:8px 0;gap:6px"><span class="pill">' + (LANG === "en" ? "Pick at finishing week" : "成品化周再挑") + "</span>" + tipI(t2("no_now")) + "</div>";
-  h += "</div>";
+    h += "</div>";
   }
-  h += '<div class="sec">' + t2("list") + "</div>";
-  if (!(j.records || []).some(function (x) { return x.choice !== "later"; })) h += '<div class="card"><div class="empty">' + botArt(5) + t2("none") + "</div></div>";
-  (j.records || []).filter(function (x) { return x.choice !== "later"; }).forEach(function (x) {
-    var cls = x.choice === "now" ? "ok" : (x.choice === "picked" ? "acc" : "");
-    h += '<div class="file"><span class="mono" style="color:var(--accent);font-weight:800">' + esc(x.week) + '</span><div class="sp">' + esc(x.project) + '</div>' + clWeekBtns(x.week) + '<span class="pill ' + cls + '">' + choiceText(x.choice) + "</span>"
-      + (x.fee === "免费" ? '<span class="pill ok">' + t2("free") + "</span>" : (x.fee === "自费" ? '<span class="pill bad">' + t2("paid") + " · " + (x.paid ? t2("paid_ok") : t2("unpaid")) + "</span>" : "")) + "</div>";
-  });
+  // 纪录：上面每一次已经写了的不再列一次
+  var shown = {}; if (trOn) TR.s.rounds.forEach(function (x) { if (x.pick) shown[x.pick.id] = 1; (x.extras || []).forEach(function (e) { shown[e.id] = 1; }); });
+  var rest = (j.records || []).filter(function (x) { return x.choice !== "later" && !shown[x.id]; });
+  if (rest.length) h += '<div class="card tkr"><div class="tkh"><h2>' + t2("list") + "</h2></div>" + rest.map(function (x) {
+    return tkRow(x.week, esc(x.project) + (x.fee === "自费" ? "<em>" + t2("paid") + " · " + (x.paid ? t2("paid_ok") : t2("unpaid")) + "</em>" : "<small>" + choiceText(x.choice) + "</small>"), trCodeBtn(x.week, x.level));
+  }).join("") + "</div>";
   $("app").innerHTML = thFill(h);
 }
+function tkRow(w, t, b) { return '<div class="tkw"><span class="wk">' + esc(w) + '</span><span class="t">' + t + '</span><span class="bs">' + (b || "") + "</span></div>"; }
+// 那一课交过的 Code：一份直接打开，几份先列出来
+function trCodeSubs(w, lv) { return ((CL.lib || {}).subs || []).filter(function (x) { return x.week === w && (!x.level || x.level === (lv || ME.level)); }); }
+function trCodeBtn(w, lv) {
+  var n = trCodeSubs(w, lv); if (!n.length) return "";
+  return '<button type="button" class="btn ghost sm" onclick="' + (n.length === 1 ? "clOpenSub(" + jsq(n[0].id) : "trCodes(" + jsq(w) + "," + jsq(lv || "")) + ')">' + esc(studentText("看 Code", "Code")) + "</button>";
+}
+function trCodes(w, lv) { openSheet("<h2>" + esc(w) + " Code</h2>" + trCodeSubs(w, lv).map(function (x) { return '<button type="button" class="btn ghost wide" style="margin-top:8px" onclick="clOpenSub(' + jsq(x.id) + ')">' + esc(taskLabelS(x.task)) + "</button>"; }).join("")); }
 async function chooseTake(choice) {
   if (choice === "now" && STU.th.free_left <= 0 && !await ask({ title: "?", text: thFill(t2("confirm_paid")), yes: tx("yes"), no: tx("cancel") })) return;
   var r = await sb.rpc("takehome_choose", { p_choice: choice, p_project: topicOf(ME.level, ME.class_week) });
@@ -7103,12 +7111,6 @@ async function clDelete(id) {
   if (r.error) { alertBox(friendlyDbError(r.error)); return; }
   clRemove(r.data.drop); closeSheets(); await stuCode();
 }
-// 带回家页：那一周交过的作业 → 按钮
-function clWeekBtns(w) {
-  var s = ((CL.lib || {}).subs || []).filter(function (x) { return x.week === w; });
-  return s.map(function (x) { return '<button class="btn ghost sm" onclick="clOpenSub(' + jsq(x.id) + ')" title="' + esc(t4("tab_code")) + '">' + kindIcon(x.kind) + " " + esc(taskLabelS(x.task)) + "</button>"; }).join("");
-}
-
 // 拖文件进来：在「我的 Code」= 上传；在「交 Code」= .ino 填进框、.mblock 选文件、照片加进去
 var DRAGN = 0;
 function dropTarget() { if (!ME || ME.role !== "student") return ""; if (/^#\/s\/code/.test(location.hash)) return "code"; return $("sKindBox") ? "submit" : ""; }
@@ -7251,7 +7253,7 @@ document.documentElement.lang = LANG === "en" ? "en" : "zh";
 sb.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_OUT" && ME && !LOGGING_OUT) { LOGGING_OUT = true; finishLogout(""); } });
 document.addEventListener("visibilitychange", function () {
   if (document.visibilityState !== "visible" || !ME || LOGGING_OUT || STU.busy) return;
-  if (ME.role === "student" || ME.role === "demo") { if (idleTooLong()) { logout(tx("idle_out")); return; } if ($("sCode")) saveDraft(); var epoch = SESSION_EPOCH; refreshMe().then(function () { if (sessionAlive(epoch) && !STU.busy) return loadStudent(); }).then(function () { if (sessionAlive(epoch) && !STU.busy && !onLivePage() && !/^#\/s\/pet/.test(location.hash)) route(); }).catch(function (e) { if (sessionAlive(epoch)) toast(friendlyDbError(e), true); }); }
+  if (ME.role === "student" || ME.role === "demo") { if (idleTooLong()) { logout(tx("idle_out")); return; } if ($("sCode")) saveDraft(); var epoch = SESSION_EPOCH; refreshMe().then(function () { if (sessionAlive(epoch) && !STU.busy) return loadStudent(); }).then(function () { if (sessionAlive(epoch) && !STU.busy && !onLivePage() && !/^#\/s\/(pet|chat)/.test(location.hash)) route(); }).catch(function (e) { if (sessionAlive(epoch)) toast(friendlyDbError(e), true); }); }
   if (ME.role === "teacher" && T && Date.now() - (T.loadedAt || 0) > 5 * 60 * 1000 && !document.querySelector("#modals .back")) { sb.rpc("teacher_ping").then(function () {}); refreshTeacher(true); }
 });
 /* ---------- V5.5：网络状态横条（断线时一直显示，不是一闪而过的提示） ----------

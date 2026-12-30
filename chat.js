@@ -4,7 +4,7 @@
    · 讯息、附档都不能删；晚上 8 点到早上 8 点学生会看到「老师明天才会回」
    · 附档：.ino / .mblock / 照片 / 从我的 Code 挑一份；放在 chat-files（没有删除权限）
    ================================================================= */
-var CHAT = { msgs: [], inbox: [], sid: "", poll: null, busy: false, unreadAt: 0 };
+var CHAT = { msgs: [], inbox: [], sid: "", poll: null, busy: false, unreadAt: 0, key: "", drafts: {}, file: null, lib: null };
 var CHAT_B = "chat-files";
 
 function chatKindOf(name) { var n = String(name || "").toLowerCase(); return /\.ino$|\.txt$|\.c$|\.cpp$|\.h$/.test(n) ? "ino" : /\.mblock$|\.sb3$/.test(n) ? "mblock" : /\.(jpe?g|png|webp|gif|heic)$/.test(n) ? "photo" : "other"; }
@@ -21,20 +21,35 @@ function chatBubbles(msgs, meTeacher) {
   return msgs.map(function (m) {
     var mine = meTeacher ? m.from_teacher : !m.from_teacher, day = chatTime(m.created_at).slice(0, 5), sep = "";
     if (day !== last) { sep = '<div class="chat-day">' + day + "</div>"; last = day; }
-    var file = m.file_path ? '<button type="button" class="chat-file" onclick="chatOpenFile(' + jsq(m.file_path) + "," + jsq(m.file_name || "") + "," + jsq(m.file_kind || "") + ')">' + (m.file_kind === "photo" ? "🖼️" : m.file_kind === "mblock" ? "🧩" : m.file_kind === "ino" ? "📄" : "📎") + " " + esc(m.file_name || "档案") + "</button>" : "";
+    var file = m.file_path ? '<button type="button" class="chat-file" onclick="chatOpenFile(' + jsq(m.file_path) + "," + jsq(m.file_name || "") + "," + jsq(m.file_kind || "") + ')">' + chatFileIcon(m.file_kind) + "<span>" + esc(m.file_name || studentText("档案", "File")) + "</span></button>" : "";
     return sep + '<div class="chat-b ' + (mine ? "me" : "them") + '"><div class="chat-bb">' + (m.body ? '<div class="chat-tx">' + esc(m.body) + "</div>" : "") + file + '<small>' + chatTime(m.created_at).slice(6) + (mine && meTeacher && m.read_at ? " · 看过了" : "") + "</small></div></div>";
   }).join("");
 }
+function chatFileIcon(kind) { return uiIcon(kind === "photo" ? "camera" : kind === "mblock" ? "puzzle" : "file"); }
+// 打到一半的字按「跟谁讲」分开记；换一个学生，选好的附档就放掉（以前会跟着传给下一个学生）
+function chatKey(teacher) { return teacher ? "t|" + CHAT.sid : "s|" + (ME && ME.id); }
 function chatComposer(teacher) {
-  return '<div class="chat-comp"><textarea id="chatIn" rows="2" maxlength="2000" placeholder="' + esc(teacher ? "回覆……" : studentText("写给老师……", "Write to your teacher…")) + '"></textarea>'
-    + '<div class="chat-acts"><label class="btn ghost sm chat-up">📎 ' + (teacher ? "附档" : studentText("附档", "Attach")) + '<input type="file" id="chatFile" hidden accept=".ino,.txt,.c,.cpp,.h,.mblock,.sb3,image/*"></label>'
-    + (teacher ? "" : '<button type="button" class="btn ghost sm" onclick="chatPickLib()">💾 ' + studentText("从我的 Code 挑", "From My Code") + "</button>")
-    + '<span id="chatPicked" class="muted"></span><span class="sp" style="flex:1"></span><button type="button" class="btn sm" id="chatSend" onclick="chatSend(' + (teacher ? "true" : "false") + ')">' + (teacher ? "传送" : studentText("传送", "Send")) + "</button></div></div>";
+  var k = chatKey(teacher); if (CHAT.key !== k) { CHAT.key = k; CHAT.file = null; CHAT.lib = null; }
+  return '<div class="chat-comp"><div id="chatPicked"></div><textarea id="chatIn" rows="1" maxlength="2000" aria-label="' + esc(teacher ? "回覆" : studentText("写给老师", "Write to your teacher")) + '" placeholder="' + esc(teacher ? "回覆……" : studentText("写给老师……", "Write to your teacher…")) + '">' + esc(CHAT.drafts[k] || "") + '</textarea>'
+    + '<div class="chat-acts"><label class="btn ghost sm chat-up" tabindex="0" role="button" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click()}">' + uiIcon("plus") + (teacher ? "附档" : studentText("附档", "Attach")) + '<input type="file" id="chatFile" hidden accept=".ino,.txt,.c,.cpp,.h,.mblock,.sb3,image/*"></label>'
+    + (teacher ? "" : '<button type="button" class="btn ghost sm" onclick="chatPickLib()">' + uiIcon("save") + studentText("我的 Code", "My Code") + "</button>")
+    + '<span class="sp" style="flex:1"></span><button type="button" class="btn sm" id="chatSend" onclick="chatSend(' + (teacher ? "true" : "false") + ')">' + (teacher ? "传送" : studentText("传送", "Send")) + "</button></div></div>";
 }
 function chatHookFile() {
-  var f = $("chatFile"); if (!f) return;
-  f.onchange = function () { CHAT.file = f.files && f.files[0] || null; CHAT.lib = null; var p = $("chatPicked"); if (p) p.textContent = CHAT.file ? "📎 " + CHAT.file.name : ""; };
+  var f = $("chatFile"), t = $("chatIn"), k = CHAT.key; if (!f || !t) return;
+  f.onchange = function () { if (!f.files || !f.files[0]) return; CHAT.file = f.files[0]; CHAT.lib = null; chatChip(); };
+  t.oninput = function () { CHAT.drafts[k] = t.value; chatGrow(); };
+  chatChip(); chatGrow();
 }
+function chatGrow() { var t = $("chatIn"); if (!t) return; t.style.height = "auto"; t.style.height = Math.min(132, Math.max(48, t.scrollHeight + 2)) + "px"; chatFit(); }
+// 选好的附档：写出来，按 ✕ 拿掉
+function chatChip() {
+  var p = $("chatPicked"), f = $("chatFile"), a = CHAT.file ? { name: CHAT.file.name, kind: chatKindOf(CHAT.file.name) } : CHAT.lib; if (!p) return;
+  if (f) f.value = "";   // 同一个文件再选一次也要有反应
+  p.innerHTML = a ? '<span class="chat-chip">' + chatFileIcon(a.kind) + "<b>" + esc(a.name) + '</b><button type="button" onclick="chatUnpick()" aria-label="' + esc(ME && ME.role === "teacher" ? "拿掉附档" : studentText("拿掉附档", "Remove attachment")) + '">' + uiIcon("close") + "</button></span>" : "";
+  chatFit();
+}
+function chatUnpick() { CHAT.file = null; CHAT.lib = null; chatChip(); }
 async function chatUpload(sid, teacher) {
   var name, blob, kind;
   if (CHAT.file) {
@@ -54,7 +69,7 @@ async function chatUpload(sid, teacher) {
 }
 async function chatSend(teacher) {
   if (CHAT.busy) return;
-  var t = $("chatIn"), body = t ? t.value.trim() : "", sid = teacher ? CHAT.sid : (ME && ME.id);
+  var t = $("chatIn"), body = t ? t.value.trim() : "", sid = teacher ? CHAT.sid : (ME && ME.id), key = CHAT.key;
   if (!body && !CHAT.file && !CHAT.lib) return;
   CHAT.busy = true; var btn = $("chatSend"); if (btn) btn.disabled = true;
   try {
@@ -63,7 +78,8 @@ async function chatSend(teacher) {
                     : await sb.rpc("chat_send", { p_body: body, p_file_path: up && up.path, p_file_name: up && up.name, p_kind: up && up.kind });
     if (r.error) throw r.error;
     if (r.data && r.data.ok === false) throw new Error(r.data.error);
-    CHAT.file = null; CHAT.lib = null; if (t) t.value = "";
+    delete CHAT.drafts[key]; if (t) t.value = "";
+    if (CHAT.key === key) { chatUnpick(); chatGrow(); }
     if (teacher) await chatThreadLoad(true); else await chatMyLoad(true);
   } catch (e) {
     toast((/chat_|chat-files/.test(String(e && e.message)) ? "还没跑 setup_v9_chat.sql：" : "") + friendlyDbError(e), true);
@@ -73,8 +89,8 @@ async function chatSend(teacher) {
 /* ---------- 学生 ---------- */
 async function stuChat() {
   if (!ME || ME.role !== "student") { $("app").innerHTML = '<div class="card">' + emptyState("none", studentText("体验班不能用", "Not available for trial classes"), "") + "</div>"; return; }
-  $("app").innerHTML = whoHTML() + '<div class="sx-title"><h1>💬 ' + studentText("问老师", "Ask teacher") + " " + tipI(studentText("只有你跟老师看得到。讯息传了就不能删。作业还是要用「交 Code」交，这里是问问题用的。", "Only you and your teacher can see this. Messages can't be deleted. Hand in homework with Submit — this is for questions.")) + "</h1></div>"
-    + (chatNight() ? '<div class="chat-night">🌙 ' + studentText("老师晚上 8 点后不回讯息，你可以先传，老师明天会回你。", "Your teacher doesn't reply after 8 pm. Send it anyway — you'll get a reply tomorrow.") + "</div>" : "")
+  $("app").innerHTML = whoHTML() + stuBackMore() + '<div class="sx-title"><h1>💬 ' + studentText("问老师", "Ask teacher") + " " + tipI(studentText("只有你跟老师看得到。讯息传了就不能删。作业还是要用「交 Code」交，这里是问问题用的。", "Only you and your teacher can see this. Messages can't be deleted. Hand in homework with Submit — this is for questions.")) + "</h1></div>"
+    + (chatNight() ? '<div class="chat-night">' + uiIcon("moon") + "<span>" + studentText("老师晚上 8 点后不回讯息，你可以先传，老师明天会回你。", "Your teacher doesn't reply after 8 pm. Send it anyway — you'll get a reply tomorrow.") + "</span></div>" : "")
     + '<section class="sx-panel chat-panel"><div id="chatList" class="chat-list"><div class="loading"><i></i><i></i><i></i></div></div>' + chatComposer(false) + "</section>";
   chatHookFile(); chatFit();
   await chatMyLoad(true);
@@ -84,7 +100,9 @@ async function stuChat() {
 function chatFit() {
   var l = $("chatList"), c = document.querySelector(".chat-panel .chat-comp"), n = $("nav"); if (!l || !c || location.hash !== "#/s/chat") return;
   var r = n ? n.getBoundingClientRect() : null, nb = r && r.height && r.width > innerWidth * 0.6 && r.bottom >= innerHeight - 2 ? innerHeight - r.top : 0;
+  var end = l.scrollHeight - l.scrollTop - l.clientHeight < 30;
   l.style.height = Math.max(180, Math.min(520, innerHeight - (l.getBoundingClientRect().top + window.scrollY) - c.offsetHeight - nb - 14)) + "px";
+  if (end) l.scrollTop = l.scrollHeight;   // 本来看着最新一句，高度变了还是看着最新一句
 }
 window.addEventListener("resize", chatFit);
 async function chatMyLoad(scroll) {
@@ -103,17 +121,18 @@ async function chatPickLib() {
   if (!L && typeof clLoad === "function") { try { L = await clLoad(); } catch (e) {} }
   var files = ((L && L.files) || []).filter(function (f) { return f.kind !== "photo"; });
   if (!files.length) { toast(studentText("你的「我的 Code」还没有存东西", "Nothing saved in My Code yet")); return; }
-  var b = openSheet("<h2>💾 " + studentText("从我的 Code 挑一份", "Pick from My Code") + '</h2><div class="llist">' + files.map(function (f, i) {
+  var b = openSheet("<h2>" + studentText("从我的 Code 挑一份", "Pick from My Code") + '</h2><div class="llist">' + files.map(function (f, i) {
     return '<button type="button" class="lrow clrow" data-i="' + i + '"><span class="fi">' + (typeof kindIcon === "function" ? kindIcon(f.kind) : "📄") + '</span><span class="sp"><b>' + esc(f.title) + "</b></span></button>";
   }).join("") + "</div>");
   b.querySelectorAll("[data-i]").forEach(function (btn) {
     btn.onclick = async function () {
-      var f = files[+btn.getAttribute("data-i")];
+      var f = files[+btn.getAttribute("data-i")], k = CHAT.key;
       try {
         var blob = f.kind === "ino" ? new Blob([f.code || ""], { type: "text/plain" }) : (f.file_path ? await clBlob(f.file_path) : null);
-        if (!blob) throw new Error("读不到");
+        if (!blob) throw new Error(studentText("读不到这一份", "Couldn't read this file"));
+        if (CHAT.key !== k) return;
         CHAT.lib = { name: f.title + (f.kind === "mblock" ? ".mblock" : ".ino"), kind: f.kind === "mblock" ? "mblock" : "ino", blob: blob }; CHAT.file = null;
-        var p = $("chatPicked"); if (p) p.textContent = "💾 " + CHAT.lib.name;
+        chatChip();
         closeSheets();
       } catch (e) { toast(friendlyDbError(e), true); }
     };
@@ -121,8 +140,9 @@ async function chatPickLib() {
 }
 function chatStuDots() {
   if (typeof STU_DOTS !== "object") return;
-  STU_DOTS.more = STU_DOTS.chat ? "red" : STU_DOTS.more === "red" && !STU_DOTS.chat ? false : STU_DOTS.more;
+  STU_DOTS.more = STU_DOTS.chat ? "red" : STU_DOTS.take || false;   // 看完讯息，带回家那个点还在
   if (typeof paintNav === "function" && typeof studentNav === "function" && /^#\/s\//.test(location.hash)) paintNav("s", studentNav(), stuNavActive(location.hash.split("/")[2] || "submit"), STU_DOTS);
+  if (location.hash === "#/s/more" && typeof stuMore === "function") stuMore();
 }
 
 /* ---------- 老师 ---------- */
@@ -151,15 +171,15 @@ async function chatOpen(sid) {
   CHAT.sid = sid; CHAT.tsig = "";
   document.querySelectorAll(".chat-row").forEach(function (b) { b.classList.toggle("on", b.getAttribute("onclick").indexOf(sid) >= 0); });
   var s = typeof findStudent === "function" ? findStudent(sid) : null, el = $("chatThread"); if (!el) return;
-  el.innerHTML = '<div class="chat-th"><button type="button" class="btn ghost sm chat-back" onclick="CHAT.sid=\'\';pageChat()">‹</button><b>' + esc(s ? s.name : "") + '</b>' + (s ? ' <span class="lvl">' + esc(s.level) + '</span><span class="sp" style="flex:1"></span><button type="button" class="btn ghost sm" onclick="openStudent(' + jsq(sid) + ')">👤 学生资料</button>' : "") + '</div><div id="chatList" class="chat-list"><div class="loading"><i></i><i></i><i></i></div></div>' + chatComposer(true);
+  el.innerHTML = '<div class="chat-th"><button type="button" class="btn ghost sm chat-back" onclick="CHAT.sid=\'\';pageChat()">‹</button><b>' + esc(s ? s.name : "") + '</b>' + (s ? ' <span class="lvl">' + esc(s.level) + '</span><span class="sp" style="flex:1"></span><button type="button" class="btn ghost sm" onclick="openStudent(' + jsq(sid) + ')">' + uiIcon("user") + '学生资料</button>' : "") + '</div><div id="chatList" class="chat-list"><div class="loading"><i></i><i></i><i></i></div></div>' + chatComposer(true);
   document.querySelector(".chat-t").classList.add("open");
   chatHookFile();
   await chatThreadLoad(true);
   chatInboxLoad();
 }
 async function chatThreadLoad(scroll) {
-  if (!CHAT.sid) return;
-  var r = await sb.rpc("chat_thread", { p_student: CHAT.sid }), el = $("chatList"); if (!el) return;
+  var sid = CHAT.sid; if (!sid) return;
+  var r = await sb.rpc("chat_thread", { p_student: sid }), el = $("chatList"); if (!el || CHAT.sid !== sid) return;   // 换了学生：慢回来的不要写到别人那里
   if (r.error || !r.data) return;
   var sig = JSON.stringify(r.data.msgs.map(function (m) { return m.id + (m.read_at ? 1 : 0); }));
   if (sig === CHAT.tsig && !scroll) return;
@@ -203,13 +223,14 @@ setTimeout(chatUnreadTick, 4000);
     + ".chat-day{align-self:center;font-size:11px;color:var(--ink3);background:var(--panel);border-radius:99px;padding:1px 10px;margin:6px 0}"
     + ".chat-b{display:flex}.chat-b.me{justify-content:flex-end}"
     + ".chat-bb{max-width:78%;border-radius:16px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px}"
-    + ".chat-b.me .chat-bb{background:var(--accent);color:#fff;border-color:transparent}"
+    + ".chat-b.me .chat-bb{background:var(--accent);color:var(--accent-ink);border-color:transparent}"
     + ".chat-tx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.5}"
-    + ".chat-bb small{font-size:10.5px;opacity:.7;align-self:flex-end}"
-    + ".chat-file{border:1px solid currentColor;background:none;color:inherit;border-radius:10px;padding:5px 9px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-align:left}"
-    + ".chat-comp{border-top:1px solid var(--line);padding:10px;background:var(--panel)}.chat-comp textarea{margin:0;min-height:44px;resize:vertical}"
-    + ".chat-acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}.chat-up{cursor:pointer}"
-    + ".chat-night{background:#fef3c7;color:#92400e;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;margin-bottom:10px}"
+    + ".chat-bb small{font-size:11.5px;opacity:.85;align-self:flex-end}"
+    + ".chat-file{border:1px solid currentColor;background:none;color:inherit;border-radius:10px;padding:5px 10px;min-height:40px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-align:left;display:inline-flex;align-items:center;gap:7px;max-width:100%}.chat-file span:last-child{min-width:0;overflow-wrap:anywhere}.chat-file .ui-glyph{width:17px;height:17px;flex:none}"
+    + ".chat-comp{border-top:1px solid var(--line);padding:10px;background:var(--panel)}.chat-comp textarea{margin:0;min-height:48px;height:48px;resize:none;border-radius:14px;line-height:1.45}"
+    + ".chat-acts{display:flex;gap:8px;align-items:center;margin-top:8px}.chat-acts .btn{min-height:44px;margin:0;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}.chat-acts .ui-glyph{width:18px;height:18px;flex:none}.chat-up{cursor:pointer}@media(max-width:359px){.chat-acts{gap:6px}.chat-acts .btn{padding-left:10px;padding-right:10px;gap:5px}}"
+    + ".chat-chip{display:inline-flex;align-items:center;gap:8px;max-width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:3px 3px 3px 12px;margin-bottom:8px;font-size:13px}.chat-chip b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chat-chip .ui-glyph{width:16px;height:16px;flex:none}.chat-chip button{all:unset;cursor:pointer;width:40px;height:40px;border-radius:9px;display:grid;place-items:center;flex:none}.chat-chip button:hover{background:var(--panel2)}.chat-chip button:focus-visible{outline:2px solid var(--accent)}"
+    + ".chat-night{display:flex;align-items:center;gap:8px;background:#fef3c7;color:#92400e;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;margin-bottom:10px}.chat-night .ui-glyph{width:18px;height:18px;flex:none}"
     + ".chat-t{display:grid;grid-template-columns:minmax(220px,320px) minmax(0,1fr);gap:12px;align-items:start}"
     + ".chat-inbox{padding:6px!important;max-height:70vh;overflow-y:auto}.chat-thread{padding:0!important;overflow:hidden}"
     + ".chat-row{display:flex;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:12px;padding:10px;cursor:pointer;color:var(--ink);font:inherit}"

@@ -659,7 +659,7 @@ async function stuParent() {
   var r = await sb.rpc("my_parent_view");
   if (location.hash !== "#/s/parent") return;
   if (r.error || !r.data || !r.data.ok) {
-    app.innerHTML = whoHTML() + '<div class="card">' + emptyState("error", en ? "Couldn't load" : "载入不了", esc(r.error && /my_parent_view/.test(r.error.message || "") ? (en ? "Ask your teacher to run setup_v899_parent_view.sql." : "请老师跑 setup_v899_parent_view.sql。") : (r.data && r.data.error) || friendlyDbError(r.error || {}))) + "</div>";
+    app.innerHTML = whoHTML() + stuBackMore() + '<div class="card">' + emptyState("error", en ? "Couldn't load" : "载入不了", esc(r.error && /my_parent_view/.test(r.error.message || "") ? (en ? "Ask your teacher to run setup_v899_parent_view.sql." : "请老师跑 setup_v899_parent_view.sql。") : (r.data && r.data.error) || friendlyDbError(r.error || {}))) + "</div>";
     return;
   }
   PV.d = r.data; if (!PV.lang) PV.lang = en ? "en" : "zh";
@@ -684,13 +684,13 @@ function pvDraw() {
   var D = PV.d, wk = pvWeeks(PV.m), en = LANG === "en";
   var d = { name: D.name, level: D.level, cls: D.cls, month: PV.m, total: wk.length, present: wk.filter(function (x) { return isPresent(x.att); }).length, weeks: wk, teacher: CFG.TEACHER_NAME || "" };
   var ms = pvMonths();
-  var bar = '<div class="pv-bar"><select aria-label="' + (en ? "Month" : "月份") + '" onchange="PV.m=this.value;pvDraw()">' + (ms.length ? ms : [PV.m]).map(function (m) { return '<option value="' + m + '"' + (m === PV.m ? " selected" : "") + ">" + esc(repMonthLabel(m, PV.lang)) + "</option>"; }).join("") + "</select>"
+  var bar = '<div class="pv-bar">' + stuBackMore() + '<select aria-label="' + (en ? "Month" : "月份") + '" onchange="PV.m=this.value;pvDraw()">' + (ms.length ? ms : [PV.m]).map(function (m) { return '<option value="' + m + '"' + (m === PV.m ? " selected" : "") + ">" + esc(repMonthLabel(m, PV.lang)) + "</option>"; }).join("") + "</select>"
     + '<div class="seg">' + REP_LANGS.map(function (l) { return '<button type="button" class="' + (PV.lang === l[0] ? "on" : "") + '" onclick="PV.lang=\'' + l[0] + '\';pvDraw()">' + l[1] + "</button>"; }).join("") + "</div></div>";
   var body = wk.length ? pvWithSkills(repRender(d, "", PV.lang), (D.words || {})[PV.m] || "", d) : '<div class="card">' + emptyState("bot2", en ? "No classes this month yet" : "这个月还没有上课", en ? "Pick another month above." : "可以在上面换别的月份。") + "</div>";
   $("app").innerHTML = '<div class="pv">' + bar + body + "</div>";
   var root = $("app").querySelector(".pv"); if (root && wk.length) repFillPhotos(root);
 }
-(function () { var st = document.createElement("style"); st.textContent = ".pv .rp{--rp-acc:#6554ba;--rp-acc2:#8471d8}.pv .rp-hd{background:#5b4bb0;background-image:radial-gradient(420px 220px at 100% 0%,#7f6dd6,transparent 70%);color:#fff}.pv .rp-hd small{color:#e9e4ff}.pv .rp-hd .lv{color:#fff;border-color:rgba(255,255,255,.6)}.pv .rp-dot:is(.ok,.late,.make){background:#f3f0fd;border-color:#d3caf5;color:#5546a8}.pv .rp-learn{background:#f6f4fe;border-color:#dcd5f8}.pv .rp-learn b{color:#5546a8}.pv .rp-sum.no{display:none}.pv-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 12px}.pv-bar select{width:auto;flex:1;min-width:150px;margin:0}.pv-bar .seg{margin:0}"; document.head.appendChild(st); })();
+(function () { var st = document.createElement("style"); st.textContent = ".pv .rp{--rp-acc:#6554ba;--rp-acc2:#8471d8}.pv .rp-hd{background:#5b4bb0;background-image:radial-gradient(420px 220px at 100% 0%,#7f6dd6,transparent 70%);color:#fff}.pv .rp-hd small{color:#e9e4ff}.pv .rp-hd .lv{color:#fff;border-color:rgba(255,255,255,.6)}.pv .rp-dot:is(.ok,.late,.make){background:#f3f0fd;border-color:#d3caf5;color:#5546a8}.pv .rp-learn{background:#f6f4fe;border-color:#dcd5f8}.pv .rp-learn b{color:#5546a8}.pv .rp-sum.no{display:none}.pv-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;max-width:720px;margin:0 auto 12px}.pv-bar .st-back{grid-column:1/-1;justify-self:start}.pv-bar select{width:100%;max-width:180px;min-height:46px;margin:0}.pv-bar .seg{margin:0}.pv-bar .seg button{min-height:40px;min-width:46px}@media(max-width:379px){.pv-bar select{padding-left:10px;padding-right:4px;font-size:15px}.pv-bar .seg button{padding-left:9px;padding-right:9px}}@media(max-width:339px){.pv-bar{grid-template-columns:minmax(0,1fr)}.pv-bar select{max-width:none}.pv-bar .seg{justify-self:start}}"; document.head.appendChild(st); })();
 
 // 宠物技能：只放「学会了什么」，不放答错、快忘了
 function pvSkillName(level, w) { return String(topicOf(level, w) || w).replace(/[（(]前段[）)]/, "").replace(/【[^】]*】/g, "").trim(); }
