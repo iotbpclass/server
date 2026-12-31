@@ -2301,3 +2301,6 @@ html.dark .sheet .btn.red{background:#c53030;color:#fff}
 .card>.es{padding:34px 14px}.card>.es .bot-art{margin-bottom:4px}
 @media screen and (min-width:1000px){body.p51-nav:not(.playing):not(.proj):not(.printpage) .v55-net{margin-left:var(--p51-rail)}}
 .sheet .acts.sh-in{justify-content:flex-end}.sh-in>.btn{min-height:46px;margin:0;justify-content:center;text-align:center}.sh-in>.btn.ghost{order:-1}@media(max-width:719px){.sh-in>.btn{flex:1 1 0;min-width:max-content}}
+
+.inv-un{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--panel2,#fafbfd);color:var(--ink);padding:11px 14px;margin-top:6px;min-height:44px;cursor:pointer;font:inherit}.inv-un b{font-size:14.5px}.inv-un span{font-size:12.5px;color:var(--muted)}.inv-un:hover{border-color:var(--accent)}
+@media (max-width:1000px){.qa-l.al-l:has(>.t2-m+.t2-m){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}.qa-l.al-l>.t2-m{margin:0!important}}
