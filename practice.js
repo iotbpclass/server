@@ -32,21 +32,29 @@
   document.head.appendChild(s);
 })();
 
-var PR = { data: null, cid: "", week: "", view: null, timer: null };
+var PR = { data: null, cid: "", week: "", view: null, timer: null, draft: {}, busy: {}, epoch: -1 };
+
+// 还没交的字先记着：交别的题、换语言、去别页再回来都还在。换人登入就清掉
+function prDraft() {
+  var e = typeof SESSION_EPOCH !== "undefined" ? SESSION_EPOCH : 0;
+  if (PR.epoch !== e) { PR.epoch = e; PR.draft = {}; PR.busy = {}; }
+  return PR.draft;
+}
+function prKeep(el) { var d = prDraft(), k = el.dataset.q; (d[k] = d[k] || {})[el.dataset.i] = el.value; prGrow(el); }
 
 function prT(zh, en) { return typeof studentText === "function" ? studentText(zh, en) : zh; }
 function prItemsLabel(n) { return n + " 题"; }
 
 /* ---------- 代码：____ 变输入框；⟦答案⟧ 变黄色 ---------- */
 function prCodeInputs(studentCode, qkey, vals, marks, lock) {
-  var parts = String(studentCode || "").split("____"), h = "";
+  var parts = String(studentCode || "").split("____"), h = "", dr = lock ? {} : prDraft()[qkey] || {}, busy = !lock && prDraft() && PR.busy[qkey];
   parts.forEach(function (p, i) {
     h += esc(p);
     if (i < parts.length - 1) {
-      var v = (vals && vals[i] != null) ? String(vals[i]) : "", m = marks && marks[i];
+      var v = (vals && vals[i] != null) ? String(vals[i]) : (dr[i] || ""), m = marks && marks[i];
       h += '<input class="pr-in' + (m === true ? " ok" : m === false ? " bad" : "") + '" data-q="' + esc(qkey) + '" data-i="' + i + '" value="' + esc(v) + '"'
         + ' autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:' + Math.max(4, v.length + 1) + 'ch"'
-        + (lock ? " readonly" : ' oninput="prGrow(this)" onkeydown="prKey(event,this)"') + ' aria-label="' + esc(prT("第 " + (i + 1) + " 个空格", "Blank " + (i + 1))) + '">';
+        + (lock ? " readonly" : ' oninput="prKeep(this)" onkeydown="prKey(event,this)"' + (busy ? " readonly" : "")) + ' aria-label="' + esc(prT("第 " + (i + 1) + " 个空格", "Blank " + (i + 1))) + '">';
     }
   });
   return '<div class="pr-code">' + h + "</div>";
@@ -103,8 +111,8 @@ function prTick(where) { if (where !== "chal") PR.timer = setTimeout(function ()
 async function stuPrac() {
   var app = $("app"), epoch = typeof SESSION_EPOCH !== "undefined" ? SESSION_EPOCH : 0;
   app.innerHTML = whoHTML() + '<button type="button" class="st-back" onclick="go(\'#/s/chal\')">‹ ' + esc(prT("挑战", "Challenges")) + '</button><div class="row" style="gap:8px;align-items:center"><h1>✏️ ' + esc(prT("语法练习", "Syntax practice")) + "</h1>"
-    + tipI(esc(prT("把 ____ 填好按「交这一题」，马上看对错和正确写法。每一题只看第一次交：第一次就全对 +10 ⚡；之后可以一直再练，但没有 ⚡。大小写要对，空格不管。",
-      "Fill every ____ and submit to see the right answer at once. Only your FIRST try counts: all correct first time = +10 ⚡. You can practise again after that, without ⚡. Case matters, spaces don't.")))
+    + tipI((prT("把 ____ 填好按「交这一题」，马上看对错和正确写法。每一题只看第一次交：第一次就全对 +10 ⚡；之后可以一直再练，但没有 ⚡。大小写、括号、引号要对，多打空格没关系。<br>每一题都照题目的程序练，真的作品要看那一课的接线图。",
+      "Fill every ____ and submit to see the right answer at once. Only your FIRST try counts: all correct first time = +10 ⚡. You can practise again after that, without ⚡. Case, brackets and quotes matter; extra spaces are fine.<br>Follow the code shown here; for the real build, check that lesson's wiring diagram.")))
     + '</div><div id="prMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>';
   var d = await prLoad();
   if ((typeof sessionAlive === "function" && !sessionAlive(epoch)) || location.hash.indexOf("#/s/prac") !== 0) return;
@@ -119,10 +127,14 @@ async function stuPrac() {
     + (rest.length ? foldHTML("prac_old", false, "<b>" + esc(prT("其他课", "Other lessons")) + "</b><small>" + rest.length + "</small>", rest.map(function (w) { return prWeekHTML(w, false); }).join(""), "ch-old") : "");
 }
 function prWeekHTML(w, big) {
+  var its = w.items || [];
+  return '<section class="card" id="prW_' + esc(w.week) + '" style="margin-top:10px">' + prHead(w) + its.map(function (it) { return prItemHTML(w.week, it); }).join("") + "</section>";
+}
+function prHead(w) {
   var its = w.items || [], firstOk = its.filter(function (it) { return it.first_ok; }).length, todo = prTodo(w);
-  return '<section class="card" id="prW_' + esc(w.week) + '" style="margin-top:10px"><div class="pr-hd"><span class="pill acc">' + esc(w.week) + "</span><b>" + esc((typeof topicOf === "function" && topicOf(ME.level, w.week)) || "") + "</b>"
+  return '<div class="pr-hd"><span class="pill acc">' + esc(w.week) + "</span><b>" + esc((typeof topicOf === "function" && topicOf(ME.level, w.week)) || "") + "</b>"
     + (todo ? stuDot("", prT(todo + " 题没做", todo + " to do")) : stuDot("ok", prT(firstOk + " / " + its.length + " 题一次就对", firstOk + " / " + its.length + " first try")))
-    + "</div>" + its.map(function (it) { return prItemHTML(w.week, it); }).join("") + "</section>";
+    + "</div>";
 }
 function prItemHTML(week, it) {
   var key = week + "_" + it.no, done = !!it.tries, last = it.last || {};
@@ -138,7 +150,7 @@ function prItemHTML(week, it) {
   } else {
     h += prCodeInputs(it.student_code, key, null, null, false)
       + '<div class="pr-acts">' + (done ? '<span class="muted" style="align-self:center">' + esc(prT("练习，不算 ⚡", "Practice — no ⚡")) + "</span>" : "")
-      + '<button class="btn" id="prGo_' + esc(key) + '" onclick="prSubmit(' + jsq(week) + "," + it.no + ')">' + esc(prT("交这一题", "Submit")) + "</button></div>";
+      + '<button class="btn" id="prGo_' + esc(key) + '" onclick="prSubmit(' + jsq(week) + "," + it.no + ')"' + (PR.busy[key] ? ' disabled aria-busy="true"' : "") + '>' + esc(prT("交这一题", "Submit")) + "</button></div>";
   }
   return h + "</div>";
 }
@@ -152,16 +164,26 @@ function prAgain(key) {
   if (it && box) { box.outerHTML = prItemHTML(p[0], it); var f = document.querySelector('.pr-in[data-q="' + key + '"]'); if (f) f.focus(); }
 }
 async function prSubmit(week, no) {
-  var key = week + "_" + no, ins = Array.prototype.slice.call(document.querySelectorAll('.pr-in[data-q="' + key + '"]'));
+  var key = week + "_" + no, epoch = typeof SESSION_EPOCH !== "undefined" ? SESSION_EPOCH : 0;
+  prDraft(); if (PR.busy[key]) return;
+  var ins = Array.prototype.slice.call(document.querySelectorAll('.pr-in[data-q="' + key + '"]'));
   var vals = ins.map(function (x) { return x.value; });
   if (vals.some(function (v) { return !String(v).trim(); })) {
     if (!(await ask({ title: prT("还有空格没填", "Some blanks are empty"), text: prT("空着交会算错，而且只有第一次交才有 ⚡。确定要交吗？", "Empty blanks count as wrong, and only your first try earns ⚡. Submit anyway?"), yes: prT("交", "Submit") }))) return;
   }
-  var btn = $("prGo_" + key); if (btn) { btn.disabled = true; btn.setAttribute("aria-busy", "true"); }
+  if (PR.busy[key] || (typeof sessionAlive === "function" && !sessionAlive(epoch))) return;
+  PR.busy[key] = true;
+  function lock(on) {   // 只锁这一题
+    var b = $("prGo_" + key); if (b) { b.disabled = on; if (on) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy"); }
+    document.querySelectorAll('.pr-in[data-q="' + key + '"]').forEach(function (x) { x.readOnly = on; });
+  }
+  lock(true);
   var r;
   try { r = await sb.rpc("practice_submit", { p_week: week, p_no: no, p_answers: vals }); } catch (e) { r = { error: e }; }
   var j = r.error ? { ok: false, error: friendlyDbError(r.error) } : r.data;
-  if (!j || !j.ok) { if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); } toast((j && j.error) || prT("交不出去", "Couldn't submit"), true); return; }
+  if (typeof sessionAlive === "function" && !sessionAlive(epoch)) return;   // 已经换人登入：旧的结果不要
+  delete PR.busy[key];
+  if (!j || !j.ok) { lock(false); toast((j && j.error) || prT("交不出去", "Couldn't submit"), true); return; }
   var it = prFind(week, no);
   if (it) {
     it.tries = (it.tries || 0) + 1;
@@ -170,9 +192,11 @@ async function prSubmit(week, no) {
     it.last = { answers: vals, marks: j.marks, ok: j.correct };
     it.code = j.code; it.answers = j.answers; it.why = j.why;
   }
-  delete PR["again_" + key];
-  var wobj = ((PR.data && PR.data.weeks) || []).filter(function (x) { return x.week === week; })[0], sec = $("prW_" + week);
-  if (sec && wobj) sec.outerHTML = prWeekHTML(wobj, true);
+  delete PR["again_" + key]; delete PR.draft[key];
+  var wobj = ((PR.data && PR.data.weeks) || []).filter(function (x) { return x.week === week; })[0], sec = $("prW_" + week), box = $("prQ_" + key);
+  // 只换这一题和上面的统计，旁边正在写的题不动
+  if (box && it) box.outerHTML = prItemHTML(week, it);
+  var hd = sec && sec.querySelector(".pr-hd"); if (hd && wobj) hd.outerHTML = prHead(wobj);
   // V8.9.4 弹弹：答对弹一下、答错抖一抖
   var qel = document.querySelector('.pr-in[data-q="' + key + '"]'); qel = qel && qel.closest(".pr-q");
   if (window.SPRING && qel) SPRING.judge(qel, !!j.correct);
@@ -199,14 +223,17 @@ async function pracTeacherLoad() {
   } catch (e) {}
 }
 function pracN(level, week) { return (T && T.pracBank || {})[level + "|" + week] || 0; }
-function pracAuto(c, wk) { var d = String((c && c.sessions || {})[wk] || ""); return /^\d{4}-\d{2}-\d{2}$/.test(d) && d < todayMYT(); }
+function pracAuto(c, wk) {
+  if (((c && c.skip) || []).indexOf(wk) >= 0 || (typeof schOff === "function" && c && schOff(c.level).indexOf(wk) >= 0)) return false;   // 跳过的、停用的不会自动开
+  var d = String((c && c.sessions || {})[wk] || ""); return /^\d{4}-\d{2}-\d{2}$/.test(d) && d < todayMYT();
+}
 function pracIsOpen(c, wk) { return !!(T && T.pracOpen || {})[c.id + "|" + wk]; }
 
 // 课堂工作台按钮
 function pracBtnHTML(c) {
   if (!c || (typeof isDemoCls === "function" && isDemoCls(c))) return "";
   var wk = c.week, n = pracN(c.level, wk); if (!n) return "";
-  if (pracIsOpen(c, wk)) return '<button class="btn ghost" onclick="pracToggle(' + jsq(c.id) + "," + jsq(wk) + ',false)" title="学生在「今日」页最上面看得到入口；按一下收回">✅ 语法练习开着（' + esc(wk) + "）· 收回</button>";
+  if (pracIsOpen(c, wk) && !pracAuto(c, wk)) return '<button class="btn ghost" onclick="pracToggle(' + jsq(c.id) + "," + jsq(wk) + ',false)" title="学生在「今日」页最上面看得到入口；按一下收回">✅ 语法练习开着（' + esc(wk) + "）· 收回</button>";
   if (pracAuto(c, wk)) return '<span class="tc-status" title="上课日期已经过了，学生自动看得到"><span></span>✅ ' + esc(wk) + " 语法练习已自动开放</span>";
   return '<button class="btn" onclick="pracToggle(' + jsq(c.id) + "," + jsq(wk) + ',true)" title="语法讲完再按：这一周全部题一次开放；开了就一直开着">📝 开放语法练习（' + esc(wk) + "，" + n + " 题）</button>";
 }
@@ -255,8 +282,8 @@ function infoPairSafe(html) { return typeof infoPair === "function" ? infoPair(h
 function pracViewHTML(c, wk, v) {
   var items = v.items || [], studs = v.students || [], runs = v.runs || [];
   var by = {}; runs.forEach(function (r) { var k = r.sid + "|" + r.no; (by[k] = by[k] || []).push(r); });
-  var openTxt = v.opened ? '<span class="pill ok">开着</span>' : v.visible ? '<span class="pill ok">已自动开放</span>' : '<span class="pill">还没开放</span>';
-  var btn = v.opened ? '<button class="btn ghost sm b-stop" onclick="pracToggle(' + jsq(c.id) + "," + jsq(wk) + ',false)">收回</button>'
+  var openTxt = v.opened && !pracAuto(c, wk) ? '<span class="pill ok">开着</span>' : v.visible ? '<span class="pill ok">已自动开放</span>' : '<span class="pill">还没开放</span>';
+  var btn = v.opened && !pracAuto(c, wk) ? '<button class="btn ghost sm b-stop" onclick="pracToggle(' + jsq(c.id) + "," + jsq(wk) + ',false)">收回</button>'
     : v.visible ? "" : '<button class="btn sm" onclick="pracToggle(' + jsq(c.id) + "," + jsq(wk) + ',true)">' + uiIcon("play") + "开放（" + items.length + " 题）</button>";
   var h = '<div class="card g2-tb"><div class="g2-hd"><h2>' + esc(wk) + "</h2>" + openTxt + '<span class="sp"></span><button class="btn ghost sm" onclick="pagePrac()">' + uiIcon("refresh") + "刷新</button>" + btn + "</div>";
   // 每题一行：第一次答对率 + 常见错答
