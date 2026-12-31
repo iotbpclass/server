@@ -225,7 +225,7 @@ async function pageQuiz() {
   if (!QA.cid || !findClass(QA.cid) || isDemoCls(findClass(QA.cid))) QA.cid = list.length ? list[0].id : "";
   var c = qaCur(); QA.week = c ? (c.week || "W1") : "";
   if (!QA.bl) QA.bl = c ? c.level : "L1";
-  var ip = infoPair("每次 = <b>这一课 5 题 + 上一课 5 题</b>（W1 只有 5 题）。按「开放」→ 学生「交 Code」页最上面会出现入口。<br>一开放就是 <b>Boss 战等候室</b>：按「投影」→「▶ 开始」全班一起打；不想打 Boss，就在投影里按「改成各自慢慢答」。<br>每答对 1 题 +3 ⚡，全对再 +1 经验；同一课只有第一次作答有奖励。打赢 Boss 每人再 +20 ⚡；输了 Boss 带着剩下的血逃走，下次继续打。<br>问答跟着班上现在教到的课：换课自动换，下课自动关。<br>每题下面的「老师解说」只有你看得到。<br><b>红色的题</b> = 全班一半以上答错，讲一下。<br><b>对手</b>：预设每三课一只大 Boss（W1、W4、W7…，照顺序：灯泡 → 按钮巨兽 → 电线章鱼 → 传感器眼魔 → 齿轮马达兽 → 芯片大魔王，第二轮是强化版），中间的课轮流小怪、小怪群。打赢：小怪 +10 ⚡、小怪群 +20 ⚡、大 Boss +50 ⚡；重来或护盾破过就减半。");
+  var ip = infoPair("每次 = <b>这一课 5 题 + 上一课 5 题</b>（W1 只有 5 题）。按「开放」→ 学生「交 Code」页最上面会出现入口。<br>一开放就是 <b>Boss 战等候室</b>：按「投影」→「▶ 开始」全班一起打；不想打 Boss，就在投影里按「改成各自慢慢答」。<br>每答对 1 题 +3 ⚡，全对再 +1 经验；同一课只有第一次作答有奖励。没打倒 Boss 就大爆炸，全班宠物健康 −10%，可以重来；打赢的奖励写在最下面。<br>问答跟着班上现在教到的课：换课自动换，下课自动关。<br>每题下面的「老师解说」只有你看得到。<br><b>红色的题</b> = 全班一半以上答错，讲一下。<br><b>对手</b>：预设每三课一只大 Boss（W1、W4、W7…，照顺序：灯泡 → 按钮巨兽 → 电线章鱼 → 传感器眼魔 → 齿轮马达兽 → 芯片大魔王，第二轮是强化版），中间的课轮流小怪、小怪群。打赢：小怪 +10 ⚡、小怪群 +20 ⚡、大 Boss +50 ⚡；重来或护盾破过就减半。");
   var h = moreSeg("quiz", ip);
   if (!list.length) { app.innerHTML = h + '<div class="card">' + emptyState("none", "还没有班", "体验班没有当堂问答。") + "</div>" + bankBoxHTML(); return; }
   h += '<div id="qaMain"><div class="card"><div class="loading"><i></i><i></i><i></i></div></div></div>' + bankBoxHTML();
@@ -994,6 +994,7 @@ function dailyHead() {
 }
 function dailyDraw(keep) {
   var v = $("dailyView"); if (!v) return;
+  if (DD && DD.wait) { v.innerHTML = dailyHead() + emptyState("none", dT("第一堂课开始后，就可以来复习了", "Opens when your first class starts"), dT("上过的课，宠物才会来问你。", "Your pet asks about lessons you have had.")); return; }
   if (!DD || !DD.ok) { v.innerHTML = dailyHead() + errState(DD && DD.error, "stuDaily()"); return; }
   var h = dailyHead();
   if (DD.done) {
@@ -1067,12 +1068,12 @@ async function refreshDailyBanner() {
   if (!sessionAlive(epoch) || $("dailyBanner")!==el) return;
   var s = (r && r.data) || {};
   if(el.closest("#v861Page")){
-    var detail=!s.ok||r.error?v861Text("暂时无法载入","Status unavailable"):s.done?v861Text("今天已完成","Completed today"):v861Text("今天还没做 · 答对有能量","Not done today · earn energy");
+    var detail=!s.ok||r.error?v861Text("暂时无法载入","Status unavailable"):s.wait?v861Text("第一堂课开始后开放","Opens when your first class starts"):s.done?v861Text("今天已完成","Completed today"):v861Text("今天还没做 · 答对有能量","Not done today · earn energy");
     if(s.ok&&!r.error&&s.streak)detail+=" · "+v861Text("连续 "+s.streak+" 天",s.streak+"-day streak");
     if(s.ok&&!r.error&&!s.done&&s.due)detail+=" · "+v861Text(s.due+" 题复习",s.due+" to review");
-    el.innerHTML=v861ActivityHTML("daily","daily",v861Text("每日 3 题","Daily 3"),detail,!s.ok||r.error?"idle":s.done?"done":"open");return;
+    el.innerHTML=v861ActivityHTML("daily","daily",v861Text("每日 3 题","Daily 3"),detail,!s.ok||r.error||s.wait?"idle":s.done?"done":"open");return;
   }
   if (!s.ok) { el.innerHTML = ""; return; }
-  var row = chalRow("daily", dT("每日 3 题", "Daily 3"), "", s.done ? "ok" : "", s.done ? dT("今天做完了", "Done today") + (s.streak ? " · " + dT("连续 " + s.streak + " 天", s.streak + "-day streak") : "") : dT("还没做 · 答对有 ⚡", "Not done · right answers = ⚡") + (s.due ? " · " + dT(s.due + " 题复习", s.due + " to review") : ""), "#/s/daily");
+  var row = chalRow("daily", dT("每日 3 题", "Daily 3"), "", s.done ? "ok" : "", s.wait ? dT("第一堂课开始后开放", "Opens when your first class starts") : s.done ? dT("今天做完了", "Done today") + (s.streak ? " · " + dT("连续 " + s.streak + " 天", s.streak + "-day streak") : "") : dT("还没做 · 答对有 ⚡", "Not done · right answers = ⚡") + (s.due ? " · " + dT(s.due + " 题复习", s.due + " to review") : ""), "#/s/daily");
   el.innerHTML = el.closest(".chalpg") ? row : '<div class="card so-d">' + row + "</div>";
 }
