@@ -200,8 +200,9 @@ async function detAction(fn,args,after){
   var ui=DETUI, epoch=SESSION_EPOCH, view=$("detView");
   ui.busy=true; detDraw();
   try{
-    var r=DET_REV?await sb.rpc("rev_"+fn,args):await sb.rpc(fn,Object.assign({p_week:DET.week},args));
+    var r=DET_REV?await sb.rpc("rev_"+fn,DET.id?Object.assign({p_id:DET.id},args):args):await sb.rpc(fn,Object.assign({p_week:DET.week},args));
     if(!sessionAlive(epoch)||DETUI!==ui||$("detView")!==view)return;
+    if(!r.error&&r.data&&r.data.stale){toast(cT("题目换新的了，已经打开新的。","This case has changed. Opening the new one."));stuDet();return;}
     if(r.error || !r.data || r.data.ok===false)throw Error(r.error?friendlyDbError(r.error):r.data&&r.data.error||"Failed");
     DET=r.data; after(r.data);
   }catch(e){if(sessionAlive(epoch)&&DETUI===ui&&$("detView")===view){ui.unconfirmed=true;toast(cT("结果未确认，请刷新题目核对。","Result unconfirmed. Reload the challenge to check."),true);}}
@@ -435,8 +436,9 @@ async function wCheck() {
   WG.w.forEach(function(w){m[L.src[w.k].key]=wTarget(w.to).norm;});
   model.busy=true;wireDraw();
   try{
-    var r=WIRE_REV?await sb.rpc("rev_wire_check",{p_wires:m}):await sb.rpc("wire_check",{p_week:WIRE.week,p_wires:m});
+    var r=WIRE_REV?await sb.rpc("rev_wire_check",WIRE.id?{p_wires:m,p_id:WIRE.id}:{p_wires:m}):await sb.rpc("wire_check",{p_week:WIRE.week,p_wires:m});
     if(!sessionAlive(epoch)||WG!==model||$("wireView")!==view)return;
+    if(!r.error&&r.data&&r.data.stale){toast(cT("题目换新的了，已经打开新的。","This challenge has changed. Opening the new one."));stuWire();return;}
     if(r.error||!r.data||!r.data.ok)throw Error(r.error?friendlyDbError(r.error):r.data&&r.data.error||"Failed");
     WIRE=Object.assign(WIRE,r.data);model.res=r.data.result||null;
     if(WIRE.done && typeof partsCheck==="function")partsCheck(true);

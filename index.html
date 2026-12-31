@@ -3601,10 +3601,12 @@ async function spMatsDraw(sid) {
   var el = $("spMats"); if (!el) return;
   var s = findStudent(sid), c = s && findClass(s.class_id);
   if (!s || !c || isDemoCls(c)) { el.innerHTML = '<div class="muted">没有班，或是体验班。</div>'; return; }
-  var r = await sb.from("course_release_student").select("week,what").eq("student_id", sid);
+  var r = await sb.from("course_release_student").select("*").eq("student_id", sid), rows0 = r.data || [], h0 = null;
+  // v249：开放分 Level。没写 Level 的（还原旧备份才有）：没升过班的才算
+  if (rows0.some(function (x) { return x.level === ""; })) h0 = await sb.from("student_levels").select("id").eq("student_id", sid).limit(1);
   el = $("spMats"); if (!el || el.getAttribute("data-sid") !== sid) return;   // 已经换看别的学生：不能把这个人的按钮放过去
   if (r.error) { el.innerHTML = '<div class="err">' + esc(/course_release_student/.test(r.error.message || "") ? "还没跑 setup_v9_chal_release.sql" : friendlyDbError(r.error)) + "</div>"; return; }
-  var mine = {}; (r.data || []).forEach(function (x) { mine[x.week + "|" + x.what] = 1; });
+  var mine = {}, moved = !!(h0 && (h0.data || []).length); rows0.forEach(function (x) { if (x.level === undefined || x.level === s.level || (x.level === "" && !moved)) mine[x.week + "|" + x.what] = 1; });
   var ses = c.sessions || {}, today = todayMYT();
   var wks = Object.keys(ses).filter(function (w) { return /^W\d+$/.test(w) && String(ses[w]) <= today; }).sort(function (a, b) { return weekNum(b) - weekNum(a); });
   var rows = wks.map(function (w) {
@@ -3620,7 +3622,7 @@ async function spMatsDraw(sid) {
 }
 async function spMatToggle(sid, w, t, on) {
   var r = await sb.rpc("course_release_student_set", { p_student: sid, p_week: w, p_what: t, p_on: !!on });
-  if (r.error) { toast(friendlyDbError(r.error), true); return; }
+  if (r.error || (r.data && r.data.ok === false)) { toast(r.error ? friendlyDbError(r.error) : r.data.error, true); return; }
   toast(on ? "🔓 " + w + " " + crsTaskLabel(t) + " 开给他了" : "🔒 收回了"); spMatsDraw(sid);
 }
 function rosterSort(k) { if (UI.rosterSort === k) UI.rosterDir = -(UI.rosterDir || 1); else { UI.rosterSort = k; UI.rosterDir = 1; } pageTracker(); }

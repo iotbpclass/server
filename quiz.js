@@ -965,7 +965,9 @@ async function dailyLoad() {
   var epoch=SESSION_EPOCH, view=$("dailyView"), r;
   try{r=await sb.rpc("daily_get");}catch(e){r={error:e};}
   if(!sessionAlive(epoch)||$("dailyView")!==view)return;
+  var old=DD&&DD.qs?JSON.stringify(DD.qs):"";
   DD = r.error ? { ok: false, error: friendlyDbError(r.error) } : r.data;
+  if(old&&DD&&DD.qs&&JSON.stringify(DD.qs.map(function(q){return q.q;}))!==JSON.stringify(JSON.parse(old).map(function(q){return q.q;})))DANS={};   // 换了题：旧答案不能带过去
   dailyDraw();
 }
 /* V9：每日 3 题 = 宠物来问你（学生是宠物的老师）。说的话在 pet-room.js 的 PetRoom4B.say */
@@ -1049,8 +1051,9 @@ async function dailySubmit(){
     var blank=answers.filter(function(a){return !a.trim();}).length;
     if(blank&&!await ask({title:dT("交卷？","Submit?"),text:dT("还有 "+blank+" 题没答，确定要交吗？",blank+" unanswered. Submit anyway?"),yes:dT("交卷","Submit")}))return;
     if(!sessionAlive(epoch)||DD!==model||$("dailyView")!==view)return;
-    var r=await sb.rpc("daily_submit",{p_answers:answers});
+    var r=await sb.rpc("daily_submit",DD.ver==null?{p_answers:answers}:{p_answers:answers,p_ver:DD.ver});
     if(!sessionAlive(epoch)||DD!==model||$("dailyView")!==view)return;
+    if(!r.error&&r.data&&r.data.stale){toast(dT("题目换新的了，请看新的题目。","New questions are ready. Please answer these."));DANS={};window.scrollTo(0,0);DBUSY=false;await dailyLoad();return;}
     if(r.error||!r.data||!r.data.ok)throw Error(r.error?friendlyDbError(r.error):r.data&&r.data.error||"Failed");
     DD=r.data;if(DD)DD.justDone=true;DANS={};window.scrollTo(0,0);
     if(DD.done&&typeof partsCheck==="function")partsCheck(true);

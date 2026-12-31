@@ -520,20 +520,26 @@ function salePrice(it){ return saleOn(it) ? Math.round(it.price*(100-PD.sale.pct
 function priceTxt(it){ return saleOn(it) ? '<s style="opacity:.6">'+it.price+'</s> '+salePrice(it) : String(it.price); }
 /* 成长：五个阶段 + 学会的技能（快忘了、忘了的排前面；多过 5 个先收起来） */
 function petGrowthHTML(p){
-  var g=PetRoom4B.growth(p), skill=g.unit==='skill', next=g.stage<4?g.thresholds[g.stage+1]:0, list=((p.skills&&p.skills.list)||[]).slice(), ord={gone:0,soon:1,ok:2}, today=new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
+  var g=PetRoom4B.growth(p), skill=g.unit==='skill', next=g.stage<4?g.thresholds[g.stage+1]:0, list=((p.skills&&p.skills.list)||[]).filter(function(x){return !x.kept;}), kept=((p.skills&&p.skills.list)||[]).filter(function(x){return x.kept;}), ord={gone:0,soon:1,ok:2}, today=new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
   function when(d){var n=Math.round((Date.parse(d)-Date.parse(today))/864e5);return n<=0?cT('今天复习','Review today'):n===1?cT('明天复习','Review tomorrow'):cT(n+' 天后复习','Review in '+n+' days');}
-  var h='<section class="so-c p64-growth"><div class="so-h"><h3>'+cT('成长','Growth')+'</h3>'+tipI(skill?cT('学会 3／8／16／28 个技能就长大。每一课一个技能，每日 3 题、当堂问答答对就学会。<br>复习答对就记得更久（1 → 3 → 7 → 14 → 30 天）；太久没复习会慢慢忘记，不会扣健康。','It grows at 3 / 8 / 16 / 28 skills. Each lesson has one skill; right answers in Daily 3 and class quizzes teach it.<br>Right reviews keep it longer (1 → 3 → 7 → 14 → 30 days). Skip reviews and it slowly forgets — no health loss.'):cT('拿到的星星够了就长大。','It grows when you collect enough stars.'))+'<span class="mm">'+cT('阶段 ','Stage ')+(g.stage+1)+' / 5</span></div><div class="p64-stages">'+g.names.map(function(n,i){
+  var h='<section class="so-c p64-growth"><div class="so-h"><h3>'+cT('成长','Growth')+'</h3>'+tipI(skill?cT('学会 3／8／16／28 个技能就长大。每一课一个技能，每日 3 题、当堂问答答对就学会。<br>复习答对就记得更久（1 → 3 → 7 → 14 → 30 天）；太久没复习会慢慢忘记，不会扣健康。<br>升班后，以前 Level 学会的会收藏起来，不用再复习。','It grows at 3 / 8 / 16 / 28 skills. Each lesson has one skill; right answers in Daily 3 and class quizzes teach it.<br>Right reviews keep it longer (1 → 3 → 7 → 14 → 30 days). Skip reviews and it slowly forgets — no health loss.<br>After moving up a Level, earlier skills are kept for good. No more reviews needed.'):cT('拿到的星星够了就长大。','It grows when you collect enough stars.'))+'<span class="mm">'+cT('阶段 ','Stage ')+(g.stage+1)+' / 5</span></div><div class="p64-stages">'+g.names.map(function(n,i){
     return '<div class="p64-stage'+(i===g.stage?' current':i<g.stage?' reached':' future')+'"'+(i===g.stage?' aria-current="step"':'')+'><div class="p64-stage-art"><img alt="" src="'+g.images[i]+'" style="--stage-size:'+g.scales[i]+'"></div><b>'+esc(n)+'</b><small>'+g.thresholds[i]+(skill?cT(' 个',''):cT(' 星',' ★'))+'</small></div>';
   }).join('')+'</div><div class="p64-progress-label"><span>'+(skill?cT('学会的技能','Skills learned'):cT('学习星星','Learning stars'))+'</span><b>'+esc(String(g.xp))+(next?' / '+next:'')+'</b></div>';
   var pct=next?Math.max(0,Math.min(100,Math.round(g.xp/next*100))):100;
   h+='<div class="p64-progress" role="progressbar" aria-label="'+cT('当前阶段进度','Current stage progress')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div>';
   if(!g.skills) return h+'</section>';
-  if(!list.length) return h+'<p class="so-p">'+cT('还没学会任何技能。做每日 3 题，或上课时的当堂问答，就能教它。','Nothing learned yet. Do Daily 3 or a class quiz to teach it.')+'</p></section>';
-  h+='<div class="so-l">'+stuDot('ok',cT('记得 ','Remembers ')+g.skills.ok)+(g.skills.soon?stuDot('',cT('快忘了 ','Fading ')+g.skills.soon):'')+(g.skills.gone?stuDot('off',cT('忘了 ','Forgot ')+g.skills.gone):'')+(g.skills.soon||g.skills.gone?'<button type="button" class="btn sm" onclick="go(\'#/s/daily\')">'+cT('去复习','Review')+'</button>':'')+'</div>';
+  if(!list.length && !kept.length) return h+'<p class="so-p">'+cT('还没学会任何技能。做每日 3 题，或上课时的当堂问答，就能教它。','Nothing learned yet. Do Daily 3 or a class quiz to teach it.')+'</p></section>';
+  h+='<div class="so-l">'+(list.length?stuDot('ok',cT('记得 ','Remembers ')+g.skills.ok):'')+(g.skills.soon?stuDot('',cT('快忘了 ','Fading ')+g.skills.soon):'')+(g.skills.gone?stuDot('off',cT('忘了 ','Forgot ')+g.skills.gone):'')+(g.skills.soon||g.skills.gone?'<button type="button" class="btn sm" onclick="go(\'#/s/daily\')">'+cT('去复习','Review')+'</button>':'')+(kept.length?stuDot('ok',cT('已收藏 ','Kept ')+kept.length):'')+'</div>';
+  if(!list.length) h+='<p class="so-p">'+cT('这个 Level 的技能还没学会。做每日 3 题，或上课时的当堂问答，就能教它。','No skills from this Level yet. Do Daily 3 or a class quiz to teach it.')+'</p>';
   list.sort(function(a,b){return (ord[a.state]-ord[b.state])||(a.state==='ok'?String(a.due).localeCompare(String(b.due)):0)||(parseInt(String(a.week).slice(1),10)-parseInt(String(b.week).slice(1),10));});
   var rows=list.map(function(x){return '<div class="so-s"><span class="wk">'+esc(x.week)+'</span><span class="t">'+esc(x.topic&&x.topic!==x.week?x.topic:'')+'</span>'+(x.state==='ok'?stuDot('ok',when(x.due)):x.state==='soon'?stuDot('',cT('快忘了','Fading')):stuDot('off',cT('忘了','Forgot')))+'</div>';});
   h+=rows.slice(0,rows.length>6?5:6).join('');
   if(rows.length>6) h+=foldHTML('pet_sk',false,'<b>'+cT('还有 '+(rows.length-5)+' 个',(rows.length-5)+' more')+'</b>',rows.slice(5).join(''),'so-more');
+  // 以前 Level 学会的：一个 Level 收成一行，点开才看
+  kept.map(function(x){return x.level;}).filter(function(l,i,a){return a.indexOf(l)===i;}).sort().forEach(function(l){
+    var ks=kept.filter(function(x){return x.level===l;}).sort(function(a,b){return parseInt(String(a.week).slice(1),10)-parseInt(String(b.week).slice(1),10);});
+    h+=foldHTML('pet_kept_'+l,false,'<b>'+cT(esc(l)+' 已收藏 '+ks.length+' 个',esc(l)+' · '+ks.length+' kept')+'</b>',ks.map(function(x){return '<div class="so-s"><span class="wk">'+esc(x.week)+'</span><span class="t">'+esc(x.topic&&x.topic!==x.week?x.topic:'')+'</span>'+stuDot('ok',cT('已收藏','Kept'))+'</div>';}).join(''),'so-more');
+  });
   return h+'</section>';
 }
 /* 6.1 J05：日记是服务器写的中文 → EN 模式逐句换成英文（课程名字先保留中文） */

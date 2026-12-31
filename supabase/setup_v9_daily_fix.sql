@@ -8,6 +8,9 @@
 do $chk$
 declare f text;
 begin
+  if exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = '_daily_set_ok') then
+    raise exception '已经跑过 setup_v9_promote_fix.sql（里面包含这一份），不用再跑';
+  end if;
   foreach f in array array['daily_get', 'daily_submit', 'daily_status', 'daily_view', 'daily_q', 'quiz_build', 'quiz_week_qs', 'quiz_open_internal', 'quiz_me', 'quiz_past', 'quiz_session_view', '_class_off', 'quiz_me_student', 'skill_hit'] loop
     if not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = f) then
       raise exception '少了函数 %，先不要跑这份，把这一行截图给 Claude', f;
