@@ -810,7 +810,7 @@ async function invBuyLoad() {
 function invBuyHTML() {
   var B = INV.buy, rows = B.rows || [], sel = INV.buyDays || 14, total = 0, miss = 0;
   var fins = B.fins || [];
-  var h = '<div class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>采购建议（接下来 ' + B.days + ' 天） ' + tipI("<b>上课要</b> = 照时间表，同一时间最多要几个（共享零件取人数最多的班 + 那时别班跨周作品占着的；专属只算还没发到的学生）。<br><b>交付要</b> = 学生已确定还没交付的作品 + 这段时间内的赠送。<br><b>建议买</b> = (上课 + 交付) × (1 + 备品%) − 可用。") + '</b><button class="btn ghost sm" onclick="invBuyExport()">' + uiIcon("download") + ' 导出 Excel</button></div>'
+  var h = '<div class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>采购建议（接下来 ' + B.days + ' 天） ' + tipI("<b>上课要</b> = 照时间表，同一时间最多要几个（共享零件取人数最多的班 + 那时别班跨周作品占着的；个人专属每人一份，全部班加起来，扣掉已经发的）。<br><b>交付要</b> = 学生已确定还没交付的作品 + 这段时间内的赠送。<br><b>建议买</b> = 上课 × (1 + 备品%) + 交付 − 可用。") + '</b><button class="btn ghost sm" onclick="invBuyExport()">' + uiIcon("download") + ' 导出 Excel</button></div>'
     + '<div class="seg" style="margin:8px 0;flex-wrap:wrap">' + [[14, "下 2 周"], [30, "30 天"], ["fin", fins.length ? "到成品化 " + fins[0].slice(5).replace("-", "/") : "到下个成品化日"], [60, "60 天"]].map(function (o) { return '<button class="' + (String(sel) === String(o[0]) ? "on" : "") + '" onclick="INV.buyDays=' + (o[0] === "fin" ? "'fin'" : o[0]) + ';invBuyLoad()">' + o[1] + "</button>"; }).join("") + "</div>"
     + (B.unknown_proj ? '<div class="nextbar t-warn" style="margin-top:6px"><div class="sp">有 ' + B.unknown_proj + ' 件已确定的带回家，作品清单还没确认 → 没算进去 <button class="btn ghost sm" onclick="INV.tab=\'proj\';invDraw()">去确认</button></div></div>' : "")
     + (B.later ? '<div class="muted" style="margin-top:4px">还有 ' + B.later + " 件带回家学生还没选（之后再挑），没算进去。</div>" : "");
