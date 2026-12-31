@@ -3,12 +3,14 @@
    下课前 15 分钟：学生端跳提醒（记得交 Code 和照片），老师那边由 cron 推播。 */
 
 /* ---------- 学生：任务清单里的「成品照片」那一行 ---------- */
+// v247：交基础／挑战时已经附了照片，也算交了（task_photos 来自 setup_v9_photo_count.sql；没跑就跟以前一样）
+function phInTask() { return ((STU && STU.photo) || {}).task_photos || 0; }
 function phRowHTML() {
   if (!ME || ME.role !== "student" || !STU.photo || STU.photo.missing) return "";
-  var n = (STU.photo.photos || []).length;
+  var n = (STU.photo.photos || []).length, m = n ? 0 : phInTask();
   return '<article class="v861-taskrow ph-row" data-ph-row><span class="v861-task-art ph-art" aria-hidden="true">📷</span><div class="v861-taskcopy"><h3>' + esc(studentText("成品照片", "Project photo")) + "</h3><small>"
-    + esc(studentText("拍今天做好的作品，最多 3 张", "Up to 3 photos of your build")) + '</small>' + (n ? '<span class="v861-taskstate ok"><i></i>' + esc(studentText("已交 " + n + " 张", n + " sent")) + "</span>" : "") + '</div><div class="v861-taskactions">'
-    + '<div class="v861-taskbuttons">' + '<button type="button" class="btn ' + (n ? "ghost " : "") + 'sm" onclick="phOpen()">' + esc(n ? studentText("重新交", "Resend") : studentText("交照片 ›", "Send photo ›")) + "</button>" + "</div></div></article>";
+    + esc(studentText("拍今天做好的作品，最多 3 张", "Up to 3 photos of your build")) + '</small>' + (n ? '<span class="v861-taskstate ok"><i></i>' + esc(studentText("已交 " + n + " 张", n + " sent")) + "</span>" : m ? '<span class="v861-taskstate ok"><i></i>' + esc(studentText("交作品时已附 " + m + " 张", m + " sent with your work")) + "</span>" : "") + '</div><div class="v861-taskactions">'
+    + '<div class="v861-taskbuttons">' + '<button type="button" class="btn ' + (n || m ? "ghost " : "") + 'sm" onclick="phOpen()">' + esc(n ? studentText("重新交", "Resend") : m ? studentText("再交 ›", "Add more ›") : studentText("交照片 ›", "Send photo ›")) + "</button>" + "</div></div></article>";
 }
 
 /* ---------- 学生：拍照 / 选照片 → 上传 → submit_photo ---------- */
@@ -71,7 +73,7 @@ function phEndTick() {
   var left = phEndLeft(), bar = document.getElementById("phEndBar");
   var G = (STU.photo && STU.photo.grace != null) ? STU.photo.grace : 30;
   if (left === null || left > 15 || left <= -G) { if (bar) bar.remove(); return; }
-  var noCode = !(STU.week || []).some(function (x) { return !x.date || x.date === STU.photo.date; }), noPh = !((STU.photo || {}).photos || []).length;
+  var noCode = !(STU.week || []).some(function (x) { return !x.date || x.date === STU.photo.date; }), noPh = !((STU.photo || {}).photos || []).length && !phInTask();
   var need = [noCode ? "Code" : "", noPh ? studentText("📷 成品照片", "📷 photo") : ""].filter(Boolean);
   var msg = (left > 0 ? "⏰ " + studentText("还有 " + left + " 分钟下课", left + " min left") : "⏰ " + studentText("已经下课了，" + (G + left) + " 分钟内交还算出席", "Class ended · " + (G + left) + " min left to count")) + (need.length ? " · " + studentText("记得交 ", "Remember to send ") + need.join(studentText(" 和 ", " and ")) : " · " + studentText("都交了 👍", "all sent 👍"));
   var app = document.getElementById("app");
