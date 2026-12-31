@@ -1,9 +1,11 @@
 /* =================================================================
    finplan.js · 成品化日期（每年设定一次）+ 红点
    · 设定存在 app_settings 的 finishing_plan（只有老师读写）：
-       { "2027": { "days": ["2027-03-27", ...], "bought": { "2027-03-27": "2027-03-10" } } }
+       { "2027": { "days": ["2027-03-27", ...], "prep": { "2027-11-20": "2027-11-13" }, "bought": { "2027-03-27": "2027-03-10" } } }
+     prep = 做两堂的那一次，第一堂是哪天（两堂算同一次，学生只选一件）
    · 设定的日期 = 那一个「成品化周」；每个班在那个星期里自己上课的那天做成品化
      （星期六班 = 星期六，星期日班 = 隔天星期日）
+   · 那天停课 / 放假 → 资料库自动顺延到下一堂；年底那一次排在最后一堂课之前，课往后推它就跟着推（setup_v9_finish.sql）
    · 成品化日不占课程编号：按「开始成品化」只开课、开成品化，周次和上课日期都不动（setup3v.sql）
    · 红点：12 月起还没设定明年 / 1–11 月还没设定今年；成品化前 3 周提醒买零件，按「已经买好」才消失；
      当天提醒「今天是成品化日」
@@ -21,19 +23,25 @@ function fpDate(s) { return new Date(String(s) + "T00:00:00Z"); }
 function fpIso(d) { return d.toISOString().slice(0, 10); }
 function fpAdd(s, n) { var d = fpDate(s); d.setUTCDate(d.getUTCDate() + n); return fpIso(d); }
 function fpDiff(a, b) { return Math.round((fpDate(b) - fpDate(a)) / 86400000); }   // b - a（天）
-// 默认：3、7、11 月最后一个星期六（跟带回家规则一样）
+// 默认：3、7 月最后一个星期六；11 月倒数第三、第二个（两堂做同一件，最后一个星期六留给最后一堂课）
 function fpDefaultDays(y) {
   return [3, 7, 11].map(function (m) {
-    var d = new Date(Date.UTC(y, m, 0));   // 这个月最后一天
-    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 1) % 7));   // 往回找星期六
-    // 第五个星期六不上课的话，往前一个（「最后一个会上课的星期六」，例如 2027 年 7 月是 7/24 不是 7/31）
-    var cal = typeof schCal === "function" ? schCal() : null;
-    // 也避开公共假期（「最后一个有上课的星期六」）：一直往前找到可以上课的那个
-    var hol = ((cal && cal.holidays) || []).filter(function (h) { return h && h.off !== false; }).map(function (h) { return h.d; });
-    // 第五周补课开着、这个月有公假 → 第五个星期六有上课，可以当成品化日
-    for (var k = 0; k < 4 && (((!cal || cal.fifth_off !== false) && d.getUTCDate() >= 29 && !(typeof schFifthMakeup === "function" && schFifthMakeup(fpIso(d)))) || hol.indexOf(fpIso(d)) >= 0); k++) d.setUTCDate(d.getUTCDate() - 7);
-    return fpIso(d);
+    var last = fpLastClassDay(new Date(Date.UTC(y, m, 0)));
+    return m === 11 ? fpPrevClassDay(last) : last;
   });
+}
+function fpDefaultPrep(days) { var o = {}; (days || []).forEach(function (d) { if (d.slice(5, 7) === "11") o[d] = fpPrevClassDay(d); }); return o; }
+function fpPrevClassDay(iso) { return fpLastClassDay(fpDate(fpAdd(iso, -7))); }
+// d 那天（含）往回找，最近一个有上课的星期六
+function fpLastClassDay(d) {
+  d = new Date(d.getTime()); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 1) % 7));   // 往回找星期六
+  // 第五个星期六不上课的话，往前一个（「最后一个会上课的星期六」，例如 2027 年 7 月是 7/24 不是 7/31）
+  var cal = typeof schCal === "function" ? schCal() : null;
+  // 也避开公共假期（「最后一个有上课的星期六」）：一直往前找到可以上课的那个
+  var hol = ((cal && cal.holidays) || []).filter(function (h) { return h && h.off !== false; }).map(function (h) { return h.d; });
+  // 第五周补课开着、这个月有公假 → 第五个星期六有上课，可以当成品化日
+  for (var k = 0; k < 4 && (((!cal || cal.fifth_off !== false) && d.getUTCDate() >= 29 && !(typeof schFifthMakeup === "function" && schFifthMakeup(fpIso(d)))) || hol.indexOf(fpIso(d)) >= 0); k++) d.setUTCDate(d.getUTCDate() - 7);
+  return fpIso(d);
 }
 // level 不给 = 全部日期；给了 = 只要这个 Level 会做的（V8.9.11：某个日期可以只给某些 Level，例如 1 月那个只给 L1）
 function fpDays(level) {
@@ -43,6 +51,9 @@ function fpDays(level) {
 }
 function fpDayFor(e, d, level) { var L = e && e.levels && e.levels[d]; return !L || !L.length || L.indexOf(level) >= 0; }
 function fpDayLevels(d) { var e = fpPlan()[String(d).slice(0, 4)]; return (e && e.levels && e.levels[d]) || []; }
+function fpPrep(d) { var e = fpPlan()[String(d).slice(0, 4)]; return (e && e.prep && e.prep[d]) || ""; }
+function fpStart(d) { var p = fpPrep(d); return p && p < d ? p : d; }   // 第一堂是哪天
+function fpWhen(d) { var p = fpPrep(d); return (p ? p.slice(5).replace("-", "/") + " ＋ " : "") + String(d).slice(5).replace("-", "/"); }
 function fpBought(day) { var y = String(day).slice(0, 4), e = fpPlan()[y]; return !!(e && e.bought && e.bought[day]); }
 // 这个班在「day 那个星期」上课的日期（星期一到星期日）
 function fpClassDay(c, day) {
@@ -53,7 +64,13 @@ function fpClassDay(c, day) {
 // 某个班在某个日期是不是成品化日
 function fpIsFinDayFor(c, date) {
   if (!c || c.demo || c.archived) return false;
-  return fpDays(c.level).some(function (d) { return fpClassDay(c, d) === date; });
+  // 自动上课的班：照课表（停课会顺延，所以不能只看设定的日期）
+  if (typeof schIsAuto === "function" && schIsAuto(c)) {
+    var P = SCH.plans[c.id];
+    if (P && P.rows && P.rows.length) return P.rows.some(function (x) { return x.d === date && x.kind === "fin"; });
+    if (!P) schPlan(c.id);   // 先读起来，下次画的时候就有
+  }
+  return fpDays(c.level).some(function (d) { return fpClassDay(c, d) === date || (fpPrep(d) && fpClassDay(c, fpPrep(d)) === date); });
 }
 
 /* ---------- 红点项目（接进 teacherClassPending） ---------- */
@@ -63,8 +80,8 @@ function fpPending(cs) {
   if (m === 12 && !P[y + 1]) out.push({ kind: "finset", cid: "", name: String(y + 1) + " 年", year: y + 1 });
   else if (m < 12 && !P[y]) out.push({ kind: "finset", cid: "", name: String(y) + " 年", year: y });
   fpDays().forEach(function (d) {
-    var left = fpDiff(today, d);
-    if (left >= 0 && left <= FP_LEAD && !fpBought(d)) out.push({ kind: "finbuy", cid: "", name: d, day: d, left: left });
+    var left = fpDiff(today, fpStart(d));   // 做两堂的看第一堂
+    if (left >= 0 && left <= FP_LEAD && !fpBought(d)) out.push({ kind: "finbuy", cid: "", name: fpWhen(d), day: d, left: left });
   });
   (cs || []).forEach(function (c) {
     if (fpIsFinDayFor(c, today) && !(c.open && c.fin_day)) out.push({ kind: "finday", cid: c.id, name: c.name });
@@ -72,8 +89,8 @@ function fpPending(cs) {
   return out;
 }
 function fpPendingRow(x) {
-  if (x.kind === "finset") return { title: "📦 设定成品化日期", desc: x.year + " 年的成品化周还没设定（默认 3、7、11 月最后一个星期六）", action: "fpSheet(" + x.year + ")", label: "去设定" };
-  if (x.kind === "finbuy") return { title: "🛒 成品化要买零件", desc: x.day + "（" + (x.left ? "还有 " + x.left + " 天" : "就是今天") + "）· 买好了按「已经买好」，红点才会消失", action: "fpBuySheet(" + jsq(x.day) + ")", label: "处理" };
+  if (x.kind === "finset") return { title: "📦 设定成品化日期", desc: x.year + " 年的成品化周还没设定（默认 3、7 月最后一个星期六，11 月倒数第三、第二个）", action: "fpSheet(" + x.year + ")", label: "去设定" };
+  if (x.kind === "finbuy") return { title: "🛒 成品化要买零件", desc: x.name + "（" + (x.left ? "还有 " + x.left + " 天" : "就是今天") + "）· 买好了按「已经买好」，红点才会消失", action: "fpBuySheet(" + jsq(x.day) + ")", label: "处理" };
   if (x.kind === "finday") return { title: "📦 今天是成品化日", desc: "按「开始成品化」：不算课程周，下次照常上下一课", action: "openClass(" + jsq(x.cid) + ")", label: "开始成品化" };
   return null;
 }
@@ -83,12 +100,12 @@ function fpSheet(year) {
   var y = Number(year) || Number(todayMYT().slice(0, 4)), P = fpPlan(), cur = (P[y] && P[y].days) || fpDefaultDays(y), isNew = !P[y];
   var b = openSheet('<h2>📦 ' + y + ' 年成品化周</h2>'
     + '<div class="muted">每一个日期就是一个「成品化周」。每个班在那个星期里自己上课的那天做成品化（星期日班就是隔天）。</div>'
-    + (isNew ? '<div class="nextbar t-warn" style="margin-top:8px"><div class="sp"><b>还没设定</b><div class="muted">下面先帮你填了默认的 3、7、11 月最后一个星期六，改好按「保存」才算数。</div></div></div>' : "")
+    + (isNew ? '<div class="nextbar t-warn" style="margin-top:8px"><div class="sp"><b>还没设定</b><div class="muted">下面先帮你填了默认的 3、7 月最后一个星期六，11 月倒数第三、第二个，改好按「保存」才算数。</div></div></div>' : "")
     + '<div id="fpRows" class="fp-rows"></div>'
     + '<button class="btn ghost sm" type="button" id="fpAdd" style="margin-top:6px">＋ 加一个成品化周</button>'
-    + '<div class="rules" style="margin-top:10px">成品化日<b>不占课程编号</b>：那天在班上按「📦 开始成品化」，课程编号不会往前跳，下一次照常上下一课。<br>成品化前 3 个星期会亮红点提醒你买零件。</div>'
+    + '<div class="rules" style="margin-top:10px">成品化日<b>不占课程编号</b>：那天在班上按「📦 开始成品化」，课程编号不会往前跳，下一次照常上下一课。<br>那天停课或放假，会自动顺延到下一堂。成品化前 3 个星期会亮红点提醒你买零件。</div>'
     + '<div class="acts"><button class="btn" type="button" id="fpSave">保存</button><button class="btn ghost" type="button" onclick="closeSheets()">取消</button></div>', null, {});
-  var rows = b.querySelector("#fpRows"), list = cur.slice(), lvs = JSON.parse(JSON.stringify((P[y] && P[y].levels) || {}));
+  var rows = b.querySelector("#fpRows"), list = cur.slice(), lvs = JSON.parse(JSON.stringify((P[y] && P[y].levels) || {})), pre = JSON.parse(JSON.stringify((P[y] && P[y].prep) || (isNew ? fpDefaultPrep(cur) : {})));   // pre：做两堂的，第一堂是哪天
   var ALL_LV = (typeof LEVELS !== "undefined" ? LEVELS : ["L1", "L2", "L3", "L4", "L5", "快车道"]);
   function paint() {
     rows.innerHTML = list.map(function (d, i) {
@@ -97,9 +114,13 @@ function fpSheet(year) {
       return '<div class="fp-row"><span class="fp-n">' + "①②③④⑤⑥⑦⑧"[i] + '</span><input type="date" value="' + esc(d) + '" min="' + y + '-01-01" max="' + y + '-12-31" data-i="' + i + '" aria-label="成品化周 ' + (i + 1) + '">'
         + (warn ? '<small class="fp-warn">⚠ ' + esc(warn) + "</small>" : '<small class="muted">' + (d ? "星期" + WD[wd] : "") + "</small>")
         + '<button class="btn ghost sm" type="button" data-del="' + i + '" aria-label="删掉这个">✕</button>'
-        + '<div class="fp-lv">' + (function () { var L = (d && lvs[d]) || []; return '<span class="muted">给：</span><button type="button" class="chip' + (!L.length ? " on" : "") + '" data-lvall="' + i + '">全部</button>' + ALL_LV.map(function (lv) { return '<button type="button" class="chip' + (L.indexOf(lv) >= 0 ? " on" : "") + '" data-lv="' + i + '|' + esc(lv) + '">' + esc(lv) + "</button>"; }).join(""); })() + "</div></div>";
+        + '<div class="fp-lv"><span class="muted">做：</span><button type="button" class="chip' + (d && pre[d] ? "" : " on") + '" data-one="' + i + '">1 堂</button><button type="button" class="chip' + (d && pre[d] ? " on" : "") + '" data-two="' + i + '">2 堂</button>' + (d && pre[d] ? '<span class="muted">第一堂</span><input type="date" class="fp-pre" value="' + esc(pre[d]) + '" data-pre="' + i + '" aria-label="第一堂日期">' : "") + '<span class="fp-gap"></span>'
+        + (function () { var L = (d && lvs[d]) || []; return '<span class="muted">给：</span><button type="button" class="chip' + (!L.length ? " on" : "") + '" data-lvall="' + i + '">全部</button>' + ALL_LV.map(function (lv) { return '<button type="button" class="chip' + (L.indexOf(lv) >= 0 ? " on" : "") + '" data-lv="' + i + '|' + esc(lv) + '">' + esc(lv) + "</button>"; }).join(""); })() + "</div></div>";
     }).join("") || '<div class="muted">今年没有成品化周。</div>';
-    rows.querySelectorAll("input[type=date]").forEach(function (inp) { inp.addEventListener("change", function () { var i = +inp.getAttribute("data-i"), old = list[i]; list[i] = inp.value; if (old && lvs[old]) { lvs[inp.value] = lvs[old]; delete lvs[old]; } paint(); }); });
+    rows.querySelectorAll("input[data-i]").forEach(function (inp) { inp.addEventListener("change", function () { var i = +inp.getAttribute("data-i"), old = list[i]; list[i] = inp.value; if (old && lvs[old]) { lvs[inp.value] = lvs[old]; delete lvs[old]; } if (old && pre[old]) { delete pre[old]; if (inp.value) pre[inp.value] = fpPrevClassDay(inp.value); } paint(); }); });
+    rows.querySelectorAll("[data-one]").forEach(function (btn) { btn.addEventListener("click", function () { delete pre[list[+btn.getAttribute("data-one")]]; paint(); }); });
+    rows.querySelectorAll("[data-two]").forEach(function (btn) { btn.addEventListener("click", function () { var d = list[+btn.getAttribute("data-two")]; if (!d) { alertBox("先选日期"); return; } if (!pre[d]) pre[d] = fpPrevClassDay(d); paint(); }); });
+    rows.querySelectorAll("[data-pre]").forEach(function (inp) { inp.addEventListener("change", function () { pre[list[+inp.getAttribute("data-pre")]] = inp.value; paint(); }); });
     rows.querySelectorAll("[data-del]").forEach(function (btn) { btn.addEventListener("click", function () { list.splice(+btn.getAttribute("data-del"), 1); paint(); }); });
     rows.querySelectorAll("[data-lvall]").forEach(function (btn) { btn.addEventListener("click", function () { var d = list[+btn.getAttribute("data-lvall")]; if (d) delete lvs[d]; paint(); }); });
     rows.querySelectorAll("[data-lv]").forEach(function (btn) { btn.addEventListener("click", function () { var p = btn.getAttribute("data-lv").split("|"), d = list[+p[0]]; if (!d) { alertBox("先选日期"); return; } var L = (lvs[d] || []).slice(), k = L.indexOf(p[1]); if (k >= 0) L.splice(k, 1); else L.push(p[1]); if (L.length) lvs[d] = L; else delete lvs[d]; paint(); }); });
@@ -113,12 +134,16 @@ function fpSheet(year) {
     var days = list.filter(Boolean);
     if (days.some(function (d) { return d.slice(0, 4) !== String(y); })) { alertBox("日期都要在 " + y + " 年里面。"); return; }
     if (days.length !== new Set(days).size) { alertBox("有两个一样的日期。"); return; }
+    if (days.some(function (d) { return pre[d] !== undefined && !(pre[d] && pre[d] < d && days.indexOf(pre[d]) < 0); })) { alertBox("第一堂要比第二堂早，也不能跟别的成品化同一天。"); return; }
     days.sort();
+    var bad = fpPickClash(y, days, lvs);
+    if (bad) { alertBox("已经有人选了第 " + bad + " 次的作品，不能加或删前面的成品化周，不然他们选的会跑去别的那一次。\n只改日期就可以。"); return; }
     busy = true;
     var plan = JSON.parse(JSON.stringify(fpPlan())), old = (plan[y] && plan[y].bought) || {}, bought = {};
     days.forEach(function (d) { if (old[d]) bought[d] = old[d]; });   // 日期没改的，「已经买好」留着
     var levels = {}; days.forEach(function (d) { if (lvs[d] && lvs[d].length) levels[d] = lvs[d]; });
-    plan[y] = { days: days, bought: bought, levels: levels, set_at: todayMYT() };
+    var prep = {}; days.forEach(function (d) { if (pre[d]) prep[d] = pre[d]; });
+    plan[y] = { days: days, bought: bought, levels: levels, prep: prep, set_at: todayMYT() };
     var ok = await fpSave(plan);
     busy = false;
     if (!ok) return;
@@ -137,8 +162,8 @@ async function fpSave(plan) {
   return true;
 }
 function fpBuySheet(day) {
-  var left = fpDiff(todayMYT(), day);
-  openSheet('<h2>🛒 成品化要用的零件</h2><div class="nextbar"><div class="sp"><b>成品化周：' + esc(day) + '</b><div class="muted">' + (left > 0 ? "还有 " + left + " 天" : left === 0 ? "就是今天" : "已经过了") + "</div></div></div>"
+  var left = fpDiff(todayMYT(), fpStart(day));
+  openSheet('<h2>🛒 成品化要用的零件</h2><div class="nextbar"><div class="sp"><b>成品化周：' + esc(fpWhen(day)) + '</b><div class="muted">' + (left > 0 ? "还有 " + left + " 天" : left === 0 ? "就是今天" : "已经过了") + "</div></div></div>"
     + '<div class="muted" style="margin-top:8px">外壳、螺丝、热熔胶、魔术贴…成品化会用到的东西，记得趁这 3 个星期买好。零件库存页可以对照现在还有多少。</div>'
     + '<div class="acts"><button class="btn" type="button" onclick="fpMarkBought(' + jsq(day) + ')">✓ 已经买好</button><button class="btn ghost" type="button" onclick="closeSheets();go(\'#/t/inv\')">🧰 看零件库存</button></div>');
 }
@@ -148,13 +173,25 @@ async function fpMarkBought(day) {
   plan[y].bought = plan[y].bought || {}; plan[y].bought[day] = todayMYT();
   if (await fpSave(plan)) { closeSheets(true); toast("✓ 记下了：" + day + " 的零件买好了"); route(); }
 }
+// 学生选的作品记的是「第几次」：前面加一个或删一个，后面的就全部错位 → 有人选了就挡
+function fpPickClash(y, days, lvs) {
+  var old = fpPlan()[y], hit = 0; if (!old) return 0;
+  var forLv = function (list, L, lv) { return list.filter(function (d) { var a = L && L[d]; return !a || !a.length || a.indexOf(lv) >= 0; }).sort(); };
+  (T.takehome || []).forEach(function (t) {
+    if (hit || !t.round || String(t.year) !== String(y) || !(t.choice === "now" || t.choice === "picked")) return;
+    var s = (T.students || []).filter(function (x) { return x.id === t.student_id; })[0], c = s && findClass(s.class_id), lv = (c && c.level) || (s && s.level) || t.level;
+    var a = forLv(old.days || [], old.levels, lv), b = forLv(days, lvs, lv);
+    if (a.length !== b.length && a.slice(0, t.round).join() !== b.slice(0, t.round).join()) hit = t.round;
+  });
+  return hit;
+}
 // 设定页的卡片
 function fpSettingsCard() {
   var y = Number(todayMYT().slice(0, 4)), P = fpPlan(), ys = [y, y + 1];
   return '<div class="card"><h2>成品化日 ' + tipI("成品化日<b>不占课程编号</b>：那天按「开始成品化」，W 编号不会往前跳，作品和课不会错开。<br>每年 12 月起会提醒你设定明年；成品化前 3 个星期提醒你买零件。") + "</h2>"
     + ys.map(function (yy) {
       var e = P[yy];
-      return '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><b>' + yy + " 年</b>" + (e ? (e.days || []).map(function (d) { return '<span class="pill' + (fpBought(d) ? " ok" : "") + '">' + esc(d.slice(5).replace("-", "/")) + (fpDayLevels(d).length ? " · 只给 " + esc(fpDayLevels(d).join("、")) : "") + (fpBought(d) ? " ✓买好" : "") + "</span>"; }).join("") || '<span class="muted">没有成品化周</span>' : '<span class="pill warn">还没设定</span>')
+      return '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><b>' + yy + " 年</b>" + (e ? (e.days || []).map(function (d) { return '<span class="pill' + (fpBought(d) ? " ok" : "") + '">' + (e.prep && e.prep[d] ? esc(e.prep[d].slice(5).replace("-", "/")) + " ＋ " : "") + esc(d.slice(5).replace("-", "/")) + (fpDayLevels(d).length ? " · 只给 " + esc(fpDayLevels(d).join("、")) : "") + (fpBought(d) ? " ✓买好" : "") + "</span>"; }).join("") || '<span class="muted">没有成品化周</span>' : '<span class="pill warn">还没设定</span>')
         + '<span class="sp"></span><button class="btn ghost sm" type="button" onclick="fpSheet(' + yy + ')">' + (e ? "修改" : "设定") + "</button></div>";
     }).join("") + "</div>";
 }
@@ -175,4 +212,4 @@ async function startFinishing(id) {
   closeSheets(); await refreshTeacher(true); toast("📦 开始成品化：" + c.name + "（不算课程周）");
 }
 
-(function () { var st = document.createElement("style"); st.textContent = ".fp-row{flex-wrap:wrap}.fp-lv{grid-column:1/-1;flex-basis:100%;display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:4px;align-items:center;margin:2px 0 8px 30px}.fp-lv .chip{font-size:12px;padding:3px 10px;white-space:nowrap;width:auto!important;min-width:0!important;writing-mode:horizontal-tb}"; document.head.appendChild(st); })();
+(function () { var st = document.createElement("style"); st.textContent = ".fp-row{flex-wrap:wrap}.fp-lv{grid-column:1/-1;flex-basis:100%;display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:4px;align-items:center;margin:2px 0 8px 30px}.fp-lv .fp-pre{width:auto!important;min-height:36px;padding:4px 8px;font-size:13px;flex:0 0 auto}.fp-lv .fp-gap{width:14px}.fp-lv .chip{font-size:12px;padding:3px 10px;white-space:nowrap;width:auto!important;min-width:0!important;writing-mode:horizontal-tb}"; document.head.appendChild(st); })();

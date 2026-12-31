@@ -3702,7 +3702,7 @@ function trk2Sessions(c) {
       var md = r.d.slice(5).replace("-", "/");
       if (r.kind === "lesson") { var chz = typeof challengesOf === "function" ? challengesOf(c.level, r.week) : []; return { k: "lesson", w: r.week, d: r.d, fut: r.d > t, tip: md + " · " + r.week + " " + (topicOf(c.level, r.week) || "") + (r.note === "补课" ? "（补课）" : "") + chz.map(function (x, i) { return "\n★ 挑战 " + (i + 1) + "：" + x; }).join("") }; }
       var k = r.kind === "fin" ? "fn" : r.kind === "review" ? "rv" : r.kind === "cancel" ? "cx" : "ov";
-      var lab = r.kind === "fin" ? "📦 成品化" : r.kind === "review" ? "📚 复习课" : r.kind === "cancel" ? "⛔ 停课" : "空的上课日（课程已经上完，可以插复习周）";
+      var lab = r.kind === "fin" ? "📦 成品化" + (r.note ? " " + r.note : "") : r.kind === "review" ? "📚 复习课" : r.kind === "cancel" ? "⛔ 停课" : "空的上课日（课程已经上完，可以插复习周）";
       return { k: k, d: r.d, tip: md + " · " + lab };
     });
   }
@@ -4347,7 +4347,7 @@ function setDraw(D, first) {
   var aPush = !pushOk ? "" : pushOn ? B("测试", "testPush(this)") + B("关掉", "pushOff()", "ghost b-stop") : B("打开", "pushOnFn()", " ", "bell");
   // ---- 状态 ----
   var yNow = Number(todayMYT().slice(0, 4)), fpP = typeof fpPlan === "function" ? fpPlan() : {};
-  var finTxt = [yNow, yNow + 1].map(function (yy) { var e = fpP[yy]; return e && (e.days || []).length ? yy + "：" + e.days.map(function (d) { return d.slice(5).replace("-", "/").replace(/^0/, "").replace("/0", "/"); }).join("、") : yy + " 还没设定"; });
+  var finTxt = [yNow, yNow + 1].map(function (yy) { var e = fpP[yy]; return e && (e.days || []).length ? yy + "：" + e.days.map(function (d) { return (e.prep && e.prep[d] ? [e.prep[d], d] : [d]).map(function (x) { return x.slice(5).replace("-", "/").replace(/^0/, "").replace("/0", "/"); }).join(" ＋ "); }).join("、") : yy + " 还没设定"; });
   var finWarn = (!fpP[yNow + 1] && todayMYT().slice(5, 7) === "12") || !fpP[yNow];
   var actCls = (T.classes || []).filter(function (c) { return !c.archived && !c.demo; });
   var autoN = typeof schIsAuto === "function" ? actCls.filter(schIsAuto).length : 0;
@@ -4538,7 +4538,7 @@ async function syncTakehomeRules() {
   if (!r.error && r.data) { T.takehome = await liveTakehome(); toast("📦 带回家规则更新了，免费／自费已重算"); }
 }
 // 带回家规则（全部 Level 一样，跟 setup2c.sql 一致）：一年 3 件免费，只在成品化周挑，第 4 件起自费
-var TAKE_RULE = { mode: "year", free: 3, rule: "一年三件免费：3、7、11 月最后一个星期六的成品化周，从之前的作品挑带回家，第四件起自费。" };
+var TAKE_RULE = { mode: "year", free: 3, rule: "一年三件免费：3、7、11 月的成品化日，从之前的作品挑带回家，第四件起自费。" };
 function takeRule() { return TAKE_RULE; }
 function periodOf() { return "全年"; }
 
@@ -5201,7 +5201,7 @@ function thNextRound(c) {
 }
 function pageTakehome() {
   var app = $("app"), c = thClass();
-  var ip = infoPair("全部 Level 一样：<b>一年 3 件免费</b>，第 4 件起自费；L1 W4 房门状态牌是赠送，不占名额。<br>一年 3 次成品化（设定 → 成品化日期），学生自己进「带回家」每次选 1 件，<b>成品化前 21 天锁定</b>；上一次锁定后就可以先选下一次。锁定了还没选的，在那个学生那一行按「第几次还没选」或圆圈帮他选。<br>绿色方格 = 用掉的免费名额；蓝色圆圈数字 = 第几次成品化拿的。<br>点作品可以改选项、付款、金额，或删除。");
+  var ip = infoPair("全部 Level 一样：<b>一年 3 件免费</b>，第 4 件起自费；L1 W4 房门状态牌是赠送，不占名额。<br>一年 3 次成品化（设定 → 成品化日期），学生自己进「带回家」每次选 1 件，<b>上课前 14 天锁定</b>；上一次锁定后就可以先选下一次。锁定了还没选的，在那个学生那一行按「第几次还没选」或圆圈帮他选。<br>绿色方格 = 用掉的免费名额；蓝色圆圈数字 = 第几次成品化拿的。<br>点作品可以改选项、付款、金额，或删除。");
   var tools = (c && typeof trAuthSheet === "function" ? '<button class="btn ghost sm" type="button" onclick="trAuthSheet(' + jsq(c.id).replace(/"/g, "&quot;") + ')" title="停用 / 跳过 / 还没教到的作品，开放给全班选">' + uiIcon("unlock") + ' 开放作品</button>' : "") + '<button class="btn ghost sm" id="invDelivBtn" hidden onclick="invDeliverSheet()" title="东西真的交给学生时按：照作品的带回家清单扣库存">' + uiIcon("box") + ' 实体交付</button>';
   var h = thNavHTML("takehome", tools, ip);
   if (!c) { app.innerHTML = h + '<div class="card">' + emptyState("none", "还没有班", "", '<button class="btn" onclick="go(\'#/t/classes\')">去开班</button>') + "</div>"; return; }
@@ -5220,10 +5220,10 @@ function pageTakehome() {
   // 左：规则和数字
   var L = "", RS = typeof trClassRounds === "function" ? trClassRounds(c.id) : [], NX = thNextRound(c);
   if (RS.length) {
-    L += '<div class="card t2-m"><small>' + year + ' 成品化 ' + tipI("学生自己进「带回家」选，每次 1 件；成品化前 21 天锁定，你照这些去买零件。<br>锁定了还没选的，在右边按「还没选」或圆圈帮他选。上一次锁定后学生就可以先选下一次。<br>学生只能选班上教过的、自己以前上过的，还有你「开放作品」开的。") + "</small>" + RS.map(function (R) {
+    L += '<div class="card t2-m"><small>' + year + ' 成品化 ' + tipI("学生自己进「带回家」选，每次 1 件；上课前 14 天锁定，你照这些去买零件。<br>锁定了还没选的，在右边按「还没选」或圆圈帮他选。上一次锁定后学生就可以先选下一次。<br>学生只能选班上教过的、自己以前上过的，还有你「开放作品」开的。") + "</small>" + RS.map(function (R) {
       var picked = R.rows.filter(function (x) { return x.pick; }).length;
       var st = R.state === "open" ? "可以选 · " + trMD(R.lock) + " 锁定" : R.state === "locked" ? "已锁定" : R.state === "done" ? "交付了" : trMD(R.rows[0].opens) + " 后开放";
-      return '<div class="th-rd' + (NX && R.k === NX.k ? " on" : "") + '"><b>第 ' + R.n + " 次 · " + esc(trMD(R.day)) + '</b><span class="muted">' + esc(st) + "</span><em>" + picked + " / " + R.rows.length + "</em></div>";
+      return '<div class="th-rd' + (NX && R.k === NX.k ? " on" : "") + '"><b>第 ' + R.n + " 次 · " + (R.start && R.start !== R.day ? esc(trMD(R.start)) + " ＋ " : "") + esc(trMD(R.day)) + '</b><span class="muted">' + esc(st) + "</span><em>" + picked + " / " + R.rows.length + "</em></div>";
     }).join("") + "</div>";
   }
   if (periods.length > 1) L += '<div class="card t2-m"><small>学期</small><div class="seg" style="margin:6px 0">' + periods.map(function (p) { return '<button class="' + (p === sem ? "on" : "") + '" onclick="UI.th.sem=\'' + p + '\';pageTakehome()">' + p + "</button>"; }).join("") + '</div><div class="th-rule">' + esc(rule.rule || ("一学期 " + free + " 件免费")) + "</div></div>";   // 一年制的规则在 ⓘ 里
@@ -5910,14 +5910,14 @@ async function stuTake() {
   var j = STU.th, rt0 = j.ok ? ((LANG === "en" ? j.rule.rule_en : j.rule.rule) || "") : "";
   if (location.hash !== "#/s/take") return;   // 读到一半去了别页，不盖掉别页
   var trOn = typeof TR === "object" && TR.s && (TR.s.rounds || []).length;   // 有成品化日期：每一次的作品都写在那一次下面
-  var tip = [j.ok && j.allow_now ? esc(t2("take_sub")) : "", esc(rt0), trOn ? esc(studentText("每次成品化前 3 个星期锁定，锁定前可以一直换。上一次锁定之后，就可以先选下一次。赠送作品不用选，也不占免费名额。", "Each pick locks 3 weeks before the finishing day; you can change it until then. Gift projects need no pick and don't use a free one.")) : ""].filter(Boolean).join("<br>");
+  var tip = [j.ok && j.allow_now ? esc(t2("take_sub")) : "", esc(rt0), trOn ? esc(studentText("每次成品化前 14 天锁定，锁定前可以一直换。上一次锁定之后，就可以先选下一次。赠送作品不用选，也不占免费名额。", "Each pick locks 14 days before the finishing day; you can change it until then. Gift projects need no pick and don't use a free one.")) : ""].filter(Boolean).join("<br>");
   var h = whoHTML() + stuBackMore() + "<h1>" + esc(t2("take_h")) + " " + (tip ? tipI(tip) : "") + "</h1>";
   if (!j.ok) { $("app").innerHTML = h + '<div class="card">' + errState(r.error || j.error, "stuTake()") + "</div>"; return; }
 
   var total = Math.max(1, Number(j.free_total) || 1), left = Math.max(0, j.free_left), slots = "";
   for (var i = 0; i < Math.min(total, 6); i++) slots += i < total - left ? '<i class="u">' + uiIcon("box") + "</i>" : "<i></i>";
   h += '<div class="card tkf"><b>' + esc(thFill(studentText("{P}免费 " + total + " 件", total + " free {P}"))) + '</b><span class="d" aria-hidden="true">' + slots + '</span><span class="n">' + esc(left ? studentText("还剩 " + left + " 件", left + " left") : studentText("用完了，再带要自费", "All used — more costs extra")) + "</span></div>";
-  if (typeof trStudentHTML === "function") h += trStudentHTML();   // 成品化：每次选 1 件，前 3 周锁定
+  if (typeof trStudentHTML === "function") h += trStudentHTML();   // 成品化：每次选 1 件，前 14 天锁定
   if (!trOn && j.allow_now) {
     h += '<div class="card"><h2>' + t2("this_week") + '：<span class="mono" style="color:var(--accent)">' + esc(j.week) + "</span> " + esc(topicOf(j.level, j.week)) + "</h2>";
     if (!j.open) h += '<div class="empty">' + t2("not_open") + "</div>";

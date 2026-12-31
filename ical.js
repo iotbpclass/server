@@ -17,7 +17,7 @@ async function icalCopy(btn, text) { flash(btn, (await copyText(text)) ? "✅ �
 /* ---------- 老师：设定页的卡片 ---------- */
 function icalSettingsCard() {
   setTimeout(icalCardFill, 30);
-  return '<div class="card" id="icalCard"><h2>日历订阅 ' + tipI("每个人一条私人网址（.ics），贴进任何日历 app 都可以订阅：<br>· <b>老师</b>：全部班的课、补课、复习课、成品化、停课，还有<b>买零件</b>：上课前 2 周、成品化前 3 周（要手机跳通知，在 Google 日历给这个日历开「全天活动通知」）<br>· <b>学生 / 家长</b>：只有自己那个班，加上自己班的锁定日<br>课表跟「时间表」同一套计算，改了时间表，日历 app 下次更新就跟着变（Google 日历大约几个钟头更新一次）。<br>体验班、已离开的学生没有日历。网址外泄了就按「重设」，旧网址马上作废。") + '</h2><div class="loading"><i></i><i></i><i></i></div></div>';
+  return '<div class="card" id="icalCard"><h2>日历订阅 ' + tipI("每个人一条私人网址（.ics），贴进任何日历 app 都可以订阅：<br>· <b>老师</b>：全部班的课、补课、复习课、成品化、停课，还有<b>买零件</b>：上课前 2 周、成品化前 2 周（学生选好锁定那天）（要手机跳通知，在 Google 日历给这个日历开「全天活动通知」）<br>· <b>学生 / 家长</b>：只有自己那个班，加上选带回家作品的最后一天<br>课表跟「时间表」同一套计算，改了时间表，日历 app 下次更新就跟着变（Google 日历大约几个钟头更新一次）。<br>体验班、已离开的学生没有日历。网址外泄了就按「重设」，旧网址马上作废。") + '</h2><div class="loading"><i></i><i></i><i></i></div></div>';
 }
 async function icalCardFill() {
   var box = $("icalCard"); if (!box) return;

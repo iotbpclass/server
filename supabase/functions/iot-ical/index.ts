@@ -14,7 +14,7 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
 };
-const LOCK_DAYS = 21;   // 成品化前 3 个星期锁定（跟带回家规则一样）
+const LOCK_DAYS = 14;   // 成品化第一堂前 14 天锁定（跟带回家规则一样）
 const BUY_DAYS = 14;    // 上课前 2 个星期提醒买零件
 const PAST_DAYS = 90;   // 过去的课只留 90 天
 
@@ -153,8 +153,9 @@ export function buildIcs(feed: Feed, curr: Curr, now = new Date()): string {
       } else if (r.kind === "review") {
         ev({ ...base, summary: "📚 " + c.name + " · 复习课", desc: "复习周（不算课程周），可以补做旧周" });
       } else if (r.kind === "fin") {
-        ev({ ...base, summary: "📦 " + c.name + " · 成品化", desc: "成品化：挑一件作品装好带回家（不算课程周）" });
-        const lock = addDays(r.d, -LOCK_DAYS);
+        ev({ ...base, summary: "📦 " + c.name + " · 成品化" + (r.note ? " " + r.note : ""), desc: r.note === "1 / 2" ? "成品化第一堂：先装好、贴名字，下一堂做完（不算课程周）" : r.note === "2 / 2" ? "成品化第二堂：做完带回家（不算课程周）" : "成品化：挑一件作品装好带回家（不算课程周）" });
+        if (r.note === "2 / 2") continue;   // 两堂算同一次，锁定日看第一堂
+        const lock = addDays(r.d, -LOCK_DAYS - (teacher ? 0 : 1));   // 学生看的是「最后一天可以选」= 锁定前一天（跟 app 一样）
         const key = teacher ? lock : c.id + lock;
         if (lock >= from && !locks.has(key)) {
           locks.add(key);
@@ -163,10 +164,10 @@ export function buildIcs(feed: Feed, curr: Curr, now = new Date()): string {
             date: lock, free: true,
             summary: teacher
               ? "🛒 成品化选作品锁定 · 去买零件（" + md(r.d) + " 成品化）"
-              : "🔒 成品化选作品锁定（" + md(r.d) + " 成品化）",
+              : "📦 选带回家作品：最后一天（" + md(r.d) + " 成品化）",
             desc: teacher
               ? "学生的带回家选择今天锁定，照锁定的清单去买零件。"
-              : "带回家的作品今天锁定，还没选的话快点在 IoT 课程助手里选好。",
+              : "今天是最后一天，明天就锁定。还没选的话，打开 IoT 课程助手 → 更多 → 作品带回家。",
           });
         }
       } else if (r.kind === "cancel") {
