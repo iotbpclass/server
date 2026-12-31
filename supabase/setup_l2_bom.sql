@@ -11,6 +11,11 @@
 -- 作品带回家／成品化的作品清单（inv_proj、inv_proj_items）不动。
 -- =================================================================
 
+-- v254 以后不要再跑：会把「挑战／选用」又混回去
+do $g$ begin
+  if exists (select 1 from public.app_settings where key = 'l2_bom_v254') then raise exception '已经跑过 setup_v9_l2_bom.sql，这一份不用再跑'; end if;
+end $g$;
+
 -- ---------- 1. L2 每周零件清单 ----------
 -- W12：－红色 LED、－220Ω 电阻
 delete from public.inv_bom where level = 'L2' and week = 'W12';

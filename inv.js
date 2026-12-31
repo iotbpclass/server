@@ -30,7 +30,7 @@ var INV_LEVELS = ["L1", "L2", "L3", "L4", "L5", "快车道"];
     + ".inv-w{display:grid;grid-template-columns:40px 200px minmax(0,1fr);gap:12px;align-items:center;min-height:44px;padding:6px 16px;border-top:1px solid var(--line);font-size:13.5px;cursor:pointer}.inv-w:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}.inv-w.off{opacity:.5}.inv-w .w{font-family:var(--mono);font-weight:900;color:var(--accent)}.inv-w .inv-chips{margin:0}.inv-w>.muted{font-size:12.5px}"
     + "@media (max-width:1100px){.inv-tl .chips{order:3;width:100%}.inv-r{grid-template-columns:minmax(0,1fr) 60px 74px 112px}.inv-r .hm{display:none}.inv-alg{grid-template-columns:repeat(2,minmax(0,1fr))}.inv-w{grid-template-columns:40px 150px minmax(0,1fr)}}"
     + "@media (max-width:620px){.inv-sub{display:flex;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.inv-sub button{padding-left:10px!important;padding-right:10px!important;white-space:nowrap;flex:none}.inv-chk .muted{display:none}.inv-alg{grid-template-columns:1fr}.inv-tl{padding:10px 12px}.inv-tl .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.inv-tl .chip{flex:none}.inv-tl input{min-width:0}.inv-r{grid-template-columns:minmax(0,1fr) auto;padding:7px 12px;min-height:50px}.inv-r.h,.inv-r .hp{display:none}.inv-r .qt{flex-direction:column;align-items:flex-end;gap:1px}.inv-r .sub{display:block;font-size:12px;color:var(--muted);line-height:1.35}.inv-sel{font-size:16px;height:36px}"
-    + ".inv-w{grid-template-columns:36px minmax(0,1fr);gap:2px 8px;padding:9px 12px;min-height:0}.inv-w>:nth-child(3){grid-column:2}.inv-w .inv-chips{display:block;font-size:12.5px;line-height:1.5;color:var(--muted)}.inv-w .inv-chip i.one{display:none}.inv-w .inv-chip{display:inline;border:0;background:none;padding:0;font-weight:500;font-size:12.5px}.inv-w .inv-chip:not(:last-child)::after{content:'、'}}"
+    + ".inv-w{grid-template-columns:36px minmax(0,1fr);gap:2px 8px;padding:9px 12px;min-height:0}.inv-w>:nth-child(n+3){grid-column:2}.inv-w .inv-chips{display:block;font-size:12.5px;line-height:1.5;color:var(--muted)}.inv-w .inv-chip i.one{display:none}.inv-w .inv-chip{display:inline;border:0;background:none;padding:0;font-weight:500;font-size:12.5px}.inv-w .inv-chip:not(:last-child)::after{content:'、'}}"
     + ".inv-wk{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-top:8px;cursor:pointer}.inv-wk:hover{border-color:var(--accent)}"
     + ".inv-wk .w{font-family:var(--mono);font-weight:900;color:var(--accent);min-width:40px}.inv-wk .t{flex:1;min-width:0}.inv-wk .t b{display:block;font-size:14px}"
     + ".ivd{display:inline-block;width:9px;height:9px;border-radius:50%;background:#94a3b8;margin:0 2px;flex:none}.ivd.y{background:#f59e0b}.ivd.g{background:#16a34a}button.inv-chip{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:4px 11px;font-family:inherit;color:var(--ink);cursor:pointer}.inv-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.inv-chip{font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:1px 8px}"
@@ -188,6 +188,8 @@ function invOpen(id) {
     + (x.active === false ? actItemHTML(["↩ 恢复使用", null, ""], "restore", 4) : actItemHTML(["🗑️ 停用 / 删除", null, "red", "有纪录或清单用到的只会停用，历史不会不见"], "del", 4)) + "</div>";
   if (projs.length) h += '<h3 style="margin:14px 2px 4px">用在哪些作品（带回家清单，每件）</h3><div class="inv-chips">' + projs.map(function (p) { return '<button type="button" class="inv-chip" onclick="closeSheets();invProjEdit(' + jsq(p.pr.id) + ')">' + esc(p.pr.level + " " + p.pr.name) + " ×" + p.qty + " " + INV_PST[p.pr.status][0] + "</button>"; }).join("") + "</div>";
   if (uses.length) h += '<h3 style="margin:14px 2px 4px">上课用在哪几课（每人）</h3><div class="inv-chips">' + uses.sort(function (a, b) { return (INV_LEVELS.indexOf(a.level) - INV_LEVELS.indexOf(b.level)) || (parseInt(a.week.slice(1), 10) - parseInt(b.week.slice(1), 10)); }).map(function (u) { return '<span class="inv-chip">' + esc(u.level + " " + u.week) + " ×" + u.qty + "</span>"; }).join("") + "</div>";
+  var ou = invOptUses(id);   // 挑战才用、按题目领的那几课
+  if (ou.length) h += '<div class="opt-l" style="margin-top:8px"><b class="opt-b">挑战／选用</b>' + esc(ou.sort(function (a, b) { return (INV_LEVELS.indexOf(a.level) - INV_LEVELS.indexOf(b.level)) || (parseInt(a.week.slice(1), 10) - parseInt(b.week.slice(1), 10)); }).map(function (u) { return u.level + " " + u.week + (u.qty > 1 ? " ×" + u.qty : ""); }).join("、")) + "</div>";
   if (logs.length) h += '<h3 style="margin:14px 2px 4px">最近纪录</h3><div class="evlist">' + logs.map(invLogRow).join("") + "</div>";
   var b = openSheet(h);
   b.querySelectorAll(".ai").forEach(function (btn) { btn.onclick = function () { b.close(); invAct(id, btn.getAttribute("data-k")); }; });
@@ -284,7 +286,7 @@ function invEdit(id) {
 }
 async function invDel(id) {
   var x = invItem(id);
-  var uses = INV.d.bom.filter(function (b) { return b.item === id; }).length + (INV.d.proj_items || []).filter(function (p) { return p.item === id; }).length;
+  var uses = INV.d.bom.filter(function (b) { return b.item === id; }).length + invOptUses(id).length + (INV.d.proj_items || []).filter(function (p) { return p.item === id; }).length;
   var hasLog = INV.d.log.some(function (l) { return l.item_id === id; });
   if (!(await ask({ title: (uses || hasLog ? "停用" : "删除") + "「" + x.name + "」？", text: uses || hasLog ? "有清单或纪录用到它，所以只会停用：库存列表看不到，历史和清单都留着，之后可以恢复。" : "没有任何纪录或清单用到它，会真的删掉。", yes: uses || hasLog ? "停用" : "删除", danger: true }))) return;
   var j = await invRpc("inv_delete", { p_id: id }); if (!j.ok) { toast(j.error || "不成功", true); return; }
@@ -328,38 +330,43 @@ function invImport() {
 
 /* ---------- 📋 每周零件清单 ---------- */
 function invBomOf(lv, wk) { return INV.d.bom.filter(function (b) { return b.level === lv && b.week === wk; }); }
+function invOptOf(lv, wk) { return (INV.d.bom_opt || []).filter(function (b) { return b.level === lv && b.week === wk; }); }
+var INV_OPT_TIP = "挑战才会用到，或按学生选的题目才领。看得到，但不算进「要准备几个」、缺货提醒和采购。";
+function invOptUses(id) { return (INV.d.bom_opt || []).filter(function (b) { return b.item === id; }); }
 function invBomHTML() {
   var off = typeof schOff === "function" ? schOff(INV.lv) : [];
   var h = '<div class="card inv-tb"><div class="inv-tl"><div class="seg">' + INV_LEVELS.map(function (l) { return '<button type="button" class="' + (INV.lv === l ? "on" : "") + '" onclick="INV.lv=\'' + l + '\';invDraw()">' + l + "</button>"; }).join("") + '</div><span class="muted">每个学生要用的零件，按一行就能改 ' + tipI("上课要准备的零件（不扣库存），用来算下 2 周够不够（× 班上人数）。带回家扣库存是看「作品 BOM」。草稿是照每周教案的【准备】自动建的，期末这种「按选题」的周是空的，可以自己加。面包板、工具不放进来。") + "</span></div>";
   for (var i = 1; i <= 36; i++) {
-    var wk = "W" + i, b = invBomOf(INV.lv, wk), tp = typeof topicOf === "function" ? topicOf(INV.lv, wk) : "", no = off.indexOf(wk) >= 0;
+    var wk = "W" + i, b = invBomOf(INV.lv, wk), o = invOptOf(INV.lv, wk), tp = typeof topicOf === "function" ? topicOf(INV.lv, wk) : "", no = off.indexOf(wk) >= 0;
     h += '<div class="inv-w' + (no ? " off" : "") + '" onclick="invBomEdit(\'' + wk + '\')"><span class="w">' + wk + "</span><b>" + esc(tp || "—") + (no ? ' <span class="pill">停用</span>' : "") + "</b>"
-      + (b.length ? '<div class="inv-chips">' + b.map(function (x) { var it = invItem(x.item); return '<span class="inv-chip">' + esc(it ? it.name : x.item) + "<i" + (x.qty > 1 ? "" : ' class="one"') + "> ×" + x.qty + "</i></span>"; }).join("") + "</div>" : '<span class="muted">还没有零件清单</span>') + "</div>";
+      + (b.length ? '<div class="inv-chips">' + b.map(function (x) { var it = invItem(x.item); return '<span class="inv-chip">' + esc(it ? it.name : x.item) + "<i" + (x.qty > 1 ? "" : ' class="one"') + "> ×" + x.qty + "</i></span>"; }).join("") + "</div>" : '<span class="muted">还没有零件清单</span>')
+      + (o.length ? '<div class="inv-opt"><b>挑战／选用</b>' + o.map(function (x) { var it = invItem(x.item); return esc(it ? it.name : x.item) + (x.qty > 1 ? " ×" + x.qty : ""); }).join("、") + "</div>" : "") + "</div>";
   }
   return h + "</div>";
 }
 function invBomEdit(wk) {
-  var lv = INV.lv, rows = invBomOf(lv, wk).map(function (x) { return { item: x.item, qty: x.qty }; });
-  var opts = INV.d.items.filter(function (x) { return x.cat === "part" && (x.active !== false || rows.some(function (r) { return r.item === x.id; })); });
-  function rowHTML(r, i) {
-    return '<div class="inv-bomrow"><select data-i="' + i + '" class="ivSel">' + '<option value="">— 选零件 —</option>' + opts.map(function (o) { return '<option value="' + esc(o.id) + '"' + (o.id === r.item ? " selected" : "") + ">" + esc(o.name) + "</option>"; }).join("") + "</select>"
-      + '<input data-i="' + i + '" class="ivQty" type="number" min="1" max="99" inputmode="numeric" value="' + r.qty + '"><button class="btn ghost sm" data-del="' + i + '">✕</button></div>';
-  }
-  var b = openSheet("<h2>📋 " + esc(lv + " " + wk) + "</h2><div class=\"muted\">" + esc(typeof topicOf === "function" ? topicOf(lv, wk) : "") + " · 每个学生</div><div id=\"ivRows\"></div>"
-    + '<button class="btn ghost sm" id="ivAdd" style="margin-top:10px">＋ 加一样</button><div class="acts"><button class="btn" id="ivSave">存</button><button class="btn ghost" onclick="closeSheets()">取消</button></div>');
+  var lv = INV.lv, two = Array.isArray(INV.d.bom_opt), cp = function (x) { return { item: x.item, qty: x.qty }; };
+  var L = { base: invBomOf(lv, wk).map(cp), opt: invOptOf(lv, wk).map(cp) };
+  var opts = INV.d.items.filter(function (x) { return (x.cat === "part" && x.active !== false) || L.base.concat(L.opt).some(function (r) { return r.item === x.id; }); });
+  function rowHTML(k) { return function (r, i) {
+    return '<div class="inv-bomrow"><select data-k="' + k + '" data-i="' + i + '" class="ivSel" aria-label="零件"><option value="">— 选零件 —</option>' + opts.map(function (o) { return '<option value="' + esc(o.id) + '"' + (o.id === r.item ? " selected" : "") + ">" + esc(o.name) + "</option>"; }).join("") + "</select>"
+      + '<input data-k="' + k + '" data-i="' + i + '" class="ivQty" type="number" min="1" max="99" inputmode="numeric" aria-label="每人几个" value="' + r.qty + '"><button class="btn ghost sm" data-k="' + k + '" data-del="' + i + '" aria-label="拿掉">✕</button></div>';
+  }; }
+  function sec(k, t, tip) { return '<div class="inv-bs"><div class="inv-bh"><b>' + t + "</b>" + (tip ? tipI(tip) : "") + '<button class="btn ghost sm" type="button" data-add="' + k + '">＋ 加一样</button></div><div data-box="' + k + '"></div></div>'; }
+  var b = openSheet("<h2>📋 " + esc(lv + " " + wk) + "</h2><div class=\"muted\">" + esc(typeof topicOf === "function" ? topicOf(lv, wk) : "") + " · 每个学生</div>"
+    + sec("base", "每人都要", "") + (two ? sec("opt", "挑战／选用", INV_OPT_TIP) : "")
+    + '<div class="acts"><button class="btn" id="ivSave">存</button><button class="btn ghost" onclick="closeSheets()">取消</button></div>');
   function paint() {
-    var box = b.querySelector("#ivRows"); box.innerHTML = rows.map(rowHTML).join("") || '<div class="muted" style="margin-top:8px">还没有零件</div>';
-    box.querySelectorAll(".ivSel").forEach(function (s) { s.onchange = function () { rows[+s.getAttribute("data-i")].item = s.value; }; });
-    box.querySelectorAll(".ivQty").forEach(function (s) { s.oninput = function () { rows[+s.getAttribute("data-i")].qty = parseInt(s.value, 10) || 1; }; });
-    box.querySelectorAll("[data-del]").forEach(function (s) { s.onclick = function () { rows.splice(+s.getAttribute("data-del"), 1); paint(); }; });
+    ["base", "opt"].forEach(function (k) { var box = b.querySelector('[data-box="' + k + '"]'); if (box) box.innerHTML = L[k].map(rowHTML(k)).join("") || '<div class="muted inv-b0">没有</div>'; });
+    b.querySelectorAll(".ivSel").forEach(function (s) { s.onchange = function () { L[s.getAttribute("data-k")][+s.getAttribute("data-i")].item = s.value; }; });
+    b.querySelectorAll(".ivQty").forEach(function (s) { s.oninput = function () { L[s.getAttribute("data-k")][+s.getAttribute("data-i")].qty = parseInt(s.value, 10) || 1; }; });
+    b.querySelectorAll("[data-del]").forEach(function (s) { s.onclick = function () { L[s.getAttribute("data-k")].splice(+s.getAttribute("data-del"), 1); paint(); }; });
   }
   paint();
-  b.querySelector("#ivAdd").onclick = function () { rows.push({ item: "", qty: 1 }); paint(); };
+  b.querySelectorAll("[data-add]").forEach(function (x) { x.onclick = function () { L[x.getAttribute("data-add")].push({ item: "", qty: 1 }); paint(); }; });
+  function pack(rows) { var m = {}; rows.forEach(function (r) { if (r.item) m[r.item] = Math.min(99, (m[r.item] || 0) + Math.max(1, Math.min(99, r.qty || 1))); }); return Object.keys(m).map(function (k) { return { item: k, qty: m[k] }; }); }
   b.querySelector("#ivSave").onclick = async function () {
-    var items = {}, out = [];
-    rows.forEach(function (r) { if (r.item) items[r.item] = (items[r.item] || 0) + Math.max(1, Math.min(99, r.qty || 1)); });
-    Object.keys(items).forEach(function (k) { out.push({ item: k, qty: items[k] }); });
-    var j = await invRpc("inv_bom_set", { p_level: lv, p_week: wk, p_items: out });
+    var j = two ? await invRpc("inv_bom_set2", { p_level: lv, p_week: wk, p_items: pack(L.base), p_opt: pack(L.opt) }) : await invRpc("inv_bom_set", { p_level: lv, p_week: wk, p_items: pack(L.base) });
     if (!j.ok) { toast(j.error || "不成功", true); return; }
     b.close(); toast("✔ " + lv + " " + wk + " 存好了"); invReload();
     if (typeof crsAfterBom === "function") crsAfterBom(lv, wk);   // 从 📘 课程编辑页打开的，回去刷新

@@ -36,6 +36,10 @@ function crsW(w) { var m = /^W0*(\d{1,2})$/i.exec(String(w || "")); return m ? "
 function crsRow(wk) { return (CRS.rows || []).filter(function (r) { return r.week === wk; })[0] || null; }
 function crsLinks(wk) { return (CRS.links || []).filter(function (l) { return l.week === wk; }); }
 function crsBomOf(wk) { return (CRS.bom || []).filter(function (b) { return b.week === wk; }); }
+function crsOptHTML(wk) {   // 挑战才用、按题目领的零件（不算进准备数量）
+  var o = (CRS.opt || []).filter(function (b) { return b.week === wk; });
+  return o.length ? '<div class="opt-l"><b class="opt-b">挑战／选用</b>' + esc(o.map(function (x) { return crsItemName(x.item) + (x.qty > 1 ? " ×" + x.qty : ""); }).join("、")) + "</div>" : "";
+}
 function crsItemName(id) { var it = (CRS.items || []).filter(function (x) { return x.id === id; })[0]; return it ? it.name : id; }
 
 // 这一周有没有班上过（含已归档；体验班不算）——数据库也会再检查一次
@@ -70,6 +74,7 @@ async function crsLoad() {
     sb.from("app_settings").select("value").eq("key", "drive_scan").maybeSingle(),
     sb.from("course_links").select("scanned_at").order("scanned_at", { ascending: false }).limit(1),
     sb.from("course_learn").select("*").eq("level", lv),
+    sb.from("inv_bom_opt").select("week,item_id,qty").eq("level", lv),   // 挑战／选用（setup_v9_l2_bom.sql；没跑就没有）
   ]);
   if (CRS.lv !== lv) return false;   // 读到一半换了 Level：旧的不要，后面那一次自己会画
   CRS.learn = {}; CRS.skill = {}; if (res[6] && !res[6].error) (res[6].data || []).forEach(function (x) { CRS.learn[x.week] = x.learn; CRS.skill[x.week] = x.skill || ""; });
@@ -78,6 +83,7 @@ async function crsLoad() {
   CRS.rows = res[0].data || [];
   CRS.links = res[1].error ? [] : (res[1].data || []);
   CRS.bom = res[2].error ? [] : (res[2].data || []).map(function (b) { return { week: b.week, item: b.item_id, qty: b.qty }; });
+  CRS.opt = !res[7] || res[7].error ? [] : (res[7].data || []).map(function (b) { return { week: b.week, item: b.item_id, qty: b.qty }; });
   CRS.items = res[3].error ? [] : (res[3].data || []);
   CRS.cfg = (res[4].data && res[4].data.value) || null;
   CRS.lastScan = (res[5].data && res[5].data[0] && res[5].data[0].scanned_at) || "";
@@ -180,7 +186,7 @@ function crsRow2HTML(lv, wk, cls) {
       + (r.work ? '<div class="crs-ln"><i>作品</i>' + esc(r.work) + "</div>" : "") + (r.note ? '<div class="crs-ln"><i>备注</i>' + esc(r.note) + "</div>" : "")
       + '<div class="crs-sec"><small>简报</small>' + (allD.length ? allD.map(crsChip).join("") : '<span class="muted" style="font-size:12.5px">没有</span>') + "</div>"
       + '<div class="crs-sec"><small>程序</small>' + (allC.length ? allC.map(crsChip).join("") : '<span class="muted" style="font-size:12.5px">没有</span>') + "</div>"
-      + '<div class="crs-sec"><small>零件</small>' + (b.length ? b.map(function (x) { return '<span class="crs-chip"><span>' + esc(crsItemName(x.item)) + " ×" + x.qty + "</span></span>"; }).join("") : '<span class="muted" style="font-size:12.5px">没有零件清单</span>') + "</div>"
+      + '<div class="crs-sec"><small>零件</small>' + (b.length ? b.map(function (x) { return '<span class="crs-chip"><span>' + esc(crsItemName(x.item)) + " ×" + x.qty + "</span></span>"; }).join("") : '<span class="muted" style="font-size:12.5px">没有零件清单</span>') + crsOptHTML(wk) + "</div>"
       + crsRelRowHTML(lv, wk) + "</div>";
   }
   return h + "</div>";
@@ -219,7 +225,7 @@ function crsWeekHTML(lv, wk) {
   var codes = L.filter(function (l) { return l.kind === "code"; }).sort(function (a, b) { return crsTaskRank(a.task) - crsTaskRank(b.task) || String(a.task).localeCompare(String(b.task)) || (a.audience === "student" ? -1 : 1); });
   if (codes.length) h += '<div class="crs-sec"><small>程序</small>' + codes.map(crsChip).join("") + "</div>";
   // 零件
-  h += '<div class="crs-sec"><small>零件</small>' + (b.length ? b.map(function (x) { return '<span class="crs-chip"><span>' + esc(crsItemName(x.item)) + " ×" + x.qty + "</span></span>"; }).join("") : '<span class="muted" style="font-size:12.5px">没有零件清单</span>') + "</div>";
+  h += '<div class="crs-sec"><small>零件</small>' + (b.length ? b.map(function (x) { return '<span class="crs-chip"><span>' + esc(crsItemName(x.item)) + " ×" + x.qty + "</span></span>"; }).join("") : '<span class="muted" style="font-size:12.5px">没有零件清单</span>') + crsOptHTML(wk) + "</div>";
 
   h += crsRelRowHTML(lv, wk);
   h += '<div class="crs-acts"><button class="btn ghost sm" onclick="crsEdit(\'' + wk + '\')">' + (locked ? "🔒 看内容" : "✏️ 改内容") + "</button>"

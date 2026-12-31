@@ -74,7 +74,7 @@ function spacePendingRow(x) {
 var RST_G = [   // 预览用的中文分类（顺序就是显示顺序）
   ["学生", ["students"]], ["班级", ["classes"]], ["出席和进度", ["progress", "progress_archive", "class_notes"]], ["交的 Code", ["submissions", "code_remarks", "compile_results"]],
   ["成品照片", ["photo_subs"]], ["学生的文件夹", ["code_files", "code_file_versions"]], ["聊天", ["chat_msgs"]], ["作品带回家", ["takehome", "take_auth", "student_parts", "part_drops", "part_sets"]],
-  ["零件库存", ["inv_alloc", "inv_bom", "inv_deliv", "inv_items", "inv_log", "inv_occ", "inv_proj", "inv_proj_items"]],
+  ["零件库存", ["inv_alloc", "inv_bom", "inv_bom_opt", "inv_deliv", "inv_items", "inv_log", "inv_occ", "inv_proj", "inv_proj_items"]],
   ["宠物", ["pets", "pet_inventions", "pet_items", "pet_moves", "pet_pending", "pet_sale", "pet_skills", "reward_log", "friend_events", "friendships"]],
   ["家长月报", ["monthly_reports"]], ["课程资料", ["course_learn", "course_links", "course_release", "course_release_student", "course_settings", "course_weeks", "teacher_files"]]
 ];

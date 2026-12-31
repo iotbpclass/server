@@ -461,11 +461,12 @@ function schBomLoad(level, cb) {
   if (SCH.bom[level] && SCH.bom[level].ok) return;
   if (SCH.bom[level] && SCH.bom[level].busy) return;
   SCH.bom[level] = { busy: true };
-  Promise.all([sb.from("inv_bom").select("week,item_id,qty").eq("level", level), sb.from("inv_items").select("id,name")]).then(function (r) {
-    var by = {}, nm = {};
+  Promise.all([sb.from("inv_bom").select("week,item_id,qty").eq("level", level), sb.from("inv_items").select("id,name"), sb.from("inv_bom_opt").select("week,item_id,qty").eq("level", level)]).then(function (r) {
+    var by = {}, nm = {}, op = {};
     if (!r[1].error) (r[1].data || []).forEach(function (it) { nm[it.id] = it.name; });
     if (!r[0].error) (r[0].data || []).forEach(function (b) { (by[b.week] = by[b.week] || []).push({ n: nm[b.item_id] || b.item_id, q: b.qty }); });
-    SCH.bom[level] = { ok: true, by: by, err: !!(r[0].error || r[1].error) };
+    if (r[2] && !r[2].error) (r[2].data || []).forEach(function (b) { (op[b.week] = op[b.week] || []).push((nm[b.item_id] || b.item_id) + (b.qty > 1 ? " ×" + b.qty : "")); });   // 挑战／选用（setup_v9_l2_bom.sql；没跑就没有）
+    SCH.bom[level] = { ok: true, by: by, opt: op, err: !!(r[0].error || r[1].error) };
     if (cb) cb();
   }).catch(function () { SCH.bom[level] = { ok: true, by: {}, err: true }; if (cb) cb(); });
 }
@@ -475,7 +476,8 @@ function schPartsHTML(c, x) {
   if (!B || !B.ok) return '<div class="s2-parts"><span class="muted" style="font-size:12.5px">零件载入中…</span></div>';
   var list = B.by[x.week] || [], n = (T.students || []).filter(function (s) { return s.class_id === c.id; }).length || 1;
   return '<div class="s2-parts">' + (list.length ? list.map(function (p) { return '<span class="s2-pc">' + esc(p.n) + "<b>" + (p.q * n) + "</b></span>"; }).join("") : '<span class="muted" style="font-size:12.5px">' + (B.err ? "零件清单读不到" : "这一课还没设零件清单") + "</span>")
-    + ' <button type="button" class="s2-link" data-dact="bom" data-d="' + esc(x.d) + '" data-w="' + esc(x.week) + '">' + (list.length ? "改零件" : "去设") + "</button></div>";
+    + ' <button type="button" class="s2-link" data-dact="bom" data-d="' + esc(x.d) + '" data-w="' + esc(x.week) + '">' + (list.length ? "改零件" : "去设") + "</button>"
+    + (B.opt && B.opt[x.week] ? '<div class="opt-l"><b class="opt-b">挑战／选用</b>' + esc(B.opt[x.week].join("、")) + "</div>" : "") + "</div>";
 }
 async function schBomEdit(level, wk) {
   if (!INV.d) { var r = await sb.rpc("inv_data"); if (r.error) { toast(/inv_data/.test(r.error.message || "") ? "零件库存还没设定（setup3m.sql）" : friendlyDbError(r.error), true); return; } INV.d = r.data; }
