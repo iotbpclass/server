@@ -624,7 +624,7 @@ async function repBatSave() {
   if (ok && typeof saveNote === "function") await saveNote(B.cid, B.w, "photo", "已拍");
   closeSheets();
   toast(fail ? "⚠ 上传了 " + ok + " 张，" + fail + " 张失败" : "✅ 上传了 " + ok + " 张");
-  if (location.hash === "#/t/tracker") pageTracker();
+  if (location.hash === "#/t/tracker") pageTracker(); else if (location.hash === "#/t/classes") pageClasses();   // 从待办按进来的，加完那一条马上更新
 }
 
 /* ---------- 学生：📊 进度 → 我的月报 ---------- */

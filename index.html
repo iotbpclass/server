@@ -2245,6 +2245,8 @@ function teacherClassPending() {
       if (c.open && c.week === w && d === t) return;   // 还在上
       var n = studs.filter(function (st) { return (!st.start_date || st.start_date <= d) && !(cellOf(st.id, w).attend || ""); }).length;
       if (n) out.push({ kind:"attend", cid:c.id, name:c.name, week:w, date:d, count:n });
+      var np = d >= "2027-01-02" && Date.parse(t) - Date.parse(d) < 7 * 86400000 ? notePhotoMiss(c, w) : [];
+      if (np.length) out.push({ kind:"addphoto", cid:c.id, name:c.name, week:w, date:d, count:np.length, names:np.map(function (s) { return s.name; }) });
     });
   });
   if (typeof fpPending === "function") out = out.concat(fpPending(cs.filter(function (c) { return !c.archived && !c.demo; })));
@@ -2256,7 +2258,7 @@ function teacherClassPending() {
 var DOT_ORDER = ["red", "orange", "purple", "yellow"];
 var DOT_KIND = { attend: "red", code: "red", home: "red", help: "red", week: "red", finday: "red", sched: "red", photo: "yellow", chat: "red",
   finbuy: "orange", trpick: "orange", trdeliv: "orange", space: "orange",
-  finset: "purple", promote: "purple" };
+  finset: "purple", addphoto: "purple", promote: "purple" };
 var DOT_NAME = { red: "今天要处理", orange: "快到期限", purple: "资料要补", yellow: "通知" };
 function dotOf(kind) { return DOT_KIND[kind] || "yellow"; }
 function dotTop() {   // 传进几个颜色（或 false），回最急的那个
@@ -2288,6 +2290,7 @@ function teacherPendingHTML(codeOnly) {
       else if (x.kind === "home") { title="在家交的 Code 待检查"; desc=x.count+" 条记录（不算出席）"; action="teacherCodeFor("+id+",false,true)"; label="去检查"; }
       else if (x.kind === "attend") { title="🙋 出席还没标"; desc=x.week+" · "+x.date+" · "+x.count+" 位没交 Code 也没举手，有来就标出席，没来标缺"; action="attendFix("+id+","+jsq(x.week)+")"; label="去标"; }
       else if (x.kind === "chat") { title="💬 学生传讯息"; desc=x.count+" 则还没看"; action="go('#/t/chat')"; label="去看"; }
+      else if (x.kind === "addphoto") { title="📷 帮学生加照片"; desc=x.week+" · "+x.date.slice(5).replace("-","/")+" · "+x.count+" 位还没有："+x.names.join("、"); action="repBatchPhotos("+id+","+jsq(x.week)+")"; label="加照片"; }
       else if (x.kind === "photo") { title="📷 挑照片给家长看"; desc=x.count+" 位学生拍了成品照片，还没挑 ⭐"; action="v899PhotoWall("+id+")"; label="去挑"; }
       else if (x.kind === "sched") { title="还没设时间表"; desc="设好第一堂日期、上下课时间，打开自动上课，以后就不用手动开课"; action="schSheet("+id+")"; label="去设定"; }
       else if (x.kind === "week") { title="下次课需换周"; desc="上次 "+x.week+" · "+x.date+"。下次上课时确认周次即可，不必提前开课。"; action="openClass("+id+")"; label="查看周次"; }
@@ -3942,6 +3945,11 @@ function whatsapp(sid) {
 /* ---------- 今天的状况（每班每周） ---------- */
 /* V9.1 课堂纪录：成品照片几个人有。学生交作业附的、单独交的「成品照片」、老师上传的都算；复习课的不算 */
 var NOTE_PH = {};   // 班+课 → 单独交「成品照片」的学生（手上只有最近 40 天的，更早的打开那一堂才去拿）
+function notePhotoMiss(c, w) {   // 这一堂还没有照片的学生（缺席的不算）
+  var has = {}, d = String((c.sessions || {})[w] || "").slice(0, 10);
+  T.subs.concat(T.photoSubs || []).forEach(function (x) { if (x.week === w && x.student_id && !x.review && (x.photos || []).length) has[x.student_id] = 1; });
+  return studentsOf(c).filter(function (s) { var p = cellOf(s.id, w); return !has[s.id] && !(p.hw_photos || []).length && (!s.start_date || s.start_date <= d) && p.attend !== "缺"; });
+}
 function notePhotoCount(c, w) {
   var has = {};
   T.subs.forEach(function (x) { if (x.week === w && x.level === c.level && x.student_id && !x.review && (x.photos || []).length) has[x.student_id] = 1; });

@@ -37,7 +37,7 @@ function battleDraw(){
     +(b.state==='live'?'<div class="bt-sh">🛡️<span>'+new Array(11).join('x').split('').map(function(_,k){ return '<i class="'+(k<shn?'on':'')+'"></i>'; }).join('')+'</span></div>':'');
   if(b.state==='lobby'){
     btPaint(v, ['lobby',LANG,nm,b.count,!!b.me,Math.round(b.hp),!!b.half].join('|'), '<div class="bt">'+top+'<div class="bt-wait"><div class="bt-big">'+esc(nm)+dT(' 快来了！',' is coming!')+'</div>'+(QD.pet&&window.IOTPET?'<div class="pet">'+IOTPET.svg(QD.pet,{size:150,mood:'fight'})+'</div>':'<div style="font-size:60px">🐣</div>')
-      +(b.me?dT('你已经进来了（全班 '+b.count+' 人），看大屏幕，等老师按开始。',"You're in ("+b.count+' here). Watch the big screen and wait for your teacher to start.'):dT('进不来？请重新整理一下。',"Can't get in? Please refresh."))+'<br>'+dT('一题限时 20 秒（填空 30 秒），<b>答对越快，打越大力</b>！','20 seconds a question (30 for fill-in). <b>The faster you are right, the harder you hit</b>!')+'</div></div>');
+      +(b.me?dT('你已经进来了（全班 '+b.count+' 人），看大屏幕，等老师按开始。',"You're in ("+b.count+' here). Watch the big screen and wait for your teacher to start.'):dT('进不来？请重新整理一下。',"Can't get in? Please refresh."))+'<br>'+dT('一题限时 45 秒，<b>答对越快，打越大力</b>！','45 seconds a question. <b>The faster you are right, the harder you hit</b>!')+'</div></div>');
     QPOLL=setTimeout(quizLoad, 1500); return;
   }
   if(b.state==='live' && b.q){
@@ -567,7 +567,7 @@ function drawBoss(j) {
   $("qrC").innerHTML = bt.state === "live" ? "<b>" + done + "</b> / " + players.length + " 答完" : (bt.state === "lobby" ? "<b>" + players.length + "</b> 人进来了" : "");
   drawShield(bt);
   var c = "";
-  if (bt.state === "none") c = '<div class="qb-tip">学生打开网页，「交 Code」页最上面有 👾 入口。<br>一题限时 20 秒（填空 30 秒），答对越快扣越多血；答错 Boss 会打护盾。</div><button class="qb-go" onclick="battleAct(\'lobby\')">👾 开等候室</button>';
+  if (bt.state === "none") c = '<div class="qb-tip">学生打开网页，「交 Code」页最上面有 👾 入口。<br>一题限时 45 秒，答对越快扣越多血；答错 Boss 会打护盾。</div><button class="qb-go" onclick="battleAct(\'lobby\')">👾 开等候室</button>';
   else if (bt.state === "lobby") c = '<button class="qb-go" onclick="battleAct(\'start\')"' + (players.length ? "" : " disabled") + ">▶ 开始！（" + players.length + ' 人）</button><button class="qb-sm" onclick="battleAct(\'cancel\')">不打 Boss，改成各自慢慢答</button>';
   else if (bt.state === "live") c = '<div class="qb-row"><button class="qb-sm shd" onclick="battleAct(\'shield\')">🛡️ 补护盾</button><button class="qb-sm" id="qbEnd" onclick="battleAct(\'end\')">■ 结束 Boss 战</button></div>';
   else if (dead) c = '<button class="qb-sm" onclick="battleAct(\'clear\')">✓ 好，收起来</button>';
