@@ -8,6 +8,14 @@ var SYNC = { chs: [], key: "", poll: null, stamp: null, pend: null, running: fal
 
 function syncIsStu() { return !!(ME && (ME.role === "student" || ME.role === "demo")); }
 
+// 每日 3 题、侦探、接线还没做完：重画会把选好的答案清掉，所以先等（做完或离开这一页再更新）
+function stuWorking() {
+  if (/^#\/s\/daily/.test(location.hash)) return !!(DD && DD.ok && DD.qs && !DD.done);
+  if (/^#\/s\/det/.test(location.hash)) return !!(DET && DET.ok && !DET.done);
+  if (/^#\/s\/wire/.test(location.hash)) return !!(WIRE && WIRE.ok && !WIRE.done);
+  return false;
+}
+
 function syncBlocked() {
   if (!syncIsStu() || typeof LOGGING_OUT !== "undefined" && LOGGING_OUT) return true;
   if (document.visibilityState !== "visible") return true;
@@ -16,6 +24,7 @@ function syncBlocked() {
   var a = document.activeElement;
   if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.readOnly && !a.disabled) return true;   // 正在打字
   if (typeof onLivePage === "function" && onLivePage()) return true;              // 测验、游戏、投影
+  if (stuWorking()) return true;                                                 // 题目做到一半
   if (/^#\/s\/pet/.test(location.hash)) return true;                              // 宠物房间
   return false;
 }

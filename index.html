@@ -7288,7 +7288,7 @@ document.documentElement.lang = LANG === "en" ? "en" : "zh";
 sb.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_OUT" && ME && !LOGGING_OUT) { LOGGING_OUT = true; finishLogout(""); } });
 document.addEventListener("visibilitychange", function () {
   if (document.visibilityState !== "visible" || !ME || LOGGING_OUT || STU.busy) return;
-  if (ME.role === "student" || ME.role === "demo") { if (idleTooLong()) { logout(tx("idle_out")); return; } if ($("sCode")) saveDraft(); var epoch = SESSION_EPOCH; refreshMe().then(function () { if (sessionAlive(epoch) && !STU.busy) return loadStudent(); }).then(function () { if (sessionAlive(epoch) && !STU.busy && !onLivePage() && !/^#\/s\/(pet|chat)/.test(location.hash)) route(); }).catch(function (e) { if (sessionAlive(epoch)) toast(friendlyDbError(e), true); }); }
+  if (ME.role === "student" || ME.role === "demo") { if (idleTooLong()) { logout(tx("idle_out")); return; } if ($("sCode")) saveDraft(); var epoch = SESSION_EPOCH; refreshMe().then(function () { if (sessionAlive(epoch) && !STU.busy) return loadStudent(); }).then(function () { if (sessionAlive(epoch) && !STU.busy && !onLivePage() && !stuWorking() && !/^#\/s\/(pet|chat)/.test(location.hash)) route(); }).catch(function (e) { if (sessionAlive(epoch)) toast(friendlyDbError(e), true); }); }
   if (ME.role === "teacher" && T && Date.now() - (T.loadedAt || 0) > 5 * 60 * 1000 && !document.querySelector("#modals .back")) { sb.rpc("teacher_ping").then(function () {}); refreshTeacher(true); }
 });
 /* ---------- V5.5：网络状态横条（断线时一直显示，不是一闪而过的提示） ----------

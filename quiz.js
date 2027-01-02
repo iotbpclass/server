@@ -1042,7 +1042,13 @@ function dailyProgress(){
   var total=DD.qs.length, n=DD.qs.filter(function(_,i){return DANS[i]!=null&&String(DANS[i]).trim();}).length;
   el.innerHTML=dT("已答 ","Answered ")+n+" / "+total+'<div class="g4-meter"><i style="width:'+(total?n/total*100:0)+'%"></i></div>';
 }
-function dailyPick(i,c){if(DBUSY)return;DANS[i]=c;dailyDraw(true);}
+function dailyPick(i,c){   // 只改这一题，不重画整页（以前点一下整页闪一次，像重新整理）
+  if(DBUSY||!DD||!DD.qs||!DD.qs[i])return;
+  DANS[i]=c;var e=$("dq"+i);if(!e)return;
+  e.classList.add("answered");
+  e.querySelectorAll(".ch button").forEach(function(b,k){b.classList.toggle("on",DD.qs[i].choices[k]===c);});
+  dailyProgress();
+}
 async function dailySubmit(){
   if(DBUSY||!DD||!DD.ok||DD.done||DD.unconfirmed||!DD.qs)return;
   var model=DD, epoch=SESSION_EPOCH, view=$("dailyView"), answers=DD.qs.map(function(_,i){return DANS[i]==null?"":String(DANS[i]);});
