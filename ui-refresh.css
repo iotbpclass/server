@@ -2312,3 +2312,14 @@ html.dark .sheet .btn.red{background:#c53030;color:#fff}
 .opt-l{flex:1 1 100%;width:100%;font-size:12.5px;line-height:1.6;color:var(--ink3)}
 .inv-bs{margin-top:16px}.inv-bh{display:flex;align-items:center;gap:6px}.inv-bh .btn{margin-left:auto}.inv-b0{margin-top:6px;font-size:12.5px}
 @media (max-width:620px){.inv-w .inv-opt,.inv-w .inv-chips+.inv-opt{grid-column:2;margin-top:3px}}
+
+/* v257 照片：一张可以选几个人（合照） */
+#repBat .rp-grp{grid-template-columns:1fr}
+#repBat .rp-grp .b{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:start;padding:10px}
+#repBat .rp-grp .b img{width:150px;height:150px;object-fit:cover;border-radius:10px}
+.rp-whoh{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}.rp-whoh .btn{margin-left:auto}
+.rp-names{display:flex;flex-wrap:wrap;gap:6px}
+.rp-names button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.rp-names button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.rp-miss2{margin-top:10px;font-size:12.5px}
+@media (max-width:620px){#repBat .rp-grp .b{grid-template-columns:96px minmax(0,1fr);gap:10px}#repBat .rp-grp .b img{width:96px;height:96px}}

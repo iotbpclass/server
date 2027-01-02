@@ -597,33 +597,57 @@ function repBatchPhotos(cid, w) {
   if (REP.missing) { alertBox("还没跑 setup3o.sql。"); return; }
   var c = findClass(cid);
   clPickFile("image/*", function (files) {
-    REP.bat = { cid: cid, w: w, items: files.map(function (f) { return { f: f, u: URL.createObjectURL(f), sid: "" }; }) };
+    REP.bat = { cid: cid, w: w, items: files.map(function (f) { return { f: f, u: URL.createObjectURL(f), sids: [] }; }) };
     var b = openSheet('<div id="repBat"></div>', function () { (REP.bat ? REP.bat.items : []).forEach(function (x) { URL.revokeObjectURL(x.u); }); REP.bat = null; });
     b.querySelector(".sheet").style.maxWidth = "720px";
     repBatDraw();
   }, true);
 }
+// 点名字只改那一张，不重画整页（照片多的时候才不会跳、不会闪）
+function repBatSync(i) {
+  var B = REP.bat, el = $("repBat"); if (!B || !el) return;
+  var list = studentsOf(findClass(B.cid)), x = B.items[i], box = el.querySelectorAll(".rp-grp .b")[i]; if (!box) return;
+  var k = x.sids.length, n = B.items.filter(function (y) { return y.sids.length; }).length;
+  box.classList.toggle("on", !!k);
+  box.querySelector(".rp-whoh b").textContent = k ? k > 1 ? "合照 · " + k + " 人" : "1 人" : "照片里有谁？";
+  box.querySelector(".rp-whoh .btn").textContent = list.length && k === list.length ? "清掉" : "全班";
+  box.querySelectorAll(".rp-names button").forEach(function (b) { var on = x.sids.indexOf(b.dataset.s) >= 0; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  el.querySelector(".rp-miss2").textContent = repBatMiss(list);
+  var btn = el.querySelector(".acts .btn"); btn.disabled = !n; btn.textContent = "上传 " + n + " 张";
+}
+function repBatMiss(list) {
+  var B = REP.bat, got = {}; B.items.forEach(function (x) { x.sids.forEach(function (s) { got[s] = 1; }); });
+  var m = list.filter(function (s) { return !got[s.id] && !(cellOf(s.id, B.w).hw_photos || []).length; });
+  return m.length ? "还没有照片：" + m.map(function (s) { return s.name; }).join("、") : "";
+}
 function repBatDraw() {
   var B = REP.bat, el = $("repBat"); if (!B || !el) return;
-  var c = findClass(B.cid), list = studentsOf(c), n = B.items.filter(function (x) { return x.sid && x.sid !== "__x"; }).length;
-  var opts = function (sel) { return '<option value="">— 这是谁的？—</option>' + list.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === sel ? " selected" : "") + ">" + esc(s.name) + "</option>"; }).join("") + '<option value="__x"' + (sel === "__x" ? " selected" : "") + ">✕ 不要这张</option>"; };
-  el.innerHTML = "<h2>📷 作品照片 · " + esc(c.name) + ' <span class="mono">' + esc(B.w) + "</span> " + tipI("每张照片选是谁的作品（一个学生可以几张）。会放进那个学生这一周，月报会用到。照片会自动缩小。") + "</h2>"
-    + '<div class="rp-bat">' + B.items.map(function (x, i) { return '<div class="b' + (x.sid && x.sid !== "__x" ? " on" : "") + '"><img src="' + esc(x.u) + '" alt=""><select onchange="REP.bat.items[' + i + '].sid=this.value;repBatDraw()">' + opts(x.sid) + "</select></div>"; }).join("") + "</div>"
-    + '<div class="acts"><button class="btn" onclick="repBatSave()"' + (n ? "" : " disabled") + ">⬆ 上传（" + n + " 张）</button></div>";
+  var c = findClass(B.cid), list = studentsOf(c), n = B.items.filter(function (x) { return x.sids.length; }).length;
+  el.innerHTML = "<h2>📷 作品照片 · " + esc(c.name) + ' <span class="mono">' + esc(B.w) + "</span> " + tipI("点名字 = 照片里有他，可以点几个人。合照会放进每一个人的这一课，各存一份，之后删掉一个人的，别人的还在。<br>没点名字的照片不会上传。") + "</h2>"
+    + '<div class="rp-bat rp-grp">' + B.items.map(function (x, i) {
+      var all = list.length && x.sids.length === list.length;
+      return '<div class="b' + (x.sids.length ? " on" : "") + '"><img src="' + esc(x.u) + '" alt=""><div class="rp-who"><div class="rp-whoh"><b>' + (x.sids.length ? x.sids.length > 1 ? "合照 · " + x.sids.length + " 人" : "1 人" : "照片里有谁？") + '</b><button type="button" class="btn ghost sm" onclick="repBatAll(' + i + ')">' + (all ? "清掉" : "全班") + '</button></div><div class="rp-names">'
+        + list.map(function (s) { var on = x.sids.indexOf(s.id) >= 0; return '<button type="button" data-s="' + esc(s.id) + '" aria-pressed="' + on + '" class="' + (on ? "on" : "") + '" onclick="repBatPick(' + i + "," + jsq(s.id) + ')">' + esc(s.name) + "</button>"; }).join("") + "</div></div></div>";
+    }).join("") + "</div>"
+    + '<div class="muted rp-miss2">' + esc(repBatMiss(list)) + "</div>"
+    + '<div class="acts"><button class="btn" onclick="repBatSave()"' + (n ? "" : " disabled") + ">上传 " + n + " 张</button></div>";
 }
+function repBatPick(i, sid) { var a = REP.bat.items[i].sids, k = a.indexOf(sid); if (k < 0) a.push(sid); else a.splice(k, 1); repBatSync(i); }
+function repBatAll(i) { var l = studentsOf(findClass(REP.bat.cid)).map(function (s) { return s.id; }), x = REP.bat.items[i]; x.sids = x.sids.length === l.length ? [] : l; repBatSync(i); }
 async function repBatSave() {
-  var B = REP.bat; if (!B) return;
-  var todo = B.items.filter(function (x) { return x.sid && x.sid !== "__x"; }), by = {}, fail = 0;
-  var btn = document.querySelector("#repBat .acts .btn"); if (btn) { btn.disabled = true; btn.textContent = "上传中…"; }
+  var B = REP.bat; if (!B || B.busy) return; B.busy = true;
+  var todo = [], by = {}, bad = {}, nPh = 0;
+  B.items.forEach(function (x, i) { if (x.sids.length) nPh++; x.sids.forEach(function (s) { todo.push({ sid: s, f: x.f, i: i }); }); });
+  var el = $("repBat"), btn = el && el.querySelector(".acts .btn"); if (el) el.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
   for (var i = 0; i < todo.length; i++) {
-    try { var p = await repUploadPhoto(todo[i].sid, B.w, todo[i].f); (by[todo[i].sid] = by[todo[i].sid] || []).push(p); } catch (e) { fail++; }
     if (btn) btn.textContent = "上传中… " + (i + 1) + "/" + todo.length;
+    try { var p = await repUploadPhoto(todo[i].sid, B.w, todo[i].f); (by[todo[i].sid] = by[todo[i].sid] || []).push(p); } catch (e) { bad[todo[i].i] = 1; }
   }
   for (var sid in by) await repAppendPhotos(sid, B.w, by[sid]);
-  var ok = todo.length - fail;
-  if (ok && typeof saveNote === "function") await saveNote(B.cid, B.w, "photo", "已拍");
+  var fail = Object.keys(bad).length, ok = nPh - fail;
+  if (Object.keys(by).length && typeof saveNote === "function") await saveNote(B.cid, B.w, "photo", "已拍");
   closeSheets();
-  toast(fail ? "⚠ 上传了 " + ok + " 张，" + fail + " 张失败" : "✅ 上传了 " + ok + " 张");
+  toast(fail ? "⚠ 上传了 " + ok + " 张，" + fail + " 张有人没传到" : "✅ 上传了 " + ok + " 张");
   if (location.hash === "#/t/tracker") pageTracker(); else if (location.hash === "#/t/classes") pageClasses();   // 从待办按进来的，加完那一条马上更新
 }
 
