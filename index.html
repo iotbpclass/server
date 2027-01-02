@@ -1269,7 +1269,7 @@ html.dark .s2-warn{background:#3a3000;color:#ffe9a8;border-color:#7a6300}html.da
 @media (max-width:900px){.s2-cal .mc-grid{grid-auto-rows:56px}.s2-grid{grid-template-columns:1fr;gap:10px}.s2-left{display:contents}.s2-day{flex:none;order:1}.s2-cal{order:2}.s2-prog{order:3}.s2-time{order:4}.s2-head{gap:10px}.s2-tools{width:100%;flex-wrap:wrap}}
 #topbar{flex-wrap:nowrap!important}@media (max-width:520px){#topbar .ibtn:not(.v861-logout){width:40px!important;height:40px!important;min-width:40px!important;padding:0!important}#topbar .brand>span{font-size:15px;white-space:nowrap}#topbar .brand small{display:none}#topbar{gap:6px!important}}.chat-top{position:relative}.chat-top .chat-top-dot{display:none;position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--card,#fff)}.chat-top.has .chat-top-dot{display:block}
 </style>
-<link rel="stylesheet" href="ui-refresh.css?v=133">
+<link rel="stylesheet" href="ui-refresh.css?v=134">
 <!-- Version-paired navigation and icons: always load with this HTML, even with old cached base CSS. -->
 <style id="p51-critical">
 /* Phase 5.1: local, theme-aware line icons. Decorative; labels stay textual. */
@@ -1622,6 +1622,7 @@ body[data-p51-role=s] .st-step{padding-top:16px;border-top:1px solid var(--line)
 <script src="restore.js"></script>
 <script src="delta.js"></script>
 <script src="inv.js"></script>
+<script src="fee.js"></script>
 <script src="course.js"></script>
 <script src="promote.js"></script>
 <script src="report.js"></script>
@@ -2203,7 +2204,7 @@ function navActive() {
   if (p === "code") return "classes";
   if (["qg", "games", "stars", "play", "quiz", "prac", "chal", "pets", "petskills", "friends"].indexOf(p) >= 0) return "qg";
   if (p === "precheck" || p === "tests") return "settings";
-  if (p === "inv") return "takehome";
+  if (p === "inv" || p === "fee") return "takehome";
   if (p === "chat") return "tracker";
   if (p === "course") return "files";
   return p;
@@ -2348,7 +2349,7 @@ function navParentHash(h) {
   if (isHomeHash(h)) return homeHash();
   if (r === "teacher") {
     var t = p === "code" ? "classes" : p === "chat" ? "tracker" : ["games", "stars", "play", "quiz", "prac", "chal", "pets", "petskills", "friends"].indexOf(p) >= 0 ? "quiz"
-          : (p === "precheck" || p === "tests") ? "settings" : p === "inv" ? "takehome" : p === "course" ? "files" : p === "chat" ? "tracker" : p;
+          : (p === "precheck" || p === "tests") ? "settings" : (p === "inv" || p === "fee") ? "takehome" : p === "course" ? "files" : p === "chat" ? "tracker" : p;
     var tabs = TEACHER_NAV.map(function (x) { return x[0]; });
     if (tabs.indexOf(t) < 0 || t === "classes") return homeHash();
     return (t !== p || deep) ? "#/t/" + t : homeHash();
@@ -5196,10 +5197,10 @@ function thNavHTML(tab, tools, ip) {
   var c = thClass(), list = thNavClasses();
   var dTh = typeof trPending === "function" && dotTop.apply(null, trPending(T.classes || []).map(function (x) { return dotOf(x.kind); }));
   var dInv = typeof invDotLevel === "function" && invDotLevel();
-  var seg = list.length ? '<div class="t2-clsrow"><div class="seg t2-cls">' + list.map(function (x) {
+  var seg = list.length && tab !== "fee" ? '<div class="t2-clsrow"><div class="seg t2-cls">' + list.map(function (x) {
     return '<button type="button" class="' + (c && x.id === c.id ? "on" : "") + '" onclick="thPick(' + jsq(x.id).replace(/"/g, "&quot;") + ')">' + esc(x.name) + "<small>" + esc(x.level) + " · " + studentsOf(x).length + "</small></button>";
   }).join("") + "</div></div>" : "";
-  var T3 = [["takehome", "带回家", dTh, "go('#/t/takehome')"], ["alloc", "专属零件", false, "INV.tab='alloc';if(location.hash==='#/t/inv')pageInv();else go('#/t/inv')"], ["inv", "零件库存", dInv, "if(INV.tab==='alloc')INV.tab='stock';if(location.hash==='#/t/inv')pageInv();else go('#/t/inv')"]];
+  var T3 = [["takehome", "带回家", dTh, "go('#/t/takehome')"], ["alloc", "专属零件", false, "INV.tab='alloc';if(location.hash==='#/t/inv')pageInv();else go('#/t/inv')"], ["inv", "零件库存", dInv, "if(INV.tab==='alloc')INV.tab='stock';if(location.hash==='#/t/inv')pageInv();else go('#/t/inv')"], ["fee", "器材费", false, "go('#/t/fee')"]];
   var tabs = '<div class="seg t2-tabs">' + T3.map(function (t) { return '<button type="button" class="' + (t[0] === tab ? "on" : "") + '" onclick="' + t[3] + '">' + t[1] + (t[2] ? '<span class="segdot' + (t[2] !== "red" && t[2] !== true ? " d-" + t[2] : "") + '"></span>' : "") + "</button>"; }).join("") + "</div>";
   return '<div class="qg-nav th-nav"><div class="t2-head"><h1>📦 作品带回家</h1>' + (ip ? ip.btn : "") + '<span class="sp"></span><div class="th-tools">' + (tools || "") + "</div></div>" + (ip ? ip.box : "") + '<div class="t2-top">' + seg + '<div class="t2-bar">' + tabs + "</div></div></div>";
 }
@@ -6440,7 +6441,7 @@ async function pagePrecheck() {
 }
 
 // 用名字找函数：某个 .js 还是旧版（缓存）也不会整页卡住，只有那一页打不开
-var TEACHER_PAGES = (function () { var m = { qg: "pageQg", chat: "pageChat", classes: "pageClasses", sched: "pageSchedule", code: "pageCode", tracker: "pageTracker", takehome: "pageTakehome", files: "pageFiles", settings: "pageSettings", precheck: "pagePrecheck", games: "pageGames", stars: "pageStars", play: "teacherPlay", quiz: "pageQuiz", prac: "pagePrac", chal: "pageChal", pets: "pagePetShop", petskills: "pagePetSkills", friends: "pageFriends", tests: "pageTests", inv: "pageInv", course: "pageCourse" }, o = {}; Object.keys(m).forEach(function (k) { o[k] = function () { var f = window[m[k]]; if (typeof f === "function") return f.apply(null, arguments); $("app").innerHTML = '<div class="card"><div class="err">这一页还没载入（' + m[k] + '）。按 Ctrl + Shift + R 重新整理；还是不行，代表 GitHub 上有 .js 档还是旧版。</div></div>'; }; }); return o; })();
+var TEACHER_PAGES = (function () { var m = { qg: "pageQg", chat: "pageChat", classes: "pageClasses", sched: "pageSchedule", code: "pageCode", tracker: "pageTracker", takehome: "pageTakehome", files: "pageFiles", settings: "pageSettings", precheck: "pagePrecheck", games: "pageGames", stars: "pageStars", play: "teacherPlay", quiz: "pageQuiz", prac: "pagePrac", chal: "pageChal", pets: "pagePetShop", petskills: "pagePetSkills", friends: "pageFriends", tests: "pageTests", inv: "pageInv", fee: "pageFee", course: "pageCourse" }, o = {}; Object.keys(m).forEach(function (k) { o[k] = function () { var f = window[m[k]]; if (typeof f === "function") return f.apply(null, arguments); $("app").innerHTML = '<div class="card"><div class="err">这一页还没载入（' + m[k] + '）。按 Ctrl + Shift + R 重新整理；还是不行，代表 GitHub 上有 .js 档还是旧版。</div></div>'; }; }); return o; })();
 
 /* =================================================================
    学生页
